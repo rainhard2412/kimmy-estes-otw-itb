@@ -32,7 +32,7 @@ var _player: Node2D
 func _ready() -> void:
 	add_to_group(GROUP)
 	collision_layer = 0
-	collision_mask = 1
+	collision_mask = 2  # Player
 	monitorable = false
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)

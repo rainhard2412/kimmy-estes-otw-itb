@@ -46,8 +46,8 @@ enum State { CLOSED, HALF, OPEN }
 @export var half_distance := 26.0:
 	set(value):
 		half_distance = maxf(value, 0.0)
-## Physics layers the door reacts to. Layer 1 by default, same as the player.
-@export_flags_2d_physics var detect_layers := 1:
+## Physics layers the door reacts to. Layer 2 (Player) by default.
+@export_flags_2d_physics var detect_layers := 2:
 	set(value):
 		detect_layers = value
 		_refresh_detector()

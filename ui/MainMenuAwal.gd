@@ -9,6 +9,7 @@ extends Control
 ##   LAUNCHING ship charges up, then jumps to hyperspace -> battle scene
 
 const BATTLE_SCENE := "res://battle/Battle.tscn"
+const CHAPTER1_SCENE := "res://DalamKapal/KamarKru/KamarKru.tscn"
 
 const TIPS := [
 	"TIP: Tekan X tepat di zona hijau untuk PERFECT BLOCK.",
@@ -596,7 +597,12 @@ func _launch() -> void:
 
 	_shake = 0.0
 	await get_tree().create_timer(0.1).timeout
-	await SceneManager.change_scene(BATTLE_SCENE)
+	if GameState.story_mode:
+		# Story mode starts Chapter 1 inside the ship, in Bara's cabin.
+		ShipStory.reset()
+		await SceneManager.change_scene(CHAPTER1_SCENE)
+	else:
+		await SceneManager.change_scene(BATTLE_SCENE)
 
 
 # ------------------------------------------------------------------ settings
