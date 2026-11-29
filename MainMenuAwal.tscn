@@ -189,6 +189,7 @@ offset_left = 63.0
 offset_top = -3.0
 offset_right = 1983.0
 offset_bottom = 1077.0
+texture_filter = 4
 scale = Vector2(0.10355253, 0.107313976)
 mouse_filter = 2
 texture = ExtResource("3_if1ks")

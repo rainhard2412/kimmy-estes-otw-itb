@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://DalamKapal/KapalUtama.gd" id="1_ijlh7"]
+
+[node name="KapalUtama" type="Node2D" unique_id=1114808709]
+script = ExtResource("1_ijlh7")
+
+[node name="Latar" type="CanvasLayer" parent="." unique_id=1278995677]
+layer = -1
+
+[node name="Warna" type="ColorRect" parent="Latar" unique_id=1201051496]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.03, 0.04, 0.08, 1)
+
+[node name="Rooms" type="Node2D" parent="." unique_id=2057725452]
+
+[node name="Overlay" type="Node2D" parent="." unique_id=2109315479]
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1616840210]
+position = Vector2(784, 64)
+zoom = Vector2(0.18, 0.18)
