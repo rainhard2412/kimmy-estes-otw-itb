@@ -27,8 +27,8 @@ effect = SubResource("Resource_backlash")
 [resource]
 script = ExtResource("1")
 display_name = "Hantaman Kalpataru"
-pose = &"smash"
 damage = 20
 cooldown = 3
+pose = &"smash"
 circle_config = ExtResource("2")
 penalty_thresholds = Array[ExtResource("3")]([SubResource("Resource_t2"), SubResource("Resource_t4")])

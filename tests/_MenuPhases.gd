@@ -14,7 +14,10 @@ func _wait(s: float) -> void:
 func _ready() -> void:
 	var menu: Control = load("res://MainMenuAwal.tscn").instantiate()
 	add_child(menu)
-	await _wait(2.0)
+	# Animasi pembuka (judul -> latar -> tombol) kini sekitar 2,8 detik.
+	await _wait(1.2)
+	await _shot("0_title_only")
+	await _wait(2.2)
 	await _shot("1_idle")
 
 	menu.get_node("StartArea/StartButton").pressed.emit()
