@@ -4339,7 +4339,7 @@ void fragment() {
 shader = SubResource("Shader_speck_field")
 shader_parameter/tile_px = 1024.0
 shader_parameter/cell_px = 32.0
-shader_parameter/density = 0.26
+shader_parameter/density = 0.4
 shader_parameter/size_px = Vector2(0.45, 0.9)
 shader_parameter/wobble_px = 0.0
 shader_parameter/wobble_speed = 0.2
@@ -4355,7 +4355,7 @@ shader_parameter/tint_b = Color(0.8, 0.86, 1, 1)
 shader = SubResource("Shader_speck_field")
 shader_parameter/tile_px = 1024.0
 shader_parameter/cell_px = 64.0
-shader_parameter/density = 0.32
+shader_parameter/density = 0.42
 shader_parameter/size_px = Vector2(0.6, 1.1)
 shader_parameter/wobble_px = 3.0
 shader_parameter/wobble_speed = 0.2
