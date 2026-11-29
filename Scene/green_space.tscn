@@ -18,10 +18,15 @@ script/source = "extends Node2D
 @onready var _nebula: Sprite2D = $Nebula/Sprite
 @onready var _dust: CPUParticles2D = $SpaceDust
 @onready var _meteor: Line2D = $ShootingStar
+@export var ambience: AudioStream
+@export var ambience_db := -18.0
+
+var _ambience_task := -1
 
 var _meteor_timer := 5.0
 
 func _ready() -> void:
+	_start_ambience()
 	_meteor.visible = false
 	_fit_dust_to_view()
 	_dust.restart()
@@ -75,6 +80,102 @@ func _shoot() -> void:
 
 func _hide_meteor() -> void:
 	_meteor.visible = false
+
+
+## Dengung latar ruang angkasa, dibuat lewat kode supaya tidak perlu file audio
+## (cara yang sama dipakai ui/IntroSfx.gd). Isi 'ambience' di Inspector bila
+## nanti ada file musik sendiri; kalau kosong, dengung ini yang dipakai.
+func _start_ambience() -> void:
+	var p: AudioStreamPlayer = $Ambience
+	p.volume_db = ambience_db
+	if ambience:
+		p.stream = ambience
+		p.play()
+		return
+	# Membuat dengungnya butuh ratusan milidetik, jadi dikerjakan di thread lain
+	# supaya map tidak tersendat saat dibuka. Suaranya menyala sesaat kemudian.
+	_ambience_task = WorkerThreadPool.add_task(_build_ambience)
+
+
+func _build_ambience() -> void:
+	var w := _make_ambience()
+	_on_ambience_ready.call_deferred(w)
+
+
+func _on_ambience_ready(w: AudioStreamWAV) -> void:
+	var p: AudioStreamPlayer = $Ambience
+	p.stream = w
+	p.play()
+
+
+func _exit_tree() -> void:
+	if _ambience_task != -1:
+		WorkerThreadPool.wait_for_task_completion(_ambience_task)
+		_ambience_task = -1
+
+
+## Semua frekuensi di sini kelipatan dari 1/durasi, jadi potongan suaranya
+## nyambung sempurna saat diulang -- tidak ada 'klik' di sambungan. Satu tabel
+## sinus dipakai ulang untuk semua lapisan supaya cepat dibuat.
+func _make_ambience() -> AudioStreamWAV:
+	var rate := 11025
+	var dur := 8.0
+	var n := int(rate * dur)
+	var tbl := PackedFloat32Array()
+	tbl.resize(n)
+	for i in n:
+		tbl[i] = sin(TAU * float(i) / float(n))
+
+	# [frekuensi, kekuatan, kecepatan ayunan, kedalaman ayunan, kiri/kanan, fase]
+	var parts := [
+		[65.41, 1.0, 0.0625, 0.24, -0.15, 0.0],
+		[98.11, 0.5, 0.0833, 0.32, 0.2, 0.19],
+		[130.82, 0.34, 0.1042, 0.3, -0.3, 0.47],
+		[196.22, 0.19, 0.125, 0.36, 0.35, 0.62],
+		[261.63, 0.12, 0.1458, 0.42, -0.4, 0.11],
+		[392.44, 0.065, 0.1667, 0.48, 0.45, 0.34],
+		[784.88, 0.028, 0.2083, 0.58, -0.5, 0.71],
+		[1177.3, 0.015, 0.2708, 0.62, 0.55, 0.88]
+	]
+
+	var left := PackedFloat32Array()
+	var right := PackedFloat32Array()
+	left.resize(n)
+	right.resize(n)
+	for part in parts:
+		var k := int(round(float(part[0]) * dur))
+		var amp := float(part[1])
+		var lk := int(round(float(part[2]) * dur))
+		var depth := float(part[3])
+		var pan := float(part[4])
+		var ph := int(float(part[5]) * float(n))
+		var gl := amp * (1.0 - maxf(pan, 0.0))
+		var gr := amp * (1.0 + minf(pan, 0.0))
+		for i in n:
+			var lfo := 1.0 - depth * 0.5 * (1.0 - tbl[(i * lk + ph) % n])
+			var v := tbl[(i * k + ph) % n] * lfo
+			left[i] += v * gl
+			right[i] += v * gr
+
+	var m := 0.0001
+	for i in n:
+		m = maxf(m, maxf(absf(left[i]), absf(right[i])))
+	var g := 0.48 / m
+	var b := PackedByteArray()
+	b.resize(n * 4)
+	for i in n:
+		b.encode_s16(i * 4, int(clampf(left[i] * g, -1.0, 1.0) * 32767.0))
+		b.encode_s16(i * 4 + 2, int(clampf(right[i] * g, -1.0, 1.0) * 32767.0))
+
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = rate
+	w.stereo = true
+	w.data = b
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_begin = 0
+	w.loop_end = n
+	return w
 "
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_t2u6f"]
@@ -8528,3 +8629,5 @@ width = 1.0
 gradient = SubResource("Gradient_meteor")
 begin_cap_mode = 2
 end_cap_mode = 2
+
+[node name="Ambience" type="AudioStreamPlayer" parent="." unique_id=530118292]
