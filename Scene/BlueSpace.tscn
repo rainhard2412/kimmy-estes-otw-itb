@@ -2,6 +2,70 @@
 
 [ext_resource type="Texture2D" uid="uid://7kj6o1x1qtky" path="res://asset/SBS - Seamless Space Backgrounds - Large 1024x1024/Large 1024x1024/Blue Nebula/Blue_Nebula_01-1024x1024.png" id="1_6etvl"]
 [ext_resource type="Texture2D" uid="uid://cs5fphpl2e8je" path="res://asset/SBS - Seamless Space Backgrounds - Large 1024x1024/Large 1024x1024/Blue Nebula/Blue_Nebula_02-1024x1024.png" id="2_4hwty"]
+[ext_resource type="Texture2D" uid="uid://csouloq2kovsr" path="res://asset/asteroids/medium/a10000.png" id="ast_medium_a1_00"]
+[ext_resource type="Texture2D" uid="uid://tqv2cnn3dus8" path="res://asset/asteroids/medium/a10001.png" id="ast_medium_a1_01"]
+[ext_resource type="Texture2D" uid="uid://bdk2mcroo0jeb" path="res://asset/asteroids/medium/a10002.png" id="ast_medium_a1_02"]
+[ext_resource type="Texture2D" uid="uid://hn2ettvjkryo" path="res://asset/asteroids/medium/a10003.png" id="ast_medium_a1_03"]
+[ext_resource type="Texture2D" uid="uid://biyo34ae6nie2" path="res://asset/asteroids/medium/a10004.png" id="ast_medium_a1_04"]
+[ext_resource type="Texture2D" uid="uid://bp3mws0idan3q" path="res://asset/asteroids/medium/a10005.png" id="ast_medium_a1_05"]
+[ext_resource type="Texture2D" uid="uid://c25mb7j51i5bh" path="res://asset/asteroids/medium/a10006.png" id="ast_medium_a1_06"]
+[ext_resource type="Texture2D" uid="uid://b7dqiyunf08tx" path="res://asset/asteroids/medium/a10007.png" id="ast_medium_a1_07"]
+[ext_resource type="Texture2D" uid="uid://5uqw6hu1k37b" path="res://asset/asteroids/medium/a10008.png" id="ast_medium_a1_08"]
+[ext_resource type="Texture2D" uid="uid://c4wcnqlui54mm" path="res://asset/asteroids/medium/a10009.png" id="ast_medium_a1_09"]
+[ext_resource type="Texture2D" uid="uid://cfmpodkyihaew" path="res://asset/asteroids/medium/a10010.png" id="ast_medium_a1_10"]
+[ext_resource type="Texture2D" uid="uid://4hewwcu5cyqq" path="res://asset/asteroids/medium/a10011.png" id="ast_medium_a1_11"]
+[ext_resource type="Texture2D" uid="uid://fadrsi1tueiv" path="res://asset/asteroids/medium/a10012.png" id="ast_medium_a1_12"]
+[ext_resource type="Texture2D" uid="uid://udjosk2un20i" path="res://asset/asteroids/medium/a10013.png" id="ast_medium_a1_13"]
+[ext_resource type="Texture2D" uid="uid://b71depquv6jto" path="res://asset/asteroids/medium/a10014.png" id="ast_medium_a1_14"]
+[ext_resource type="Texture2D" uid="uid://b8u0xi6p6mjc6" path="res://asset/asteroids/medium/a10015.png" id="ast_medium_a1_15"]
+[ext_resource type="Texture2D" uid="uid://blp4i5u8y8did" path="res://asset/asteroids/medium/d10000.png" id="ast_medium_d1_00"]
+[ext_resource type="Texture2D" uid="uid://mdyuob7ssho5" path="res://asset/asteroids/medium/d10001.png" id="ast_medium_d1_01"]
+[ext_resource type="Texture2D" uid="uid://bgjxrwxdekjcw" path="res://asset/asteroids/medium/d10002.png" id="ast_medium_d1_02"]
+[ext_resource type="Texture2D" uid="uid://cgicfsoku5y6r" path="res://asset/asteroids/medium/d10003.png" id="ast_medium_d1_03"]
+[ext_resource type="Texture2D" uid="uid://dgelm6s7cu15y" path="res://asset/asteroids/medium/d10004.png" id="ast_medium_d1_04"]
+[ext_resource type="Texture2D" uid="uid://1bfxp6khepn2" path="res://asset/asteroids/medium/d10005.png" id="ast_medium_d1_05"]
+[ext_resource type="Texture2D" uid="uid://b20mmbos8jjk1" path="res://asset/asteroids/medium/d10006.png" id="ast_medium_d1_06"]
+[ext_resource type="Texture2D" uid="uid://d0nm3bxh71dgu" path="res://asset/asteroids/medium/d10007.png" id="ast_medium_d1_07"]
+[ext_resource type="Texture2D" uid="uid://b4pacee2p0oxm" path="res://asset/asteroids/medium/d10008.png" id="ast_medium_d1_08"]
+[ext_resource type="Texture2D" uid="uid://bceqwi7d4q3jr" path="res://asset/asteroids/medium/d10009.png" id="ast_medium_d1_09"]
+[ext_resource type="Texture2D" uid="uid://b1fplegvqxxy5" path="res://asset/asteroids/medium/d10010.png" id="ast_medium_d1_10"]
+[ext_resource type="Texture2D" uid="uid://bnm7wtmwl5d6o" path="res://asset/asteroids/medium/d10011.png" id="ast_medium_d1_11"]
+[ext_resource type="Texture2D" uid="uid://h1013v78bhii" path="res://asset/asteroids/medium/d10012.png" id="ast_medium_d1_12"]
+[ext_resource type="Texture2D" uid="uid://513ovfl4pxdr" path="res://asset/asteroids/medium/d10013.png" id="ast_medium_d1_13"]
+[ext_resource type="Texture2D" uid="uid://cjreg5h1kejr0" path="res://asset/asteroids/medium/d10014.png" id="ast_medium_d1_14"]
+[ext_resource type="Texture2D" uid="uid://bvkpguyuwm7g3" path="res://asset/asteroids/medium/d10015.png" id="ast_medium_d1_15"]
+[ext_resource type="Texture2D" uid="uid://bc3qnlolups74" path="res://asset/asteroids/small/a10000.png" id="ast_small_a1_00"]
+[ext_resource type="Texture2D" uid="uid://bcqtxw42gtw1s" path="res://asset/asteroids/small/a10001.png" id="ast_small_a1_01"]
+[ext_resource type="Texture2D" uid="uid://bb171qknfbb8f" path="res://asset/asteroids/small/a10002.png" id="ast_small_a1_02"]
+[ext_resource type="Texture2D" uid="uid://bxc1ka5ypjoiw" path="res://asset/asteroids/small/a10003.png" id="ast_small_a1_03"]
+[ext_resource type="Texture2D" uid="uid://cahdscy6uuulo" path="res://asset/asteroids/small/a10004.png" id="ast_small_a1_04"]
+[ext_resource type="Texture2D" uid="uid://cmdon52ye2cls" path="res://asset/asteroids/small/a10005.png" id="ast_small_a1_05"]
+[ext_resource type="Texture2D" uid="uid://b5os6i06bjnlh" path="res://asset/asteroids/small/a10006.png" id="ast_small_a1_06"]
+[ext_resource type="Texture2D" uid="uid://b3djoh6yixa5p" path="res://asset/asteroids/small/a10007.png" id="ast_small_a1_07"]
+[ext_resource type="Texture2D" uid="uid://3qdvfk3rxrwp" path="res://asset/asteroids/small/a10008.png" id="ast_small_a1_08"]
+[ext_resource type="Texture2D" uid="uid://dd81f423n1uk6" path="res://asset/asteroids/small/a10009.png" id="ast_small_a1_09"]
+[ext_resource type="Texture2D" uid="uid://bvcyqw1nivst2" path="res://asset/asteroids/small/a10010.png" id="ast_small_a1_10"]
+[ext_resource type="Texture2D" uid="uid://bw3waovy1dc18" path="res://asset/asteroids/small/a10011.png" id="ast_small_a1_11"]
+[ext_resource type="Texture2D" uid="uid://3pgqgwu3caob" path="res://asset/asteroids/small/a10012.png" id="ast_small_a1_12"]
+[ext_resource type="Texture2D" uid="uid://c1h74ocx4lr5x" path="res://asset/asteroids/small/a10013.png" id="ast_small_a1_13"]
+[ext_resource type="Texture2D" uid="uid://c43g7u2w60aft" path="res://asset/asteroids/small/a10014.png" id="ast_small_a1_14"]
+[ext_resource type="Texture2D" uid="uid://bw8bg5rkk17gn" path="res://asset/asteroids/small/a10015.png" id="ast_small_a1_15"]
+[ext_resource type="Texture2D" uid="uid://cpthegiy5s3cc" path="res://asset/asteroids/small/b10000.png" id="ast_small_b1_00"]
+[ext_resource type="Texture2D" uid="uid://c3y6f4rohu6g2" path="res://asset/asteroids/small/b10001.png" id="ast_small_b1_01"]
+[ext_resource type="Texture2D" uid="uid://7lxwhtejgjum" path="res://asset/asteroids/small/b10002.png" id="ast_small_b1_02"]
+[ext_resource type="Texture2D" uid="uid://dejklojhk8d2a" path="res://asset/asteroids/small/b10003.png" id="ast_small_b1_03"]
+[ext_resource type="Texture2D" uid="uid://bng77mciywm7t" path="res://asset/asteroids/small/b10004.png" id="ast_small_b1_04"]
+[ext_resource type="Texture2D" uid="uid://ysrdb3yxqryv" path="res://asset/asteroids/small/b10005.png" id="ast_small_b1_05"]
+[ext_resource type="Texture2D" uid="uid://bcnsnyagfwsbs" path="res://asset/asteroids/small/b10006.png" id="ast_small_b1_06"]
+[ext_resource type="Texture2D" uid="uid://cm4o7xgoqtv5e" path="res://asset/asteroids/small/b10007.png" id="ast_small_b1_07"]
+[ext_resource type="Texture2D" uid="uid://i201oodia8g0" path="res://asset/asteroids/small/b10008.png" id="ast_small_b1_08"]
+[ext_resource type="Texture2D" uid="uid://dm4ujwx3liem6" path="res://asset/asteroids/small/b10009.png" id="ast_small_b1_09"]
+[ext_resource type="Texture2D" uid="uid://cre1jpe3owv61" path="res://asset/asteroids/small/b10010.png" id="ast_small_b1_10"]
+[ext_resource type="Texture2D" uid="uid://citlm11uu2o06" path="res://asset/asteroids/small/b10011.png" id="ast_small_b1_11"]
+[ext_resource type="Texture2D" uid="uid://cgqw6fdlj8p2i" path="res://asset/asteroids/small/b10012.png" id="ast_small_b1_12"]
+[ext_resource type="Texture2D" uid="uid://648sl20e04op" path="res://asset/asteroids/small/b10013.png" id="ast_small_b1_13"]
+[ext_resource type="Texture2D" uid="uid://d0vun0gglu4qx" path="res://asset/asteroids/small/b10014.png" id="ast_small_b1_14"]
+[ext_resource type="Texture2D" uid="uid://ch3kfpc6nki4s" path="res://asset/asteroids/small/b10015.png" id="ast_small_b1_15"]
 
 [sub_resource type="GDScript" id="GDScript_space"]
 script/source = "extends Node2D
@@ -8356,6 +8420,78 @@ shader_parameter/period = 21.333333
 shader_parameter/speed = 0.16
 shader_parameter/amount = 0.55
 
+[sub_resource type="Shader" id="Shader_speck_field"]
+code = "shader_type canvas_item;
+render_mode blend_add;
+
+// Titik cahaya prosedural (bintang mungil / debu halus) untuk seluruh map.
+// Petak dibagi sel; tiap sel punya peluang berisi satu titik yang berkelip
+// dan bergoyang pelan. Titik tidak pernah keluar dari selnya, jadi petak bisa
+// diulang Parallax2D tanpa sambungan terlihat, dan biayanya tetap murah
+// seberapa pun luas map-nya.
+uniform float tile_px = 1024.0;
+uniform float cell_px = 32.0;
+uniform float density : hint_range(0.0, 1.0) = 0.3;
+uniform vec2 size_px = vec2(0.45, 0.9);
+uniform float wobble_px = 0.0;
+uniform float wobble_speed = 0.2;
+uniform float twinkle_speed = 0.8;
+uniform float twinkle_amount : hint_range(0.0, 1.0) = 0.7;
+uniform float flare_chance : hint_range(0.0, 1.0) = 0.0;
+uniform float flare_px = 3.5;
+uniform float gain = 1.0;
+uniform vec4 tint_a : source_color = vec4(1.0, 1.0, 1.0, 1.0);
+uniform vec4 tint_b : source_color = vec4(0.72, 0.88, 1.0, 1.0);
+
+float h(vec2 p, float k) {
+	return fract(sin(dot(p, vec2(127.1 + k * 17.3, 311.7 - k * 9.1))) * 43758.5453);
+}
+
+void fragment() {
+	vec2 px = UV * tile_px;
+	vec2 cell = floor(px / cell_px);
+	float present = step(h(cell, 0.0), density);
+
+	float margin = max(size_px.y + wobble_px, flare_px) + 1.0;
+	vec2 base = cell * cell_px + vec2(margin)
+			+ vec2(h(cell, 1.0), h(cell, 2.0)) * (cell_px - 2.0 * margin);
+	float ph = h(cell, 3.0) * 6.2831853;
+	vec2 wob = vec2(sin(TIME * wobble_speed + ph),
+			cos(TIME * wobble_speed * 0.77 + ph * 1.7)) * wobble_px;
+	vec2 d = px - (base + wob);
+
+	float r = mix(size_px.x, size_px.y, h(cell, 4.0));
+	float glow = 1.0 - smoothstep(r * 0.3, r, length(d));
+	// Sebagian kecil titik punya kilau silang tipis.
+	float is_flare = step(h(cell, 5.0), flare_chance);
+	float sx = (1.0 - smoothstep(0.0, flare_px, abs(d.x))) * (1.0 - smoothstep(0.0, 0.5, abs(d.y)));
+	float sy = (1.0 - smoothstep(0.0, flare_px, abs(d.y))) * (1.0 - smoothstep(0.0, 0.5, abs(d.x)));
+	glow += is_flare * (sx + sy) * 0.45;
+
+	float tw = 0.5 + 0.5 * sin(TIME * twinkle_speed * (0.55 + h(cell, 6.0)) + ph * 3.0);
+	tw = mix(1.0, tw * tw * (3.0 - 2.0 * tw), twinkle_amount);
+
+	vec3 col = mix(tint_a.rgb, tint_b.rgb, h(cell, 7.0));
+	COLOR = vec4(col * glow * tw * present * gain * COLOR.rgb * COLOR.a, 1.0);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tiny_stars"]
+shader = SubResource("Shader_speck_field")
+shader_parameter/tile_px = 1024.0
+shader_parameter/cell_px = 32.0
+shader_parameter/density = 0.3
+shader_parameter/size_px = Vector2(0.45, 0.9)
+shader_parameter/wobble_px = 0.0
+shader_parameter/wobble_speed = 0.2
+shader_parameter/twinkle_speed = 0.9
+shader_parameter/twinkle_amount = 0.75
+shader_parameter/flare_chance = 0.05
+shader_parameter/flare_px = 3.5
+shader_parameter/gain = 0.9
+shader_parameter/tint_a = Color(1, 1, 1, 1)
+shader_parameter/tint_b = Color(0.72, 0.88, 1, 1)
+
 [sub_resource type="Shader" id="Shader_mist"]
 code = "shader_type canvas_item;
 render_mode blend_add;
@@ -8462,6 +8598,190 @@ shader_parameter/period = 21.333333
 shader_parameter/speed = 0.3
 shader_parameter/amount = 0.75
 
+[sub_resource type="SpriteFrames" id="SpriteFrames_small_a1"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("ast_small_a1_00")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_a1_01")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_a1_02")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_a1_03")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_a1_04")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_a1_05")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_a1_06")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_a1_07")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_a1_08")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_a1_09")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_a1_10")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_a1_11")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_a1_12")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_a1_13")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_a1_14")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_a1_15")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 2.0
+}]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_small_b1"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("ast_small_b1_00")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_b1_01")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_b1_02")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_b1_03")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_b1_04")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_b1_05")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_b1_06")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_b1_07")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_b1_08")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_b1_09")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_b1_10")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_b1_11")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_b1_12")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_b1_13")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_b1_14")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_small_b1_15")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 2.0
+}]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_medium_d1"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("ast_medium_d1_00")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_d1_01")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_d1_02")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_d1_03")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_d1_04")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_d1_05")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_d1_06")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_d1_07")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_d1_08")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_d1_09")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_d1_10")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_d1_11")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_d1_12")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_d1_13")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_d1_14")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_d1_15")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 2.0
+}]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_drift_dust"]
+shader = SubResource("Shader_speck_field")
+shader_parameter/tile_px = 1024.0
+shader_parameter/cell_px = 64.0
+shader_parameter/density = 0.4
+shader_parameter/size_px = Vector2(0.6, 1.2)
+shader_parameter/wobble_px = 3.0
+shader_parameter/wobble_speed = 0.22
+shader_parameter/twinkle_speed = 0.3
+shader_parameter/twinkle_amount = 1.0
+shader_parameter/flare_chance = 0.0
+shader_parameter/flare_px = 0.0
+shader_parameter/gain = 0.55
+shader_parameter/tint_a = Color(0.8, 0.95, 1, 1)
+shader_parameter/tint_b = Color(0.7, 1, 0.97, 1)
+
 [sub_resource type="Gradient" id="Gradient_mote"]
 offsets = PackedFloat32Array(0, 0.25, 0.75, 1)
 colors = PackedColorArray(0.7, 0.95, 1, 0, 0.7, 0.95, 1, 0.3, 0.7, 0.95, 1, 0.3, 0.7, 0.95, 1, 0)
@@ -8486,93 +8806,61 @@ colors = PackedColorArray(1, 1, 1, 1, 0.78, 0.92, 1, 1, 0.72, 1, 0.95, 1, 0.85, 
 offsets = PackedFloat32Array(0, 0.7, 1)
 colors = PackedColorArray(0.7, 0.88, 1, 0, 0.85, 0.95, 1, 0.6, 1, 1, 1, 1)
 
-[sub_resource type="Shader" id="Shader_speck_field"]
-code = "shader_type canvas_item;
-render_mode blend_add;
-
-// Titik cahaya prosedural (bintang mungil / debu halus) untuk seluruh map.
-// Petak dibagi sel; tiap sel punya peluang berisi satu titik yang berkelip
-// dan bergoyang pelan. Titik tidak pernah keluar dari selnya, jadi petak bisa
-// diulang Parallax2D tanpa sambungan terlihat, dan biayanya tetap murah
-// seberapa pun luas map-nya.
-uniform float tile_px = 1024.0;
-uniform float cell_px = 32.0;
-uniform float density : hint_range(0.0, 1.0) = 0.3;
-uniform vec2 size_px = vec2(0.45, 0.9);
-uniform float wobble_px = 0.0;
-uniform float wobble_speed = 0.2;
-uniform float twinkle_speed = 0.8;
-uniform float twinkle_amount : hint_range(0.0, 1.0) = 0.7;
-uniform float flare_chance : hint_range(0.0, 1.0) = 0.0;
-uniform float flare_px = 3.5;
-uniform float gain = 1.0;
-uniform vec4 tint_a : source_color = vec4(1.0, 1.0, 1.0, 1.0);
-uniform vec4 tint_b : source_color = vec4(0.72, 0.88, 1.0, 1.0);
-
-float h(vec2 p, float k) {
-	return fract(sin(dot(p, vec2(127.1 + k * 17.3, 311.7 - k * 9.1))) * 43758.5453);
-}
-
-void fragment() {
-	vec2 px = UV * tile_px;
-	vec2 cell = floor(px / cell_px);
-	float present = step(h(cell, 0.0), density);
-
-	float margin = max(size_px.y + wobble_px, flare_px) + 1.0;
-	vec2 base = cell * cell_px + vec2(margin)
-			+ vec2(h(cell, 1.0), h(cell, 2.0)) * (cell_px - 2.0 * margin);
-	float ph = h(cell, 3.0) * 6.2831853;
-	vec2 wob = vec2(sin(TIME * wobble_speed + ph),
-			cos(TIME * wobble_speed * 0.77 + ph * 1.7)) * wobble_px;
-	vec2 d = px - (base + wob);
-
-	float r = mix(size_px.x, size_px.y, h(cell, 4.0));
-	float glow = 1.0 - smoothstep(r * 0.3, r, length(d));
-	// Sebagian kecil titik punya kilau silang tipis.
-	float is_flare = step(h(cell, 5.0), flare_chance);
-	float sx = (1.0 - smoothstep(0.0, flare_px, abs(d.x))) * (1.0 - smoothstep(0.0, 0.5, abs(d.y)));
-	float sy = (1.0 - smoothstep(0.0, flare_px, abs(d.y))) * (1.0 - smoothstep(0.0, 0.5, abs(d.x)));
-	glow += is_flare * (sx + sy) * 0.45;
-
-	float tw = 0.5 + 0.5 * sin(TIME * twinkle_speed * (0.55 + h(cell, 6.0)) + ph * 3.0);
-	tw = mix(1.0, tw * tw * (3.0 - 2.0 * tw), twinkle_amount);
-
-	vec3 col = mix(tint_a.rgb, tint_b.rgb, h(cell, 7.0));
-	COLOR = vec4(col * glow * tw * present * gain * COLOR.rgb * COLOR.a, 1.0);
-}
-"
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_tiny_stars"]
-shader = SubResource("Shader_speck_field")
-shader_parameter/tile_px = 1024.0
-shader_parameter/cell_px = 32.0
-shader_parameter/density = 0.3
-shader_parameter/size_px = Vector2(0.45, 0.9)
-shader_parameter/wobble_px = 0.0
-shader_parameter/wobble_speed = 0.2
-shader_parameter/twinkle_speed = 0.9
-shader_parameter/twinkle_amount = 0.75
-shader_parameter/flare_chance = 0.05
-shader_parameter/flare_px = 3.5
-shader_parameter/gain = 0.9
-shader_parameter/tint_a = Color(1, 1, 1, 1)
-shader_parameter/tint_b = Color(0.72, 0.88, 1, 1)
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_drift_dust"]
-shader = SubResource("Shader_speck_field")
-shader_parameter/tile_px = 1024.0
-shader_parameter/cell_px = 64.0
-shader_parameter/density = 0.4
-shader_parameter/size_px = Vector2(0.6, 1.2)
-shader_parameter/wobble_px = 3.0
-shader_parameter/wobble_speed = 0.22
-shader_parameter/twinkle_speed = 0.3
-shader_parameter/twinkle_amount = 1.0
-shader_parameter/flare_chance = 0.0
-shader_parameter/flare_px = 0.0
-shader_parameter/gain = 0.55
-shader_parameter/tint_a = Color(0.8, 0.95, 1, 1)
-shader_parameter/tint_b = Color(0.7, 1, 0.97, 1)
+[sub_resource type="SpriteFrames" id="SpriteFrames_medium_a1"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("ast_medium_a1_00")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_a1_01")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_a1_02")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_a1_03")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_a1_04")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_a1_05")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_a1_06")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_a1_07")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_a1_08")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_a1_09")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_a1_10")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_a1_11")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_a1_12")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_a1_13")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_a1_14")
+}, {
+"duration": 1.0,
+"texture": ExtResource("ast_medium_a1_15")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 2.0
+}]
 
 [node name="Node2D" type="Node2D" unique_id=961955731]
 script = SubResource("GDScript_space")
@@ -8647,6 +8935,42 @@ offset = Vector2(-437, -291)
 flip_h = true
 flip_v = true
 
+[node name="AsteroidsFar" type="Parallax2D" parent="." unique_id=530118301]
+scroll_scale = Vector2(0.2, 0.2)
+repeat_size = Vector2(560, 560)
+autoscroll = Vector2(-3, -0.6)
+repeat_times = 4
+
+[node name="Rock1" type="AnimatedSprite2D" parent="AsteroidsFar" unique_id=530118302]
+modulate = Color(0.456, 0.544, 0.677, 1)
+texture_filter = 2
+position = Vector2(259, 306)
+scale = Vector2(0.31, 0.31)
+sprite_frames = SubResource("SpriteFrames_small_a1")
+autoplay = "default"
+frame = 1
+speed_scale = 0.75
+
+[node name="Rock2" type="AnimatedSprite2D" parent="AsteroidsFar" unique_id=530118303]
+modulate = Color(0.432, 0.516, 0.641, 1)
+texture_filter = 2
+position = Vector2(467, 265)
+scale = Vector2(0.34, 0.34)
+sprite_frames = SubResource("SpriteFrames_small_b1")
+autoplay = "default"
+frame = 5
+speed_scale = 0.76
+
+[node name="Rock3" type="AnimatedSprite2D" parent="AsteroidsFar" unique_id=530118304]
+modulate = Color(0.406, 0.485, 0.602, 1)
+texture_filter = 2
+position = Vector2(101, 193)
+scale = Vector2(0.38, 0.38)
+sprite_frames = SubResource("SpriteFrames_medium_d1")
+autoplay = "default"
+frame = 1
+speed_scale = 0.55
+
 [node name="DriftDust" type="Parallax2D" parent="." unique_id=530118254]
 scroll_scale = Vector2(0.36, 0.36)
 repeat_size = Vector2(1024, 1024)
@@ -8712,3 +9036,29 @@ width = 1.0
 gradient = SubResource("Gradient_meteor")
 begin_cap_mode = 2
 end_cap_mode = 2
+
+[node name="AsteroidsNear" type="Parallax2D" parent="." unique_id=530118305]
+scroll_scale = Vector2(0.45, 0.45)
+repeat_size = Vector2(900, 900)
+autoscroll = Vector2(-6.5, -1.3)
+repeat_times = 4
+
+[node name="Rock1" type="AnimatedSprite2D" parent="AsteroidsNear" unique_id=530118306]
+modulate = Color(0.558, 0.666, 0.828, 1)
+texture_filter = 2
+position = Vector2(249, 83)
+scale = Vector2(0.53, 0.53)
+sprite_frames = SubResource("SpriteFrames_medium_a1")
+autoplay = "default"
+frame = 9
+speed_scale = 0.7
+
+[node name="Rock2" type="AnimatedSprite2D" parent="AsteroidsNear" unique_id=530118307]
+modulate = Color(0.552, 0.659, 0.82, 1)
+texture_filter = 2
+position = Vector2(422, 404)
+scale = Vector2(0.51, 0.51)
+sprite_frames = SubResource("SpriteFrames_medium_d1")
+autoplay = "default"
+frame = 8
+speed_scale = 0.65
