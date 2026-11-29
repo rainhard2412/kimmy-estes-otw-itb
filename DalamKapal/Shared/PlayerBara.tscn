@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://DalamKapal/Shared/ShipPlayer.gd" id="1_player"]
+[ext_resource type="Texture2D" uid="uid://da01km6akmxh2" path="res://icon.svg" id="2_placeholder"]
+
+[sub_resource type="RectangleShape2D" id="Shape_feet"]
+size = Vector2(14, 10)
+
+[node name="PlayerBara" type="CharacterBody2D"]
+motion_mode = 1
+script = ExtResource("1_player")
+texture = ExtResource("2_placeholder")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 4
+
+[node name="Collision" type="CollisionShape2D" parent="."]
+shape = SubResource("Shape_feet")

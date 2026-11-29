@@ -1,23 +1,26 @@
-[gd_scene format=4 uid="uid://cdbn376p0sqei"]
+[gd_scene format=4]
 
-[ext_resource type="Script" uid="uid://bvvtf5xc8pedu" path="res://DalamKapal/Shared/SpaceBackground.gd" id="1_space"]
-[ext_resource type="Script" uid="uid://cdiqif1boxxy4" path="res://DalamKapal/Shared/ShipCamera.gd" id="3_camera"]
-[ext_resource type="TileSet" uid="uid://8gr0jhu250ss" path="res://DalamKapal/Shared/ShipTileSet.tres" id="4_tileset"]
-[ext_resource type="Texture2D" uid="uid://beewj70nnsk8k" path="res://asset/FelixArea/Nebula Blue.png" id="5_nebula"]
-[ext_resource type="Texture2D" uid="uid://b1menp6iwomsq" path="res://asset/FelixArea/Stars Small_2.png" id="6_stars_far"]
-[ext_resource type="Texture2D" uid="uid://lskxtdacytwu" path="res://asset/FelixArea/Stars Small_1.png" id="7_stars_mid"]
-[ext_resource type="Texture2D" uid="uid://b0t1rmw4xwltn" path="res://asset/FelixArea/Stars-Big_1_2_PC.png" id="8_stars_near"]
-[ext_resource type="Script" uid="uid://cux1w8f5b1q2" path="res://DalamKapal/Shared/VentFan.gd" id="9_fan_script"]
-[ext_resource type="Texture2D" uid="uid://cl7hqw8qagggw" path="res://asset/FelixArea/Untitled85_20261128174512.png" id="10_fan1"]
-[ext_resource type="Texture2D" uid="uid://cl0kadmbkojrf" path="res://asset/FelixArea/Untitled85_20261128174442.png" id="11_fan2"]
-[ext_resource type="Texture2D" uid="uid://b6ls5yprqnulm" path="res://asset/FelixArea/Untitled85_20261128174318.png" id="12_fan3"]
-[ext_resource type="Texture2D" uid="uid://dnhiya44rhvwy" path="res://asset/FelixArea/Untitled85_20261128174345.png" id="13_fan4"]
-[ext_resource type="Script" uid="uid://cthbt0tr2mgb1" path="res://DalamKapal/Shared/ProximityDoor.gd" id="14_door_script"]
-[ext_resource type="Texture2D" uid="uid://ct2fwo10txyfu" path="res://asset/FelixArea/Pintu-ketutup full_20261128183640.png" id="15_door_closed"]
-[ext_resource type="Texture2D" uid="uid://bbmyxy4wm311o" path="res://asset/FelixArea/pintu-setengahketutup_20261128183616.png" id="16_door_half"]
-[ext_resource type="Texture2D" uid="uid://dvnw4s0gauo82" path="res://asset/FelixArea/pintu-full kebuka_20261128183923.png" id="17_door_open"]
-[ext_resource type="Script" uid="uid://cbns0ol2u7c57" path="res://DalamKapal/Shared/ShipPlayer.gd" id="18_player_script"]
-[ext_resource type="Texture2D" uid="uid://da01km6akmxh2" path="res://icon.svg" id="19_player_icon"]
+[ext_resource type="Script" path="res://DalamKapal/RuangVentilasi/RuangVentilasi.gd" id="1_ec3ra"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/SpaceBackground.gd" id="1_space"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/ShipCamera.gd" id="3_camera"]
+[ext_resource type="TileSet" path="res://DalamKapal/Shared/ShipTileSet.tres" id="4_tileset"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/Nebula Blue.png" id="5_nebula"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/Stars Small_2.png" id="6_stars_far"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/RoomPeek.gd" id="7_mfmbf"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/Stars Small_1.png" id="7_stars_mid"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/Stars-Big_1_2_PC.png" id="8_stars_near"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/VentFan.gd" id="9_fan_script"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/Untitled85_20261128174512.png" id="10_fan1"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/Untitled85_20261128174442.png" id="11_fan2"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/Untitled85_20261128174318.png" id="12_fan3"]
+[ext_resource type="PackedScene" path="res://DalamKapal/Shared/PlayerBara.tscn" id="13_3bytb"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/Untitled85_20261128174345.png" id="13_fan4"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/ProximityDoor.gd" id="14_door_script"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/Pintu-ketutup full_20261128183640.png" id="15_door_closed"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/pintu-setengahketutup_20261128183616.png" id="16_door_half"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/pintu-full kebuka_20261128183923.png" id="17_door_open"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/Interactable.gd" id="20_uu017"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/ExitDoor.gd" id="21_8v8rn"]
 
 [sub_resource type="SpriteFrames" id="Frames_fan"]
 animations = [{
@@ -34,7 +37,7 @@ animations = [{
 "duration": 1.0,
 "texture": ExtResource("13_fan4")
 }],
-"loop": true,
+"loop": 1,
 "name": &"spin",
 "speed": 12.0
 }]
@@ -45,10 +48,24 @@ size = Vector2(56, 56)
 [sub_resource type="RectangleShape2D" id="Shape_fan_interact"]
 size = Vector2(88, 88)
 
-[sub_resource type="RectangleShape2D" id="Shape_player"]
-size = Vector2(14, 10)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_mmt02"]
+size = Vector2(176, 168)
 
-[node name="RuangVentilasi" type="Node2D" unique_id=313740684]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ctv7n"]
+size = Vector2(32, 14)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_qt2j1"]
+size = Vector2(48, 10)
+
+[sub_resource type="Gradient" id="Gradient_hv1fx"]
+offsets = PackedFloat32Array(0, 1, 0.25, 0.75)
+colors = PackedColorArray(0.62, 0.56, 0.46, 0, 0.62, 0.56, 0.46, 0, 0.66, 0.6, 0.5, 0.7, 0.6, 0.55, 0.45, 0.5)
+
+[node name="RuangVentilasi" type="Node2D" unique_id=313740684 node_paths=PackedStringArray("player", "camera")]
+script = ExtResource("1_ec3ra")
+player = NodePath("Actors/Player")
+camera = NodePath("Camera2D")
+default_spawn = "DariLorong"
 
 [node name="SpaceBackground" type="Node2D" parent="." unique_id=569537837]
 texture_filter = 4
@@ -100,6 +117,12 @@ scale = Vector2(0.375, 0.375)
 texture = ExtResource("8_stars_near")
 centered = false
 
+[node name="PeekLorong" type="Node2D" parent="." unique_id=768354456]
+script = ExtResource("7_mfmbf")
+this_room = "RuangVentilasi"
+neighbour_room = "LorongKapal"
+door_center = Vector2(144, 0)
+
 [node name="Ship" type="Node2D" parent="." unique_id=799650351]
 
 [node name="Floor" type="TileMapLayer" parent="Ship" unique_id=1950010703]
@@ -115,9 +138,9 @@ y_sort_enabled = true
 tile_map_data = PackedByteArray("AAABAAEAAAAJAAEAAAACAAEAAAAIAAEAAAABAAUAAAADAAMAAAABAAYAAAAEAAMAAAAFAAEAAAAFAAMAAAAGAAEAAAAIAAMAAAAHAAYAAAAJAAMAAAALAAEAAAAEAAcAAAALAAMAAAAAAAcAAAAIAAIAAAACAAcAAAA=")
 tile_set = ExtResource("4_tileset")
 
-[node name="Doors" type="Node2D" parent="."]
+[node name="Doors" type="Node2D" parent="." unique_id=294215838]
 
-[node name="PintuAtas" type="Node2D" parent="Doors"]
+[node name="PintuAtas" type="Node2D" parent="Doors" unique_id=2067343796]
 position = Vector2(144, 18)
 script = ExtResource("14_door_script")
 closed_texture = ExtResource("15_door_closed")
@@ -131,106 +154,148 @@ block_offset = Vector2(0, 8)
 [node name="Actors" type="Node2D" parent="." unique_id=51153753]
 y_sort_enabled = true
 
-[node name="Player" type="CharacterBody2D" parent="Actors"]
+[node name="Player" parent="Actors" unique_id=1508081152 instance=ExtResource("13_3bytb")]
 position = Vector2(144, 96)
-motion_mode = 1
-script = ExtResource("18_player_script")
-texture = ExtResource("19_player_icon")
 
-[node name="Sprite" type="Sprite2D" parent="Actors/Player"]
-texture_filter = 4
-
-[node name="Collision" type="CollisionShape2D" parent="Actors/Player"]
-shape = SubResource("Shape_player")
-
-[node name="VentFan1" type="Node2D" parent="Actors"]
+[node name="VentFan1" type="Node2D" parent="Actors" unique_id=2095873817]
 position = Vector2(320, 160)
 script = ExtResource("9_fan_script")
 
-[node name="Blades" type="AnimatedSprite2D" parent="Actors/VentFan1"]
+[node name="Blades" type="AnimatedSprite2D" parent="Actors/VentFan1" unique_id=808934222]
 texture_filter = 4
 sprite_frames = SubResource("Frames_fan")
 animation = &"spin"
 
-[node name="Body" type="StaticBody2D" parent="Actors/VentFan1"]
+[node name="Body" type="StaticBody2D" parent="Actors/VentFan1" unique_id=1600883372]
 
-[node name="Collision" type="CollisionShape2D" parent="Actors/VentFan1/Body"]
+[node name="Collision" type="CollisionShape2D" parent="Actors/VentFan1/Body" unique_id=1469676384]
 shape = SubResource("Shape_fan_body")
 
-[node name="InteractArea" type="Area2D" parent="Actors/VentFan1"]
+[node name="InteractArea" type="Area2D" parent="Actors/VentFan1" unique_id=2060828231]
 collision_layer = 0
-collision_mask = 1
 
-[node name="Collision" type="CollisionShape2D" parent="Actors/VentFan1/InteractArea"]
+[node name="Collision" type="CollisionShape2D" parent="Actors/VentFan1/InteractArea" unique_id=548338318]
 shape = SubResource("Shape_fan_interact")
 
-[node name="VentFan2" type="Node2D" parent="Actors"]
+[node name="VentFan2" type="Node2D" parent="Actors" unique_id=1765826007]
 position = Vector2(384, 160)
 script = ExtResource("9_fan_script")
 start_frame = 1
 
-[node name="Blades" type="AnimatedSprite2D" parent="Actors/VentFan2"]
+[node name="Blades" type="AnimatedSprite2D" parent="Actors/VentFan2" unique_id=1516034708]
 texture_filter = 4
 sprite_frames = SubResource("Frames_fan")
 animation = &"spin"
 
-[node name="Body" type="StaticBody2D" parent="Actors/VentFan2"]
+[node name="Body" type="StaticBody2D" parent="Actors/VentFan2" unique_id=1633403003]
 
-[node name="Collision" type="CollisionShape2D" parent="Actors/VentFan2/Body"]
+[node name="Collision" type="CollisionShape2D" parent="Actors/VentFan2/Body" unique_id=687122569]
 shape = SubResource("Shape_fan_body")
 
-[node name="InteractArea" type="Area2D" parent="Actors/VentFan2"]
+[node name="InteractArea" type="Area2D" parent="Actors/VentFan2" unique_id=326077462]
 collision_layer = 0
-collision_mask = 1
 
-[node name="Collision" type="CollisionShape2D" parent="Actors/VentFan2/InteractArea"]
+[node name="Collision" type="CollisionShape2D" parent="Actors/VentFan2/InteractArea" unique_id=1573512992]
 shape = SubResource("Shape_fan_interact")
 
-[node name="VentFan3" type="Node2D" parent="Actors"]
+[node name="VentFan3" type="Node2D" parent="Actors" unique_id=1467925555]
 position = Vector2(320, 224)
 script = ExtResource("9_fan_script")
 start_frame = 2
 
-[node name="Blades" type="AnimatedSprite2D" parent="Actors/VentFan3"]
+[node name="Blades" type="AnimatedSprite2D" parent="Actors/VentFan3" unique_id=2068220693]
 texture_filter = 4
 sprite_frames = SubResource("Frames_fan")
 animation = &"spin"
 
-[node name="Body" type="StaticBody2D" parent="Actors/VentFan3"]
+[node name="Body" type="StaticBody2D" parent="Actors/VentFan3" unique_id=638930523]
 
-[node name="Collision" type="CollisionShape2D" parent="Actors/VentFan3/Body"]
+[node name="Collision" type="CollisionShape2D" parent="Actors/VentFan3/Body" unique_id=147971164]
 shape = SubResource("Shape_fan_body")
 
-[node name="InteractArea" type="Area2D" parent="Actors/VentFan3"]
+[node name="InteractArea" type="Area2D" parent="Actors/VentFan3" unique_id=1095418330]
 collision_layer = 0
-collision_mask = 1
 
-[node name="Collision" type="CollisionShape2D" parent="Actors/VentFan3/InteractArea"]
+[node name="Collision" type="CollisionShape2D" parent="Actors/VentFan3/InteractArea" unique_id=2014402820]
 shape = SubResource("Shape_fan_interact")
 
-[node name="VentFan4" type="Node2D" parent="Actors"]
+[node name="VentFan4" type="Node2D" parent="Actors" unique_id=352481234]
 position = Vector2(384, 224)
 script = ExtResource("9_fan_script")
 start_frame = 3
 
-[node name="Blades" type="AnimatedSprite2D" parent="Actors/VentFan4"]
+[node name="Blades" type="AnimatedSprite2D" parent="Actors/VentFan4" unique_id=1934397264]
 texture_filter = 4
 sprite_frames = SubResource("Frames_fan")
 animation = &"spin"
 
-[node name="Body" type="StaticBody2D" parent="Actors/VentFan4"]
+[node name="Body" type="StaticBody2D" parent="Actors/VentFan4" unique_id=962769737]
 
-[node name="Collision" type="CollisionShape2D" parent="Actors/VentFan4/Body"]
+[node name="Collision" type="CollisionShape2D" parent="Actors/VentFan4/Body" unique_id=1939300051]
 shape = SubResource("Shape_fan_body")
 
-[node name="InteractArea" type="Area2D" parent="Actors/VentFan4"]
+[node name="InteractArea" type="Area2D" parent="Actors/VentFan4" unique_id=796172413]
 collision_layer = 0
-collision_mask = 1
 
-[node name="Collision" type="CollisionShape2D" parent="Actors/VentFan4/InteractArea"]
+[node name="Collision" type="CollisionShape2D" parent="Actors/VentFan4/InteractArea" unique_id=2142869306]
 shape = SubResource("Shape_fan_interact")
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=611854149]
 position = Vector2(224, 144)
 script = ExtResource("3_camera")
 space_margin = 40.0
+peek_top = 40.0
+
+[node name="Interaksi" type="Node2D" parent="." unique_id=1131669199]
+
+[node name="ZonaBersihkan" type="Area2D" parent="Interaksi" unique_id=99147464]
+position = Vector2(352, 192)
+script = ExtResource("20_uu017")
+label_text = "Ventilasi kotor"
+debug_message = "Mulai minigame bersihin ventilasi."
+hint_offset = Vector2(-96, -60)
+
+[node name="Collision" type="CollisionShape2D" parent="Interaksi/ZonaBersihkan" unique_id=680706690]
+shape = SubResource("RectangleShape2D_mmt02")
+
+[node name="PosisiBersihkan" type="Marker2D" parent="Interaksi" unique_id=623326684]
+position = Vector2(272, 192)
+
+[node name="Exits" type="Node2D" parent="." unique_id=1820041302]
+
+[node name="KeLorong" type="Area2D" parent="Exits" unique_id=2031670096]
+position = Vector2(144, -1)
+script = ExtResource("21_8v8rn")
+target_room = "LorongKapal"
+target_spawn = "DariVentilasi"
+
+[node name="Collision" type="CollisionShape2D" parent="Exits/KeLorong" unique_id=743044385]
+shape = SubResource("RectangleShape2D_ctv7n")
+
+[node name="Backstop" type="StaticBody2D" parent="Exits/KeLorong" unique_id=1982811242]
+
+[node name="Collision" type="CollisionShape2D" parent="Exits/KeLorong/Backstop" unique_id=1954633275]
+position = Vector2(0, -14)
+shape = SubResource("RectangleShape2D_qt2j1")
+
+[node name="Spawns" type="Node2D" parent="." unique_id=123289695]
+
+[node name="DariLorong" type="Marker2D" parent="Spawns" unique_id=1061698348]
+position = Vector2(144, 48)
+
+[node name="Efek" type="Node2D" parent="." unique_id=1572768384]
+
+[node name="DebuKipas" type="CPUParticles2D" parent="Efek" unique_id=1633746030]
+position = Vector2(352, 192)
+amount = 36
+lifetime = 5.0
+preprocess = 5.0
+emission_shape = 3
+emission_rect_extents = Vector2(80, 76)
+direction = Vector2(-1, -0.4)
+spread = 70.0
+gravity = Vector2(0, -2)
+initial_velocity_min = 3.0
+initial_velocity_max = 10.0
+scale_amount_max = 2.5
+color_ramp = SubResource("Gradient_hv1fx")

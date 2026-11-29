@@ -68,6 +68,25 @@ texture_region_size = Vector2i(32, 32)
 4:7/0/physics_layer_0/polygon_0/points = PackedVector2Array(-16, 6, 16, 6, 16, 16, -16, 16)
 0:7/0 = 0
 2:7/0 = 0
+6:1/0 = 0
+6:1/0/y_sort_origin = 12
+6:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-16, 4, 16, 4, 16, 14, -16, 14)
+7:1/0 = 0
+7:1/0/y_sort_origin = 12
+7:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-16, 4, 16, 4, 16, 14, -16, 14)
+6:3/0 = 0
+6:3/0/y_sort_origin = 14
+6:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-16, 6, 16, 6, 16, 16, -16, 16)
+7:3/0 = 0
+7:3/0/y_sort_origin = 14
+7:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-16, 6, 16, 6, 16, 16, -16, 16)
+6:0/0 = 0
+6:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+7:0/0 = 0
+7:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+9:2/0 = 0
+9:2/0/y_sort_origin = 12
+9:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-14, 0, 14, 0, 14, 10, -14, 10)
 
 [resource]
 tile_size = Vector2i(32, 32)

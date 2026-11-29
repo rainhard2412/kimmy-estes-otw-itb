@@ -26,6 +26,14 @@ extends Camera2D
 ## Space left around the room in fit_room mode, in world pixels.
 @export var fit_padding := 12.0
 
+@export_group("Peek")
+## Extra view past each hull side in fit_room mode, in world pixels. Give the side with
+## a doorway some room so a glimpse of the next room (RoomPeek) shows through it.
+@export var peek_left := 0.0
+@export var peek_top := 0.0
+@export var peek_right := 0.0
+@export var peek_bottom := 0.0
+
 
 func _ready() -> void:
 	position_smoothing_speed = 6.0
@@ -56,14 +64,15 @@ func _apply_mode() -> void:
 		_update_limits()
 
 
-## Zoom so room_rect plus padding fills the view, centred on the room.
+## Zoom so room_rect plus padding (and any peek margins) fills the view.
 func _fit_to_room() -> void:
 	position_smoothing_enabled = false
 	var view := get_viewport_rect().size
-	var needed := room_rect.size + Vector2.ONE * fit_padding * 2.0
-	var z := minf(view.x / needed.x, view.y / needed.y)
+	var framed := room_rect.grow(fit_padding).grow_individual(
+		peek_left, peek_top, peek_right, peek_bottom)
+	var z := minf(view.x / framed.size.x, view.y / framed.size.y)
 	zoom = Vector2(z, z)
-	position = room_rect.get_center()
+	position = framed.get_center()
 	# Limits wide open: the fitted view may show a little space around the hull.
 	limit_left = -10000000
 	limit_top = -10000000
