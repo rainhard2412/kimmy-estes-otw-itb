@@ -173,6 +173,7 @@ shape = SubResource("Shape_fan_body")
 
 [node name="InteractArea" type="Area2D" parent="Actors/VentFan1" unique_id=2060828231]
 collision_layer = 0
+collision_mask = 2
 
 [node name="Collision" type="CollisionShape2D" parent="Actors/VentFan1/InteractArea" unique_id=548338318]
 shape = SubResource("Shape_fan_interact")
@@ -194,6 +195,7 @@ shape = SubResource("Shape_fan_body")
 
 [node name="InteractArea" type="Area2D" parent="Actors/VentFan2" unique_id=326077462]
 collision_layer = 0
+collision_mask = 2
 
 [node name="Collision" type="CollisionShape2D" parent="Actors/VentFan2/InteractArea" unique_id=1573512992]
 shape = SubResource("Shape_fan_interact")
@@ -215,6 +217,7 @@ shape = SubResource("Shape_fan_body")
 
 [node name="InteractArea" type="Area2D" parent="Actors/VentFan3" unique_id=1095418330]
 collision_layer = 0
+collision_mask = 2
 
 [node name="Collision" type="CollisionShape2D" parent="Actors/VentFan3/InteractArea" unique_id=2014402820]
 shape = SubResource("Shape_fan_interact")
@@ -236,6 +239,7 @@ shape = SubResource("Shape_fan_body")
 
 [node name="InteractArea" type="Area2D" parent="Actors/VentFan4" unique_id=796172413]
 collision_layer = 0
+collision_mask = 2
 
 [node name="Collision" type="CollisionShape2D" parent="Actors/VentFan4/InteractArea" unique_id=2142869306]
 shape = SubResource("Shape_fan_interact")

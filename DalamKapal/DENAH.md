@@ -47,6 +47,24 @@ Satu kotak = 1 tile (32 px). Ruangan yang bersebelahan berbagi satu baris dindin
 | Cafeteria | `Cafeteria/Cafeteria.tscn` | (34, 4) | 10×8 | (3, 0) ke lorong | rencana, terkunci |
 | Kitchen | `Kitchen/Kitchen.tscn` | (43, 4) | 6×8 | (0, 4) ke Cafeteria | rencana |
 
+## Physics layer
+
+Namanya ada di `project.godot` (`[layer_names]`):
+
+| Layer | Nama | Dipakai |
+|---|---|---|
+| 1 | `Solid` | dinding (Hull), tile prop, dan `Body` tiap perabot. Yang menghalangi jalan. |
+| 2 | `Player` | `PlayerBara.tscn` saja. |
+
+Bara ada di layer 2 dan masknya layer 1, jadi dia nabrak benda padat. Semua pendeteksi
+(`Interactable`, `StoryTrigger`, `ExitDoor`, `ProximityDoor`, area kipas) `collision_layer = 0`
+dan masknya layer 2, jadi mereka cuma bereaksi ke Bara, bukan ke perabot.
+
+Perabot baru: kasih anak `StaticBody2D` + `CollisionShape2D` (biarkan layer bawaan 1),
+kotaknya selebar gambarnya dan setinggi bagian bawah yang kena kaki. Prop yang menggantung
+di dinding (contoh `RakPerkakas`) tidak perlu, karena dinding di belakangnya sudah menghalangi.
+Cek dengan `tests/_BengkelCollision.tscn`: tiap benda harus "blocked from 4/4 sides".
+
 ## Menambah ruangan baru
 
 1. Buat scene di path yang ada di tabel. Dinding luar (Hull) mulai dari tile (0, 0),
@@ -72,7 +90,7 @@ Satu kotak = 1 tile (32 px). Ruangan yang bersebelahan berbagi satu baris dindin
 5. **BengkelWahana**: bicara ke Felix (`Interaksi/Felix`), lalu perbaiki
    `Interaksi/PerbaikiTangan` (puzzle 1, kabel nyetrum) dan `Interaksi/PerbaikiKaki`
    (puzzle 2, kabel ketuker). Setelah keduanya beres: alarm darurat -> battle (belum dibuat).
-   Prop yang masih digambar (meja kerja, toolbox, rak perkakas, gulungan kabel) ada di
-   `Ship/Furniture/*/Sprite` (`PropSlot`): tinggal isi `texture` di Inspector.
+   Dekorasi: suku cadang WAHANA (kaki, tangan, pelindung bahu) dipotong dari
+   `asset/Char/Gundam.png` lewat `region_rect` di `Ship/Furniture`.
 
 Progres cerita yang dibawa antar ruangan ada di `Shared/ShipStory.gd`.

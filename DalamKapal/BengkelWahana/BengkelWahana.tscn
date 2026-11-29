@@ -8,7 +8,6 @@
 [ext_resource type="Texture2D" path="res://asset/FelixArea/Stars-Big_1_2_PC.png" id="6_stars_near"]
 [ext_resource type="Script" path="res://DalamKapal/Shared/RoomPeek.gd" id="7_peek"]
 [ext_resource type="TileSet" path="res://DalamKapal/Shared/ShipTileSet.tres" id="8_tileset"]
-[ext_resource type="Script" path="res://DalamKapal/Shared/PropSlot.gd" id="9_slot"]
 [ext_resource type="Texture2D" path="res://asset/Char/Gundam.png" id="10_gundam"]
 [ext_resource type="Texture2D" path="res://icon.svg" id="11_felix"]
 [ext_resource type="Script" path="res://DalamKapal/Shared/ProximityDoor.gd" id="12_door"]
@@ -27,30 +26,43 @@
 [ext_resource type="Texture2D" path="res://asset/Topdown/cardboardBoxClosed.png" id="26_box_closed"]
 [ext_resource type="Texture2D" path="res://asset/Topdown/cardboardBoxOpen.png" id="27_box_open"]
 [ext_resource type="Texture2D" path="res://asset/Topdown/trashcan.png" id="29_trash"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/MEJA KERJA_20261129143630.png" id="31_workbench"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/Rak perkakas_20261129154238.png" id="32_tool_rack"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/TasAdaObeng_20261129145556.png" id="33_toolbox"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/Kabel kayanya_20261129154213.png" id="34_cable_reel"]
 
-[sub_resource type="RectangleShape2D" id="Shape_46x14"]
-size = Vector2(46, 14)
+[sub_resource type="RectangleShape2D" id="Shape_48x18"]
+size = Vector2(48, 18)
 
-[sub_resource type="RectangleShape2D" id="Shape_16x10"]
-size = Vector2(16, 10)
+[sub_resource type="RectangleShape2D" id="Shape_20x14"]
+size = Vector2(20, 14)
 
-[sub_resource type="RectangleShape2D" id="Shape_14x10"]
-size = Vector2(14, 10)
-
-[sub_resource type="RectangleShape2D" id="Shape_22x10"]
-size = Vector2(22, 10)
-
-[sub_resource type="RectangleShape2D" id="Shape_11x8"]
-size = Vector2(11, 8)
-
-[sub_resource type="RectangleShape2D" id="Shape_60x14"]
-size = Vector2(60, 14)
+[sub_resource type="RectangleShape2D" id="Shape_14x12"]
+size = Vector2(14, 12)
 
 [sub_resource type="RectangleShape2D" id="Shape_24x12"]
 size = Vector2(24, 12)
 
-[sub_resource type="RectangleShape2D" id="Shape_76x18"]
-size = Vector2(76, 18)
+[sub_resource type="RectangleShape2D" id="Shape_13x10"]
+size = Vector2(13, 10)
+
+[sub_resource type="RectangleShape2D" id="Shape_74x18"]
+size = Vector2(74, 18)
+
+[sub_resource type="RectangleShape2D" id="Shape_30x14"]
+size = Vector2(30, 14)
+
+[sub_resource type="RectangleShape2D" id="Shape_26x14"]
+size = Vector2(26, 14)
+
+[sub_resource type="RectangleShape2D" id="Shape_42x14"]
+size = Vector2(42, 14)
+
+[sub_resource type="RectangleShape2D" id="Shape_100x24"]
+size = Vector2(100, 24)
+
+[sub_resource type="RectangleShape2D" id="Shape_18x12"]
+size = Vector2(18, 12)
 
 [sub_resource type="RectangleShape2D" id="Shape_44x40"]
 size = Vector2(44, 40)
@@ -63,6 +75,12 @@ size = Vector2(72, 28)
 
 [sub_resource type="RectangleShape2D" id="Shape_76x44"]
 size = Vector2(76, 44)
+
+[sub_resource type="RectangleShape2D" id="Shape_40x40"]
+size = Vector2(40, 40)
+
+[sub_resource type="RectangleShape2D" id="Shape_56x36"]
+size = Vector2(56, 36)
 
 [sub_resource type="RectangleShape2D" id="Shape_56x40"]
 size = Vector2(56, 40)
@@ -186,8 +204,8 @@ texture = ExtResource("23_mouse")
 [node name="Body" type="StaticBody2D" parent="Ship/Furniture/MejaKomputer"]
 
 [node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/MejaKomputer/Body"]
-position = Vector2(0, 3)
-shape = SubResource("Shape_46x14")
+position = Vector2(0, 2)
+shape = SubResource("Shape_48x18")
 
 [node name="KursiKomputer" type="Node2D" parent="Ship/Furniture"]
 position = Vector2(64, 128)
@@ -201,7 +219,7 @@ texture = ExtResource("24_chair")
 
 [node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/KursiKomputer/Body"]
 position = Vector2(0, 3)
-shape = SubResource("Shape_16x10")
+shape = SubResource("Shape_20x14")
 
 [node name="KardusTertutup1" type="Node2D" parent="Ship/Furniture"]
 position = Vector2(140, 278)
@@ -214,8 +232,8 @@ texture = ExtResource("26_box_closed")
 [node name="Body" type="StaticBody2D" parent="Ship/Furniture/KardusTertutup1"]
 
 [node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/KardusTertutup1/Body"]
-position = Vector2(0, 2)
-shape = SubResource("Shape_14x10")
+position = Vector2(0, 1)
+shape = SubResource("Shape_14x12")
 
 [node name="KardusTertutup2" type="Node2D" parent="Ship/Furniture"]
 position = Vector2(150, 266)
@@ -228,8 +246,8 @@ texture = ExtResource("26_box_closed")
 [node name="Body" type="StaticBody2D" parent="Ship/Furniture/KardusTertutup2"]
 
 [node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/KardusTertutup2/Body"]
-position = Vector2(0, 2)
-shape = SubResource("Shape_14x10")
+position = Vector2(0, 1)
+shape = SubResource("Shape_14x12")
 
 [node name="KardusTerbuka" type="Node2D" parent="Ship/Furniture"]
 position = Vector2(146, 52)
@@ -242,8 +260,8 @@ texture = ExtResource("27_box_open")
 [node name="Body" type="StaticBody2D" parent="Ship/Furniture/KardusTerbuka"]
 
 [node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/KardusTerbuka/Body"]
-position = Vector2(0, 2)
-shape = SubResource("Shape_22x10")
+position = Vector2(0, 1)
+shape = SubResource("Shape_24x12")
 
 [node name="TempatSampah" type="Node2D" parent="Ship/Furniture"]
 position = Vector2(240, 274)
@@ -257,65 +275,123 @@ texture = ExtResource("29_trash")
 
 [node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/TempatSampah/Body"]
 position = Vector2(0, 3)
-shape = SubResource("Shape_11x8")
+shape = SubResource("Shape_13x10")
 
 [node name="MejaKerja" type="Node2D" parent="Ship/Furniture"]
 position = Vector2(120, 176)
 
 [node name="Sprite" type="Sprite2D" parent="Ship/Furniture/MejaKerja"]
-modulate = Color(0.86, 0.9, 1, 1)
-texture_filter = 1
-script = ExtResource("9_slot")
-slot_size = Vector2(64, 32)
-slot_name = "workbench 64x32"
+texture_filter = 4
+scale = Vector2(0.06552, 0.06552)
+texture = ExtResource("31_workbench")
+offset = Vector2(0, -320.0)
+region_enabled = true
+region_rect = Rect2(65, 175, 1160, 640)
 
 [node name="Body" type="StaticBody2D" parent="Ship/Furniture/MejaKerja"]
 
 [node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/MejaKerja/Body"]
-position = Vector2(0, 6)
-shape = SubResource("Shape_60x14")
+position = Vector2(0, -9)
+shape = SubResource("Shape_74x18")
+
+[node name="RakPerkakas" type="Node2D" parent="Ship/Furniture"]
+position = Vector2(160, 31)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/RakPerkakas"]
+texture_filter = 4
+scale = Vector2(0.04786, 0.04786)
+texture = ExtResource("32_tool_rack")
+offset = Vector2(0, -315.0)
+region_enabled = true
+region_rect = Rect2(55, 1325, 1170, 630)
 
 [node name="Toolbox" type="Node2D" parent="Ship/Furniture"]
-position = Vector2(48, 216)
+position = Vector2(56, 232)
 
 [node name="Sprite" type="Sprite2D" parent="Ship/Furniture/Toolbox"]
-modulate = Color(0.86, 0.9, 1, 1)
-texture_filter = 1
-script = ExtResource("9_slot")
-slot_size = Vector2(32, 32)
-slot_name = "toolbox"
+texture_filter = 4
+scale = Vector2(0.05164, 0.05164)
+texture = ExtResource("33_toolbox")
+offset = Vector2(0, -238.0)
+region_enabled = true
+region_rect = Rect2(1383, 221, 581, 476)
 
 [node name="Body" type="StaticBody2D" parent="Ship/Furniture/Toolbox"]
 
 [node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/Toolbox/Body"]
-position = Vector2(0, 8)
-shape = SubResource("Shape_24x12")
-
-[node name="RakPerkakas" type="Node2D" parent="Ship/Furniture"]
-position = Vector2(160, 18)
-
-[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/RakPerkakas"]
-modulate = Color(0.86, 0.9, 1, 1)
-texture_filter = 1
-script = ExtResource("9_slot")
-slot_size = Vector2(64, 32)
-slot_name = "tool_rack 64x32"
+position = Vector2(0, -7)
+shape = SubResource("Shape_30x14")
 
 [node name="GulunganKabel" type="Node2D" parent="Ship/Furniture"]
-position = Vector2(176, 248)
+position = Vector2(208, 250)
 
 [node name="Sprite" type="Sprite2D" parent="Ship/Furniture/GulunganKabel"]
-modulate = Color(0.86, 0.9, 1, 1)
-texture_filter = 1
-script = ExtResource("9_slot")
-slot_size = Vector2(32, 32)
-slot_name = "cable_reel"
+texture_filter = 4
+scale = Vector2(0.04418, 0.04418)
+texture = ExtResource("34_cable_reel")
+offset = Vector2(0, -290.5)
+region_enabled = true
+region_rect = Rect2(1292, 105, 679, 581)
 
 [node name="Body" type="StaticBody2D" parent="Ship/Furniture/GulunganKabel"]
 
 [node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/GulunganKabel/Body"]
-position = Vector2(0, 6)
-shape = SubResource("Shape_24x12")
+position = Vector2(0, -7)
+shape = SubResource("Shape_26x14")
+
+[node name="KakiCadangan" type="Node2D" parent="Ship/Furniture"]
+position = Vector2(294, 120)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/KakiCadangan"]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 4
+scale = Vector2(0.30189, 0.30189)
+texture = ExtResource("10_gundam")
+offset = Vector2(0, -100.0)
+region_enabled = true
+region_rect = Rect2(100, 296, 106, 200)
+
+[node name="Body" type="StaticBody2D" parent="Ship/Furniture/KakiCadangan"]
+
+[node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/KakiCadangan/Body"]
+position = Vector2(0, -7)
+shape = SubResource("Shape_30x14")
+
+[node name="TanganCadangan" type="Node2D" parent="Ship/Furniture"]
+position = Vector2(252, 290)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/TanganCadangan"]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 4
+scale = Vector2(0.32812, 0.32812)
+texture = ExtResource("10_gundam")
+offset = Vector2(0, -35.0)
+region_enabled = true
+region_rect = Rect2(806, 152, 128, 70)
+
+[node name="Body" type="StaticBody2D" parent="Ship/Furniture/TanganCadangan"]
+
+[node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/TanganCadangan/Body"]
+position = Vector2(0, -7)
+shape = SubResource("Shape_42x14")
+
+[node name="PelindungBahu" type="Node2D" parent="Ship/Furniture"]
+position = Vector2(48, 190)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/PelindungBahu"]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 4
+scale = Vector2(0.23214, 0.23214)
+texture = ExtResource("10_gundam")
+offset = Vector2(0, -123.0)
+region_enabled = true
+region_rect = Rect2(40, 44, 112, 246)
+
+[node name="Body" type="StaticBody2D" parent="Ship/Furniture/PelindungBahu"]
+
+[node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/PelindungBahu/Body"]
+position = Vector2(0, -7)
+shape = SubResource("Shape_26x14")
 
 [node name="Doors" type="Node2D" parent="."]
 
@@ -351,8 +427,8 @@ region_rect = Rect2(42, 41, 321, 453)
 [node name="Body" type="StaticBody2D" parent="Actors/Wahana"]
 
 [node name="Collision" type="CollisionShape2D" parent="Actors/Wahana/Body"]
-position = Vector2(0, -6)
-shape = SubResource("Shape_76x18")
+position = Vector2(0, -12)
+shape = SubResource("Shape_100x24")
 
 [node name="Felix" type="Node2D" parent="Actors"]
 position = Vector2(216, 200)
@@ -365,7 +441,8 @@ texture = ExtResource("11_felix")
 [node name="Body" type="StaticBody2D" parent="Actors/Felix"]
 
 [node name="Collision" type="CollisionShape2D" parent="Actors/Felix/Body"]
-shape = SubResource("Shape_14x10")
+position = Vector2(0, 3)
+shape = SubResource("Shape_18x12")
 
 [node name="Interaksi" type="Node2D" parent="."]
 
@@ -408,6 +485,26 @@ hint_offset = Vector2(0, -30)
 
 [node name="Collision" type="CollisionShape2D" parent="Interaksi/MejaKerja"]
 shape = SubResource("Shape_76x44")
+
+[node name="KakiCadangan" type="Area2D" parent="Interaksi"]
+position = Vector2(294, 110)
+script = ExtResource("17_interact")
+label_text = "Kaki cadangan"
+debug_message = "Kaki cadangan W.A.H.A.N.A. Masih mulus, belum pernah dipakai."
+hint_offset = Vector2(0, -34)
+
+[node name="Collision" type="CollisionShape2D" parent="Interaksi/KakiCadangan"]
+shape = SubResource("Shape_40x40")
+
+[node name="TanganCadangan" type="Area2D" parent="Interaksi"]
+position = Vector2(252, 282)
+script = ExtResource("17_interact")
+label_text = "Tangan cadangan"
+debug_message = "Tangan cadangan. Sirkuitnya dicabut buat suku cadang."
+hint_offset = Vector2(0, -24)
+
+[node name="Collision" type="CollisionShape2D" parent="Interaksi/TanganCadangan"]
+shape = SubResource("Shape_56x36")
 
 [node name="Komputer" type="Area2D" parent="Interaksi"]
 position = Vector2(64, 118)
