@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+; Screenshot otomatis arena (butuh jendela). Lihat shot_arena.gd.
+
+[ext_resource type="Script" path="res://battle-new/tests/shot_arena.gd" id="1"]
+
+[node name="ShotArena" type="Node"]
+script = ExtResource("1")
