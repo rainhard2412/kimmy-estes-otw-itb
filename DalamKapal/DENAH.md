@@ -41,7 +41,7 @@ Satu kotak = 1 tile (32 px). Ruangan yang bersebelahan berbagi satu baris dindin
 | LorongKapal | `LorongKapal/LorongKapal.tscn` | (0, 0) | 44×5 | 6 pintu | dibuat |
 | KamarKru | `KamarKru/KamarKru.tscn` | (1, -6) | 12×7 | (5, 6) ke lorong | dibuat |
 | RuangVentilasi | `RuangVentilasi/RuangVentilasi.tscn` | (6, 4) | 14×9 | (4, 0) ke lorong | dibuat |
-| BengkelWahana | `BengkelWahana/BengkelWahana.tscn` | (20, 4) | 14×10 | (6, 0) ke lorong | rencana, terbuka setelah Haikal memanggil |
+| BengkelWahana | `BengkelWahana/BengkelWahana.tscn` | (20, 4) | 14×10 | (6, 0) ke lorong | dibuat, terbuka setelah Haikal memanggil |
 | LabBenih | `LabBenih/LabBenih.tscn` | (14, -8) | 12×9 | (5, 8) ke lorong | rencana, terkunci |
 | RuangKendali | `RuangKendali/RuangKendali.tscn` | (29, -9) | 14×10 | (6, 9) ke lorong | rencana, terkunci |
 | Cafeteria | `Cafeteria/Cafeteria.tscn` | (34, 4) | 10×8 | (3, 0) ke lorong | rencana, terkunci |
@@ -69,5 +69,10 @@ Satu kotak = 1 tile (32 px). Ruangan yang bersebelahan berbagi satu baris dindin
 3. **RuangVentilasi**: tekan E di `Interaksi/ZonaBersihkan` (minigame bersih-bersih).
 4. **LorongKapal**: setelah ventilasi bersih, `Triggers/HaikalPanggil` aktif begitu Bara
    keluar ke lorong (Haikal di `Markers/PosisiHaikal`), lalu pintu Bengkel terbuka.
+5. **BengkelWahana**: bicara ke Felix (`Interaksi/Felix`), lalu perbaiki
+   `Interaksi/PerbaikiTangan` (puzzle 1, kabel nyetrum) dan `Interaksi/PerbaikiKaki`
+   (puzzle 2, kabel ketuker). Setelah keduanya beres: alarm darurat -> battle (belum dibuat).
+   Prop yang masih digambar (meja kerja, toolbox, rak perkakas, gulungan kabel) ada di
+   `Ship/Furniture/*/Sprite` (`PropSlot`): tinggal isi `texture` di Inspector.
 
 Progres cerita yang dibawa antar ruangan ada di `Shared/ShipStory.gd`.

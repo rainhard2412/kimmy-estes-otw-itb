@@ -28,6 +28,27 @@ static var haikal_sudah_panggil: bool:
 	set(value):
 		Engine.set_meta(&"ship_haikal_sudah_panggil", value)
 
+## Bara talked to Felix in BengkelWahana and got the repair job.
+static var felix_sudah_bicara: bool:
+	get:
+		return Engine.get_meta(&"ship_felix_sudah_bicara", false)
+	set(value):
+		Engine.set_meta(&"ship_felix_sudah_bicara", value)
+
+## Puzzle 1 done: the shorting cables in WAHANA's arm are fixed.
+static var tangan_wahana_beres: bool:
+	get:
+		return Engine.get_meta(&"ship_tangan_wahana_beres", false)
+	set(value):
+		Engine.set_meta(&"ship_tangan_wahana_beres", value)
+
+## Puzzle 2 done: the swapped cables in WAHANA's legs are fixed.
+static var kaki_wahana_beres: bool:
+	get:
+		return Engine.get_meta(&"ship_kaki_wahana_beres", false)
+	set(value):
+		Engine.set_meta(&"ship_kaki_wahana_beres", value)
+
 ## Spawn marker the next room should put the player on. Set by ExitDoor.
 static var pending_spawn: String:
 	get:
@@ -41,4 +62,7 @@ static func reset() -> void:
 	intro_kamar_selesai = false
 	ventilasi_bersih = false
 	haikal_sudah_panggil = false
+	felix_sudah_bicara = false
+	tangan_wahana_beres = false
+	kaki_wahana_beres = false
 	pending_spawn = ""
