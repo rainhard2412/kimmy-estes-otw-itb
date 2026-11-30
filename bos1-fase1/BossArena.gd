@@ -1,0 +1,199 @@
+class_name BossArena
+extends BattleArena
+## ARENA BOS 1 FASE 1 — Si Ramah. Jalankan bos1-fase1/BossArena.tscn (F6).
+##
+## Turunan BattleArena (battle-new/), jadi Bara, kontrol, HUD, drum ultimate,
+## jeda, panel kontrol, efek, dan bunyi semuanya SAMA PERSIS dengan arena
+## biasa. Yang diganti hanya: tidak ada gelombang — yang muncul satu bos.
+## battle-new/ tidak diubah sama sekali.
+##
+## API sama dengan BattleArena, jadi nanti bisa dipanggil dari Management:
+##     var battle := preload("res://bos1-fase1/BossArena.tscn").instantiate()
+##     add_child(battle)
+##     var result: Dictionary = await battle.battle_finished
+##     # result: {won, score, time, damage_taken, damage_dealt, paralyzed_count, ...}
+
+signal boss_spawned(boss: BossHead)
+
+## Posisi awal Bara & tempat bos berhenti setelah masuk.
+const PLAYER_START := Vector2(480.0, 340.0)
+const BOSS_START := Vector2(480.0, 130.0)
+
+var boss: BossHead = null
+var _boss_hud: BossHud = null
+
+
+func _ready() -> void:
+	# Sengaja TIDAK memanggil super._ready(): itu membuat spawner gelombang.
+	# Selain gelombang, isinya disalin dari BattleArena._ready() apa adanya.
+	if rng_seed != 0:
+		_rng.seed = rng_seed
+	else:
+		_rng.randomize()
+	ArenaInput.install()
+
+	_sfx = ArenaSfx.new()
+	add_child(_sfx)
+
+	_backdrop = ArenaBackdrop.new()
+	_world.add_child(_backdrop)
+	_world.move_child(_backdrop, 0)
+	_backdrop.build(obstacle_count, rng_seed)
+	_obstacles = _backdrop.obstacle_list()
+
+	_player = ArenaPlayer.new()
+	_player.arena = self
+	_player.position = PLAYER_START
+	_actors.add_child(_player)
+	_player.died.connect(_on_player_died)
+
+	_hud = ArenaHud.new()
+	_hud.player = _player
+	_hud.arena = self
+	_ui.add_child(_hud)
+
+	_boss_hud = BossHud.new()
+	_boss_hud.arena = self
+	_ui.add_child(_boss_hud)
+
+	_controls = ControlsPanel.new()
+	_controls.closed.connect(_on_controls_closed)
+	_ui.add_child(_controls)
+
+	_camera.position = _player.position
+	_camera.limit_left = 0
+	_camera.limit_top = 0
+	_camera.limit_right = int(ArenaConfig.ARENA_SIZE.x)
+	_camera.limit_bottom = int(ArenaConfig.ARENA_SIZE.y)
+
+	state = State.INTRO
+	_spawn_boss()
+	_hud.show_banner("BOS: SI RAMAH", 1.6 * pace)
+	_hud.show_hint("dia kelihatan ramah...", 3.0)
+	await _wait(BossHead.ENTER_TIME + BossHead.SPLIT_TIME)
+	if _over or not is_inside_tree():
+		return
+	if state == State.INTRO:
+		state = State.FIGHT
+	_hud.show_hint("cuma KEPALANYA yang bisa dilukai. pecahkan balok kreasinya -> dia lumpuh 10 detik", 7.0)
+
+
+func _spawn_boss() -> void:
+	boss = BossHead.make(self, BOSS_START, rng_seed)
+	boss.died.connect(_on_boss_died)
+	boss.paralyzed.connect(_on_boss_paralyzed)
+	_boss_hud.boss = boss
+	_actors.add_child(boss)   # _ready bos memanggil register_enemy()
+	boss_spawned.emit(boss)
+
+
+# ------------------------------------------------------------------ loop
+
+func _process(delta: float) -> void:
+	_mouse_idle += delta
+	if _mouse_idle > 2.0:
+		mouse_active = false
+	_update_time_scale(delta)
+	var dt := delta * time_scale
+	if state == State.FIGHT:
+		elapsed += dt
+	_update_camera(delta)
+	_prune_enemies()
+	_hud.score = score
+	_hud.wave_text = "BOS 1 - FASE 1"
+
+
+## Selama bos masuk, kamera menengahi Bara & bos supaya goyangannya kelihatan.
+func _update_camera(delta: float) -> void:
+	if _player == null or not is_instance_valid(_player):
+		return
+	var want := _player.center()
+	if boss != null and is_instance_valid(boss) and boss.is_alive() \
+			and (boss.phase == BossHead.Phase.ENTER or boss.phase == BossHead.Phase.SPLIT):
+		# X tingginya hampir satu layar: kamera fokus ke bos (pusat kamera sedikit di atas bos,
+		# karena bar HP bos menutupi bagian atas layar).
+		want = boss.center() - Vector2(0.0, 16.0)
+	else:
+		var lead := _player.velocity * ArenaConfig.CAMERA_LOOKAHEAD
+		if lead.length() > ArenaConfig.CAMERA_LOOKAHEAD_MAX:
+			lead = lead.normalized() * ArenaConfig.CAMERA_LOOKAHEAD_MAX
+		want += lead
+	_camera.position = _camera.position.lerp(want, 1.0 - exp(-ArenaConfig.CAMERA_SMOOTH * delta))
+
+
+# ------------------------------------------------------------------ target
+
+## Yang bisa ditarget Bara (auto-aim, tendangan, ultimate, panah penunjuk HUD).
+## Balok yang sedang dirakit atau terkapar tidak ikut: kalau ikut, auto-aim
+## menembaki balok mati saat bos lumpuh, padahal saat itulah kepala terbuka.
+func living_enemies() -> Array:
+	var out: Array = []
+	for e in _enemies:
+		if not is_instance_valid(e) or not e.is_alive():
+			continue
+		if e is BossBlock and not (e as BossBlock).is_targetable():
+			continue
+		out.append(e)
+	return out
+
+
+## HUD lama menulis "musuh N" kalau > 0. Di pertarungan bos itu membingungkan
+## (balok bukan musuh terpisah), jadi disembunyikan; BossHud menampilkan balok.
+func enemies_remaining() -> int:
+	return 0
+
+
+# ------------------------------------------------------------------ dipakai bos
+
+func actors_layer() -> Node2D:
+	return _actors
+
+
+func show_boss_banner(text: String) -> void:
+	if _over:
+		return
+	_hud.show_banner(text, 1.5 * pace)
+
+
+func shake_screen(strength: float, duration := 0.2) -> void:
+	_shake(strength, duration)
+
+
+func boss_actor() -> BossHead:
+	return boss if boss != null and is_instance_valid(boss) else null
+
+
+func _on_boss_paralyzed(_seconds: float) -> void:
+	_flash_screen(0.25)
+
+
+func _on_boss_died(_actor: ArenaActor) -> void:
+	if _over:
+		return
+	_hitstop = ArenaConfig.HITSTOP_BIG * 3.0
+	_shake(8.0, 0.6)
+	_flash_screen(0.7)
+	_hud.show_banner("SI RAMAH TUMBANG!", 1.6 * pace)
+	await _wait(1.4)
+	if _over or not is_inside_tree():
+		return
+	_end(true)
+
+
+func _end(won: bool) -> void:
+	if _over:
+		return
+	super._end(won)
+
+
+## Hasil pertarungan + statistik bos (berapa kali lumpuh, kreasi favorit).
+## battle_finished dikirim BattleArena._end(); di sini hanya dicatat untuk tes.
+func boss_stats() -> Dictionary:
+	if boss == null or not is_instance_valid(boss) or boss.brain == null:
+		return {}
+	return {
+		"paralyzed": boss.brain.paralyze_count,
+		"moves": boss.brain.stats(),
+		"hp": boss.hp,
+		"blocks": boss.living_blocks().size(),
+	}
