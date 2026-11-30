@@ -45,6 +45,18 @@ enum Phase { IDLE, MODE, SHIP_IN, READY, LAUNCHING }
 @export_group("Pesawat (opsional)")
 ## Gambar pesawat (tampak belakang, PNG transparan). Kosong = pesawat bawaan.
 @export var ship_texture: Texture2D
+## Kapal tampak samping (PNG transparan). Diam di pojok kanan bawah menu dan
+## di atas bar layar loading. Kosong = tidak ditampilkan.
+@export var side_ship_texture: Texture2D
+
+## Lebar kapal samping di latar menu, relatif ke lebar layar.
+const SIDE_SHIP_WIDTH := 0.28
+## Jarak kapal samping dari tepi kanan dan bawah layar (pixel viewport).
+const SIDE_SHIP_MARGIN := Vector2(4.0, 6.0)
+## Transparansi kapal samping di latar menu (biar terasa jauh).
+const SIDE_SHIP_ALPHA := 0.85
+## Layar loading tampil minimal selama ini, supaya kapalnya sempat terlihat.
+const LOADING_MIN_TIME := 2.0
 
 @onready var _background: TextureRect = $Background
 @onready var _shade: ColorRect = $BackgroundShade
@@ -83,6 +95,13 @@ enum Phase { IDLE, MODE, SHIP_IN, READY, LAUNCHING }
 
 @onready var _flash: ColorRect = $Transition/Flash
 @onready var _fade: ColorRect = $Transition/Fade
+@onready var _loading: Control = $Transition/Loading
+@onready var _loading_bar: ColorRect = $Transition/Loading/LoadingBar
+@onready var _loading_bar_bg: ColorRect = $Transition/Loading/LoadingBarBg
+@onready var _loading_tip: Label = $Transition/Loading/Tip
+@onready var _loading_ship: TextureRect = $Transition/Loading/LoadingShip
+
+@onready var _side_ship: TextureRect = $SideShip
 
 var _phase := Phase.IDLE
 ## True selama animasi pembuka (judul -> latar -> tombol) masih berjalan.
@@ -91,6 +110,8 @@ var _tweens: Dictionary = {}
 var _bg_tweens: Array[Tween] = []
 var _pulse_tween: Tween
 var _prompt_tween: Tween
+## Scene yang sudah dimuat di layar loading; disimpan agar tetap di cache.
+var _loaded_scene: Resource
 
 var _t := 0.0
 var _mouse := Vector2.ZERO
@@ -108,6 +129,10 @@ func _ready() -> void:
 	_setup_start_click_mask()
 	if ship_texture:
 		_ship.texture = ship_texture
+	_side_ship.texture = side_ship_texture
+	_loading_ship.texture = side_ship_texture
+	_loading_ship.visible = side_ship_texture != null
+	_loading.hide()
 
 	_mode_panel.hide()
 	_settings_panel.hide()
@@ -171,6 +196,7 @@ func _ready() -> void:
 	_play_intro()
 	_start_background_drift()
 	_start_button_pulse()
+	_start_side_ship()
 
 
 func _update_pivots() -> void:
@@ -185,6 +211,14 @@ func _update_pivots() -> void:
 	]:
 		c.pivot_offset = c.size / 2.0
 	# Logo / StartArea pivots are set once in _ready (their size never changes).
+	if side_ship_texture:
+		var ts := side_ship_texture.get_size()
+		var w := size.x * SIDE_SHIP_WIDTH
+		_side_ship.size = Vector2(w, w * ts.y / ts.x)
+		# Whole pixels only: a still image on a fractional position can look soft.
+		_side_ship.position = (size - _side_ship.size - SIDE_SHIP_MARGIN).round()
+		var lw := _loading_ship.size.x
+		_loading_ship.size = Vector2(lw, lw * ts.y / ts.x)
 
 
 func _process(delta: float) -> void:
@@ -310,6 +344,18 @@ func _start_button_pulse() -> void:
 		.set_trans(Tween.TRANS_SINE)
 	_pulse_tween.tween_property(_start_button, "self_modulate:a", 1.0, 1.2) \
 		.set_trans(Tween.TRANS_SINE)
+
+
+## Side-view ship parked in the lower-right corner. It never moves (moving a
+## large, finely-lined image at sub-pixel steps makes it flicker); it only
+## fades in together with the rest of the menu.
+func _start_side_ship() -> void:
+	if side_ship_texture == null:
+		_side_ship.hide()
+		return
+	_side_ship.show()
+	_side_ship.modulate = Color(0.75, 0.78, 0.9, 0.0)
+	_tween_to(_side_ship, "modulate:a", SIDE_SHIP_ALPHA, 1.2, 0.2, Tween.TRANS_SINE)
 
 
 ## Tween one property, replacing any tween still running on the same property.
@@ -485,6 +531,9 @@ func _choose_mode(story: bool) -> void:
 	_tween_to(_judul, "modulate:a", 0.0, 0.55, 0.1)
 	_tween_to(_footer, "modulate:a", 0.0, 0.3)
 	_tween_to(_starfield, "speed", 0.16, 1.2)
+	# The rear-view ship is about to arrive; two views of the same ship on one
+	# screen would be confusing, so the side view steps aside.
+	_tween_to(_side_ship, "modulate:a", 0.0, 0.5)
 
 	await get_tree().create_timer(0.3).timeout
 	_mode_panel.hide()
@@ -542,6 +591,7 @@ func _cancel_launch() -> void:
 	_tween_to(_judul, "scale", _judul_base_scale * 0.88, 0.5, 0.15, Tween.TRANS_CUBIC)
 	_tween_to(_judul, "modulate:a", 1.0, 0.4, 0.15)
 	_tween_to(_footer, "modulate:a", 1.0, 0.4, 0.15)
+	_tween_to(_side_ship, "modulate:a", SIDE_SHIP_ALPHA, 0.6, 0.15)
 	await away.finished
 
 	_ship.hide()
@@ -597,12 +647,63 @@ func _launch() -> void:
 
 	_shake = 0.0
 	await get_tree().create_timer(0.1).timeout
+	var target := CHAPTER1_SCENE if GameState.story_mode else BATTLE_SCENE
+	await _show_loading(target)
 	if GameState.story_mode:
 		# Story mode starts Chapter 1 inside the ship, in Bara's cabin.
 		ShipStory.reset()
-		await SceneManager.change_scene(CHAPTER1_SCENE)
-	else:
-		await SceneManager.change_scene(BATTLE_SCENE)
+	await SceneManager.change_scene(target)
+
+
+## White-out -> black loading screen. The side-view ship sits still above the
+## bar while the next scene loads in the background.
+func _show_loading(path: String) -> void:
+	_loading_tip.text = TIPS.pick_random()
+	_loading_bar.size.x = 0.0
+	_loading.modulate.a = 0.0
+	_loading.show()
+	_place_loading_ship()
+	var t := _tween_to(_fade, "color:a", 1.0, 0.35)
+	_tween_to(_loading, "modulate:a", 1.0, 0.3, 0.2)
+	await t.finished
+	_flash.color.a = 0.0
+
+	var threaded := ResourceLoader.load_threaded_request(path) == OK
+	var elapsed := 0.0
+	var shown := 0.0
+	while true:
+		await get_tree().process_frame
+		var dt := get_process_delta_time()
+		elapsed += dt
+		var real := 1.0
+		if threaded:
+			var progress := []
+			var status := ResourceLoader.load_threaded_get_status(path, progress)
+			if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				real = progress[0] if progress.size() > 0 else 0.0
+			# LOADED or FAILED: let the bar finish; change_scene reports errors.
+		# The bar never runs ahead of the real load, nor faster than the minimum time.
+		var target := minf(real, elapsed / LOADING_MIN_TIME)
+		shown = move_toward(shown, target, dt * 1.5)
+		_loading_bar.size.x = _loading_bar_bg.size.x * shown
+		if shown >= 1.0:
+			break
+
+	if threaded and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
+		# Keep a reference so change_scene_to_file reuses the cached scene.
+		_loaded_scene = ResourceLoader.load_threaded_get(path)
+	await get_tree().create_timer(0.25).timeout
+
+
+func _place_loading_ship() -> void:
+	if not _loading_ship.visible:
+		return
+	var bar := _loading_bar_bg.position
+	var w := _loading_bar_bg.size.x
+	# Stays still, centred above the bar; only the bar fills up.
+	_loading_ship.position = Vector2(
+		bar.x + (w - _loading_ship.size.x) * 0.5,
+		bar.y - _loading_ship.size.y - 3.0).round()
 
 
 # ------------------------------------------------------------------ settings
