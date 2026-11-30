@@ -9,6 +9,8 @@
 [ext_resource type="Texture2D" uid="uid://c2py5vr11usyb" path="res://asset/AssetMainMenu/KEluar1.png" id="6_mlhn5"]
 [ext_resource type="Script" uid="uid://2s37868c3ta3" path="res://ui/MenuStarfield.gd" id="7_stars"]
 [ext_resource type="Script" uid="uid://dnrht5ucmee7f" path="res://ui/MenuShip.gd" id="8_ship"]
+[ext_resource type="Texture2D" path="res://asset/pesawat/PesawatBelakangAlpha.png" id="9_rear"]
+[ext_resource type="Texture2D" path="res://asset/pesawat/PesawatSampingAlpha.png" id="10_side"]
 
 [sub_resource type="FontFile" id="FontFile_stetw"]
 cache/0/variation_coordinates = {}
@@ -135,6 +137,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
+ship_texture = ExtResource("9_rear")
+side_ship_texture = ExtResource("10_side")
 
 [node name="Background" type="TextureRect" parent="." unique_id=1219975248]
 layout_mode = 1
@@ -167,6 +171,17 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("7_stars")
+
+[node name="SideShip" type="TextureRect" parent="."]
+visible = false
+layout_mode = 0
+offset_left = 320.0
+offset_right = 416.0
+offset_bottom = 48.0
+mouse_filter = 2
+texture_filter = 4
+expand_mode = 1
+stretch_mode = 5
 
 [node name="CharacterArt" type="TextureRect" parent="." unique_id=1741231540]
 layout_mode = 1
@@ -732,9 +747,9 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -80.0
-offset_top = -46.0
+offset_top = -84.0
 offset_right = 80.0
-offset_bottom = -32.0
+offset_bottom = -70.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.9, 0.96, 1, 1)
@@ -773,6 +788,15 @@ grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
 color = Color(0.45, 0.85, 1, 0.95)
+
+[node name="LoadingShip" type="TextureRect" parent="Transition/Loading"]
+layout_mode = 0
+offset_right = 72.0
+offset_bottom = 36.0
+mouse_filter = 2
+texture_filter = 4
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Tip" type="Label" parent="Transition/Loading" unique_id=226676872]
 layout_mode = 1
