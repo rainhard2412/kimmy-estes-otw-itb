@@ -55,6 +55,44 @@ static func wait(host: Node, seconds: float) -> void:
 	await host.get_tree().create_timer(seconds).timeout
 
 
+## A story character standing still in the room. Name, colour, art, and height
+## come from ShipChars; `override` replaces the art (e.g. from the Inspector).
+## Only Bara has walk frames, so everyone else stays put: bring them in with
+## appear() and send them off with leave() instead of walk().
+static func make_char(host: Node, who: StringName, at: Vector2,
+		override: Texture2D = null) -> StaticBody2D:
+	var tex: Texture2D = override if override else ShipChars.texture(who)
+	var h := ShipChars.tinggi(who)
+	var body := make_actor(host, ShipChars.nama(who).capitalize(), ShipChars.warna(who), at,
+		tex, Vector2(h * 1.2, h))
+	if tex:
+		# Big drawings shown small: mipmaps keep the outlines clean.
+		var sprite: Sprite2D = body.get_node("Sprite")
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		# Feet on the spot (the art has empty space below the shoes).
+		sprite.offset.y = -tex.get_size().y * 0.42
+	return body
+
+
+## Fades a character in where it stands (they have no walk frames).
+static func appear(host: Node, node: CanvasItem, dur := 0.3) -> void:
+	node.modulate.a = 0.0
+	var t := host.create_tween()
+	t.tween_property(node, "modulate:a", 1.0, dur)
+	await t.finished
+
+
+## Fades a character out where it stands, then frees it.
+static func leave(host: Node, node: CanvasItem, dur := 0.35) -> void:
+	if not is_instance_valid(node):
+		return
+	var t := host.create_tween()
+	t.tween_property(node, "modulate:a", 0.0, dur)
+	await t.finished
+	if is_instance_valid(node):
+		node.queue_free()
+
+
 static func tween(host: Node, obj: Object, prop: String, value: Variant, dur: float,
 		trans := Tween.TRANS_QUAD) -> Tween:
 	var t := host.create_tween()
@@ -104,6 +142,28 @@ static func _shake_step(s: float, cam: Camera2D) -> void:
 		cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * s
 
 
+## Red emergency alarm: a pulsing red wash over the room. Free the returned
+## node to stop it.
+static func alarm_merah(host: Node) -> CanvasLayer:
+	var layer := CanvasLayer.new()
+	layer.name = "AlarmDarurat"
+	layer.layer = 6
+	var rect := ColorRect.new()
+	rect.color = Color(0.85, 0.1, 0.12, 0.0)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(rect)
+	host.add_child(layer)
+	var t := host.create_tween().set_loops()
+	t.tween_property(rect, "color:a", 0.3, 0.55).set_trans(Tween.TRANS_SINE)
+	t.tween_property(rect, "color:a", 0.05, 0.55).set_trans(Tween.TRANS_SINE)
+	# The tween belongs to the room, so stop it when the alarm is removed.
+	layer.tree_exited.connect(func() -> void:
+		if t.is_valid():
+			t.kill())
+	return layer
+
+
 # ------------------------------------------------------------------ objective HUD
 
 ## Shows the current chapter goal in the top-left corner, based on ShipStory.
@@ -115,8 +175,12 @@ static func refresh_objective(host: Node) -> void:
 		text = "Bersihkan ventilasi kapal"
 	elif not ShipStory.haikal_sudah_panggil:
 		text = "Keluar ke lorong"
-	else:
+	elif not ShipStory.felix_sudah_bicara:
 		text = "Pergi ke bengkel Felix"
+	elif not (ShipStory.tangan_wahana_beres and ShipStory.kaki_wahana_beres):
+		text = "Perbaiki sistem listrik & kabel WAHANA"
+	else:
+		text = ""
 	set_objective(host, text)
 
 

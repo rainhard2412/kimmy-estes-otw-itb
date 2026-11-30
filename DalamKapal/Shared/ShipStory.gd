@@ -49,6 +49,21 @@ static var kaki_wahana_beres: bool:
 	set(value):
 		Engine.set_meta(&"ship_kaki_wahana_beres", value)
 
+## The emergency alarm has fired and the Chapter 1 battle has been launched.
+## Guards against the alarm cutscene starting twice.
+static var perang_bab1_mulai: bool:
+	get:
+		return Engine.get_meta(&"ship_perang_bab1_mulai", false)
+	set(value):
+		Engine.set_meta(&"ship_perang_bab1_mulai", value)
+
+## Bara survived the Chapter 1 battle: the closing cutscene has played.
+static var bab1_selesai: bool:
+	get:
+		return Engine.get_meta(&"ship_bab1_selesai", false)
+	set(value):
+		Engine.set_meta(&"ship_bab1_selesai", value)
+
 ## Spawn marker the next room should put the player on. Set by ExitDoor.
 static var pending_spawn: String:
 	get:
@@ -65,4 +80,6 @@ static func reset() -> void:
 	felix_sudah_bicara = false
 	tangan_wahana_beres = false
 	kaki_wahana_beres = false
+	perang_bab1_mulai = false
+	bab1_selesai = false
 	pending_spawn = ""
