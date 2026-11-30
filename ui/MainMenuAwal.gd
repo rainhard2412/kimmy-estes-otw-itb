@@ -9,6 +9,7 @@ extends Control
 ##   LAUNCHING ship charges up, then jumps to hyperspace -> battle scene
 
 const BATTLE_SCENE := "res://battle/Battle.tscn"
+const CHAPTER1_SCENE := "res://DalamKapal/KamarKru/KamarKru.tscn"
 
 const TIPS := [
 	"TIP: Tekan X tepat di zona hijau untuk PERFECT BLOCK.",
@@ -84,6 +85,8 @@ enum Phase { IDLE, MODE, SHIP_IN, READY, LAUNCHING }
 @onready var _fade: ColorRect = $Transition/Fade
 
 var _phase := Phase.IDLE
+## True selama animasi pembuka (judul -> latar -> tombol) masih berjalan.
+var _intro_playing := false
 var _tweens: Dictionary = {}
 var _bg_tweens: Array[Tween] = []
 var _pulse_tween: Tween
@@ -252,13 +255,28 @@ func _setup_start_click_mask() -> void:
 
 
 func _play_intro() -> void:
-	_tween_to(_fade, "color:a", 0.0, 0.9)
+	_intro_playing = true
+	# 1) Layar masih hitam: hanya judul yang muncul (digambar di atas lapisan hitam).
+	_judul.z_index = 1
 	_judul.scale = _judul_base_scale * 1.12
-	_tween_to(_judul, "scale", _judul_base_scale, 1.4, 0.15, Tween.TRANS_EXPO)
-	_tween_to(_judul, "modulate:a", 1.0, 1.0, 0.15)
+	var p := AudioStreamPlayer.new()
+	p.stream = IntroSfx.chime()
+	p.volume_db = -8.0
+	add_child(p)
+	p.play()
+	p.finished.connect(p.queue_free)
+	_tween_to(_judul, "scale", _judul_base_scale, 2.0, 0.0, Tween.TRANS_EXPO)
+	_tween_to(_judul, "modulate:a", 1.0, 1.2, 0.0, Tween.TRANS_SINE)
+
+	# 2) Setelah judul tampil, baru latar dan yang lain menyusul.
+	await get_tree().create_timer(1.8).timeout
+	var bg := _tween_to(_fade, "color:a", 0.0, 1.0, 0.0, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
+	bg.tween_callback(func(): _judul.z_index = 0)
 	_tween_to(_top_right, "modulate:a", 1.0, 0.6, 0.7)
 	_tween_to(_start_area, "modulate:a", 1.0, 0.6, 0.9)
 	_tween_to(_footer, "modulate:a", 1.0, 0.6, 1.0)
+	await get_tree().create_timer(1.0).timeout
+	_intro_playing = false
 
 
 func _start_background_drift() -> void:
@@ -356,7 +374,7 @@ func _punch(node: Control) -> void:
 # ------------------------------------------------------------------ menu flow
 
 func _on_start_pressed() -> void:
-	if _phase != Phase.IDLE or _settings_panel.visible or _credits_panel.visible:
+	if _intro_playing or _phase != Phase.IDLE or _settings_panel.visible or _credits_panel.visible:
 		return
 	_phase = Phase.MODE
 	_start_button.disabled = true
@@ -579,7 +597,12 @@ func _launch() -> void:
 
 	_shake = 0.0
 	await get_tree().create_timer(0.1).timeout
-	await SceneManager.change_scene(BATTLE_SCENE)
+	if GameState.story_mode:
+		# Story mode starts Chapter 1 inside the ship, in Bara's cabin.
+		ShipStory.reset()
+		await SceneManager.change_scene(CHAPTER1_SCENE)
+	else:
+		await SceneManager.change_scene(BATTLE_SCENE)
 
 
 # ------------------------------------------------------------------ settings

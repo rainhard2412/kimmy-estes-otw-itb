@@ -1,0 +1,407 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://DalamKapal/KamarKru/KamarKru.gd" id="1_m3n31"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/SpaceBackground.gd" id="2_54mn4"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/Nebula Blue.png" id="3_gcikc"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/Stars Small_2.png" id="4_jid47"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/Stars Small_1.png" id="5_dehyk"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/Stars-Big_1_2_PC.png" id="6_h5b4a"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/RoomPeek.gd" id="7_edjet"]
+[ext_resource type="TileSet" path="res://DalamKapal/Shared/ShipTileSet.tres" id="8_ulgv4"]
+[ext_resource type="Texture2D" path="res://asset/Topdown/rugRectangle.png" id="9_0mc4l"]
+[ext_resource type="Texture2D" path="res://asset/Topdown/bedBunk.png" id="10_e0aoq"]
+[ext_resource type="Texture2D" path="res://asset/Topdown/desk.png" id="11_cao8h"]
+[ext_resource type="Texture2D" path="res://asset/Topdown/computerScreen.png" id="12_yy8l8"]
+[ext_resource type="Texture2D" path="res://asset/Topdown/computerKeyboard.png" id="13_8bk34"]
+[ext_resource type="Texture2D" path="res://asset/Topdown/computerMouse.png" id="14_x28wu"]
+[ext_resource type="Texture2D" path="res://asset/Topdown/plantSmall1.png" id="15_ruohl"]
+[ext_resource type="Texture2D" path="res://asset/Topdown/chairDesk.png" id="16_4p1k5"]
+[ext_resource type="Texture2D" path="res://asset/Topdown/trashcan.png" id="17_qu0mh"]
+[ext_resource type="Texture2D" path="res://asset/Topdown/coatRackStanding.png" id="18_45ehv"]
+[ext_resource type="Texture2D" path="res://asset/Topdown/cardboardBoxOpen.png" id="19_yged1"]
+[ext_resource type="Texture2D" path="res://asset/Topdown/benchCushion.png" id="20_hhwnh"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/ProximityDoor.gd" id="21_3te1m"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/Pintu-ketutup full_20261128183640.png" id="22_un8pd"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/pintu-setengahketutup_20261128183616.png" id="23_il755"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/pintu-full kebuka_20261128183923.png" id="24_n801s"]
+[ext_resource type="PackedScene" path="res://DalamKapal/Shared/PlayerBara.tscn" id="25_ovb8y"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/Interactable.gd" id="26_fhoxa"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/StoryTrigger.gd" id="27_w50ff"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/ExitDoor.gd" id="28_eak37"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/ShipCamera.gd" id="29_u6dll"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_f6p1f"]
+size = Vector2(34, 62)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_day42"]
+size = Vector2(34, 62)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_m5v15"]
+size = Vector2(46, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_u1r45"]
+size = Vector2(16, 10)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dsgwi"]
+size = Vector2(11, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_1xeco"]
+size = Vector2(10, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_of1bj"]
+size = Vector2(22, 10)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_orhn0"]
+size = Vector2(24, 9)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_i2ffi"]
+size = Vector2(80, 80)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_acp44"]
+size = Vector2(100, 36)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ni0j0"]
+size = Vector2(64, 60)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_j6wlk"]
+size = Vector2(36, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_e5p6i"]
+size = Vector2(40, 48)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_0uq3d"]
+size = Vector2(32, 14)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_d7hm5"]
+size = Vector2(48, 10)
+
+[node name="KamarKru" type="Node2D" unique_id=491770880 node_paths=PackedStringArray("player", "camera")]
+script = ExtResource("1_m3n31")
+player = NodePath("Actors/Player")
+camera = NodePath("Camera2D")
+default_spawn = "Kasur"
+
+[node name="SpaceBackground" type="Node2D" parent="." unique_id=1908239789]
+texture_filter = 4
+script = ExtResource("2_54mn4")
+
+[node name="Nebula" type="Parallax2D" parent="SpaceBackground" unique_id=904807207]
+scroll_scale = Vector2(0.05, 0.05)
+repeat_size = Vector2(1024, 1024)
+repeat_times = 2
+screen_offset = Vector2(64, -16)
+
+[node name="Sprite" type="Sprite2D" parent="SpaceBackground/Nebula" unique_id=1463869555]
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("3_gcikc")
+centered = false
+
+[node name="StarsFar" type="Parallax2D" parent="SpaceBackground" unique_id=660416462]
+modulate = Color(0.8, 0.85, 1, 0.6)
+scroll_scale = Vector2(0.15, 0.15)
+repeat_size = Vector2(512, 512)
+repeat_times = 2
+screen_offset = Vector2(64, -16)
+
+[node name="Sprite" type="Sprite2D" parent="SpaceBackground/StarsFar" unique_id=1952811698]
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("4_jid47")
+centered = false
+
+[node name="StarsMid" type="Parallax2D" parent="SpaceBackground" unique_id=31638986]
+modulate = Color(0.9, 0.95, 1, 0.8)
+scroll_scale = Vector2(0.35, 0.35)
+repeat_size = Vector2(640, 640)
+repeat_times = 2
+screen_offset = Vector2(64, -16)
+
+[node name="Sprite" type="Sprite2D" parent="SpaceBackground/StarsMid" unique_id=500081574]
+scale = Vector2(0.3125, 0.3125)
+texture = ExtResource("5_dehyk")
+centered = false
+
+[node name="StarsNear" type="Parallax2D" parent="SpaceBackground" unique_id=1474764851]
+scroll_scale = Vector2(0.65, 0.65)
+repeat_size = Vector2(768, 768)
+repeat_times = 2
+screen_offset = Vector2(64, -16)
+
+[node name="Sprite" type="Sprite2D" parent="SpaceBackground/StarsNear" unique_id=1570733720]
+scale = Vector2(0.375, 0.375)
+texture = ExtResource("6_h5b4a")
+centered = false
+
+[node name="PeekLorong" type="Node2D" parent="." unique_id=1117945148]
+script = ExtResource("7_edjet")
+this_room = "KamarKru"
+neighbour_room = "LorongKapal"
+door_center = Vector2(176, 224)
+
+[node name="Ship" type="Node2D" parent="." unique_id=923564738]
+
+[node name="Floor" type="TileMapLayer" parent="Ship" unique_id=1880823275]
+tile_map_data = PackedByteArray("AAABAAEAAAABAAEAAAACAAEAAAABAAEAAAADAAEAAAABAAEAAAAEAAEAAAABAAEAAAAFAAEAAAABAAEAAAAGAAEAAAABAAEAAAAHAAEAAAABAAEAAAAIAAEAAAABAAEAAAAJAAEAAAABAAEAAAAKAAEAAAABAAEAAAABAAIAAAABAAEAAAACAAIAAAABAAEAAAADAAIAAAABAAEAAAAEAAIAAAABAAEAAAAFAAIAAAABAAEAAAAGAAIAAAABAAEAAAAHAAIAAAABAAEAAAAIAAIAAAABAAEAAAAJAAIAAAABAAEAAAAKAAIAAAABAAEAAAABAAMAAAABAAEAAAACAAMAAAABAAEAAAADAAMAAAABAAEAAAAEAAMAAAABAAEAAAAFAAMAAAABAAEAAAAGAAMAAAABAAEAAAAHAAMAAAABAAEAAAAIAAMAAAABAAEAAAAJAAMAAAABAAEAAAAKAAMAAAABAAEAAAABAAQAAAABAAEAAAACAAQAAAABAAEAAAADAAQAAAABAAEAAAAEAAQAAAABAAEAAAAFAAQAAAABAAEAAAAGAAQAAAABAAEAAAAHAAQAAAABAAEAAAAIAAQAAAABAAEAAAAJAAQAAAABAAEAAAAKAAQAAAABAAEAAAABAAUAAAABAAEAAAACAAUAAAABAAEAAAADAAUAAAABAAEAAAAEAAUAAAABAAEAAAAFAAUAAAABAAEAAAAGAAUAAAABAAEAAAAHAAUAAAABAAEAAAAIAAUAAAABAAEAAAAJAAUAAAABAAEAAAAKAAUAAAABAAEAAAAFAAYAAAABAAEAAAA=")
+tile_set = ExtResource("8_ulgv4")
+
+[node name="Karpet" type="Node2D" parent="Ship" unique_id=1567552366]
+
+[node name="Karpet" type="Node2D" parent="Ship/Karpet" unique_id=313640999]
+position = Vector2(232, 136)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Karpet/Karpet" unique_id=928377917]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+texture = ExtResource("9_0mc4l")
+
+[node name="Hull" type="TileMapLayer" parent="Ship" unique_id=1478898386]
+tile_map_data = PackedByteArray("AAAAAAAAAAADAAAAAAABAAAAAAAEAAAAAAACAAAAAAAEAAAAAAADAAAAAAAEAAAAAAAEAAAAAAAIAAIAAAAFAAAAAAAEAAAAAAAGAAAAAAAEAAAAAAAHAAAAAAAGAAIAAAAIAAAAAAAEAAAAAAAJAAAAAAAEAAAAAAAKAAAAAAAEAAAAAAALAAAAAAAFAAAAAAAAAAEAAAADAAEAAAALAAEAAAAFAAEAAAAAAAIAAAADAAEAAAALAAIAAAAFAAEAAAAAAAMAAAADAAEAAAALAAMAAAAFAAEAAAAAAAQAAAADAAEAAAALAAQAAAAFAAEAAAAAAAUAAAADAAEAAAALAAUAAAAFAAEAAAAAAAYAAAADAAIAAAABAAYAAAAEAAIAAAACAAYAAAAEAAIAAAADAAYAAAAEAAIAAAAEAAYAAAAEAAIAAAAGAAYAAAAEAAIAAAAHAAYAAAAEAAIAAAAIAAYAAAAEAAIAAAAJAAYAAAAEAAIAAAAKAAYAAAAEAAIAAAALAAYAAAAFAAIAAAA=")
+tile_set = ExtResource("8_ulgv4")
+
+[node name="Props" type="TileMapLayer" parent="Ship" unique_id=2007423699]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAABAAEAAAAGAAEAAAACAAEAAAAHAAEAAAADAAEAAAAGAAEAAAAHAAEAAAAGAAMAAAAIAAEAAAAHAAMAAAAKAAQAAAAEAAMAAAAKAAUAAAADAAMAAAA=")
+tile_set = ExtResource("8_ulgv4")
+
+[node name="Furniture" type="Node2D" parent="Ship" unique_id=1837032907]
+y_sort_enabled = true
+
+[node name="KasurBara" type="Node2D" parent="Ship/Furniture" unique_id=887962715]
+position = Vector2(50, 110)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/KasurBara" unique_id=1455998656]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+texture = ExtResource("10_e0aoq")
+
+[node name="Body" type="StaticBody2D" parent="Ship/Furniture/KasurBara" unique_id=1732637411]
+
+[node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/KasurBara/Body" unique_id=426695778]
+position = Vector2(0, 4)
+shape = SubResource("RectangleShape2D_f6p1f")
+
+[node name="KasurKru" type="Node2D" parent="Ship/Furniture" unique_id=1275795916]
+position = Vector2(114, 110)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/KasurKru" unique_id=1764301237]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+texture = ExtResource("10_e0aoq")
+
+[node name="Body" type="StaticBody2D" parent="Ship/Furniture/KasurKru" unique_id=2104569379]
+
+[node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/KasurKru/Body" unique_id=2084151720]
+position = Vector2(0, 4)
+shape = SubResource("RectangleShape2D_day42")
+
+[node name="Meja" type="Node2D" parent="Ship/Furniture" unique_id=1722190500]
+position = Vector2(322, 50)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/Meja" unique_id=168940437]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+texture = ExtResource("11_cao8h")
+
+[node name="Body" type="StaticBody2D" parent="Ship/Furniture/Meja" unique_id=1148035926]
+
+[node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/Meja/Body" unique_id=758498957]
+position = Vector2(0, 3)
+shape = SubResource("RectangleShape2D_m5v15")
+
+[node name="ComputerScreen" type="Sprite2D" parent="Ship/Furniture/Meja" unique_id=1925334294]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+position = Vector2(2, -7)
+texture = ExtResource("12_yy8l8")
+
+[node name="ComputerKeyboard" type="Sprite2D" parent="Ship/Furniture/Meja" unique_id=927072454]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+position = Vector2(0, 4)
+texture = ExtResource("13_8bk34")
+
+[node name="ComputerMouse" type="Sprite2D" parent="Ship/Furniture/Meja" unique_id=619398802]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+position = Vector2(14, 4)
+texture = ExtResource("14_x28wu")
+
+[node name="PlantSmall1" type="Sprite2D" parent="Ship/Furniture/Meja" unique_id=77212006]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+position = Vector2(-18, -4)
+texture = ExtResource("15_ruohl")
+
+[node name="KursiMeja" type="Node2D" parent="Ship/Furniture" unique_id=2113216193]
+position = Vector2(320, 80)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/KursiMeja" unique_id=2135768178]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+texture = ExtResource("16_4p1k5")
+
+[node name="Body" type="StaticBody2D" parent="Ship/Furniture/KursiMeja" unique_id=1282845508]
+
+[node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/KursiMeja/Body" unique_id=229737750]
+position = Vector2(0, 3)
+shape = SubResource("RectangleShape2D_u1r45")
+
+[node name="TempatSampah" type="Node2D" parent="Ship/Furniture" unique_id=427213106]
+position = Vector2(340, 86)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/TempatSampah" unique_id=281769253]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+texture = ExtResource("17_qu0mh")
+
+[node name="Body" type="StaticBody2D" parent="Ship/Furniture/TempatSampah" unique_id=2106784256]
+
+[node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/TempatSampah/Body" unique_id=356084483]
+position = Vector2(0, 3)
+shape = SubResource("RectangleShape2D_dsgwi")
+
+[node name="Gantungan" type="Node2D" parent="Ship/Furniture" unique_id=31007594]
+position = Vector2(46, 176)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/Gantungan" unique_id=2078193416]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+texture = ExtResource("18_45ehv")
+
+[node name="Body" type="StaticBody2D" parent="Ship/Furniture/Gantungan" unique_id=1395230600]
+
+[node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/Gantungan/Body" unique_id=989468]
+shape = SubResource("RectangleShape2D_1xeco")
+
+[node name="Kardus" type="Node2D" parent="Ship/Furniture" unique_id=1639437826]
+position = Vector2(120, 180)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/Kardus" unique_id=1354804933]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+texture = ExtResource("19_yged1")
+
+[node name="Body" type="StaticBody2D" parent="Ship/Furniture/Kardus" unique_id=222767329]
+
+[node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/Kardus/Body" unique_id=908922104]
+shape = SubResource("RectangleShape2D_of1bj")
+
+[node name="Bangku" type="Node2D" parent="Ship/Furniture" unique_id=1072326502]
+position = Vector2(256, 180)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/Bangku" unique_id=1298928374]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+texture = ExtResource("20_hhwnh")
+
+[node name="Body" type="StaticBody2D" parent="Ship/Furniture/Bangku" unique_id=491350868]
+
+[node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/Bangku/Body" unique_id=2016206084]
+shape = SubResource("RectangleShape2D_orhn0")
+
+[node name="Doors" type="Node2D" parent="." unique_id=928549764]
+
+[node name="PintuLorong" type="Node2D" parent="Doors" unique_id=840503478]
+position = Vector2(176, 210)
+script = ExtResource("21_3te1m")
+closed_texture = ExtResource("22_un8pd")
+half_texture = ExtResource("23_il755")
+open_texture = ExtResource("24_n801s")
+near_distance = 60.0
+half_distance = 28.0
+block_size = Vector2(32, 14)
+block_offset = Vector2(0, 8)
+
+[node name="Actors" type="Node2D" parent="." unique_id=1688480475]
+y_sort_enabled = true
+
+[node name="Player" parent="Actors" unique_id=621052566 instance=ExtResource("25_ovb8y")]
+position = Vector2(80, 112)
+
+[node name="Interaksi" type="Node2D" parent="." unique_id=1210550587]
+
+[node name="Kasur" type="Area2D" parent="Interaksi" unique_id=100714969]
+position = Vector2(50, 110)
+script = ExtResource("26_fhoxa")
+label_text = "Kasur"
+debug_message = "Kasur Bara. Masih kebayang mimpi buruk tadi..."
+hint_offset = Vector2(0, -36)
+
+[node name="Collision" type="CollisionShape2D" parent="Interaksi/Kasur" unique_id=348924934]
+shape = SubResource("RectangleShape2D_i2ffi")
+
+[node name="Loker" type="Area2D" parent="Interaksi" unique_id=60044650]
+position = Vector2(80, 52)
+script = ExtResource("26_fhoxa")
+label_text = "Loker"
+debug_message = "Loker kru. Isinya seragam dan alat teknisi W.A.H.A.N.A."
+hint_offset = Vector2(0, -24)
+
+[node name="Collision" type="CollisionShape2D" parent="Interaksi/Loker" unique_id=1206177328]
+shape = SubResource("RectangleShape2D_acp44")
+
+[node name="Meja" type="Area2D" parent="Interaksi" unique_id=1435731388]
+position = Vector2(322, 66)
+script = ExtResource("26_fhoxa")
+label_text = "Meja"
+debug_message = "Meja kerja. Catatan perawatan W.A.H.A.N.A berserakan."
+hint_offset = Vector2(0, -24)
+
+[node name="Collision" type="CollisionShape2D" parent="Interaksi/Meja" unique_id=1879057336]
+shape = SubResource("RectangleShape2D_ni0j0")
+
+[node name="Pintu" type="Area2D" parent="Interaksi" unique_id=1840307524]
+position = Vector2(176, 184)
+script = ExtResource("26_fhoxa")
+label_text = "Pintu"
+debug_message = "Pintu ke lorong. Ruang ventilasi ada di seberang lorong."
+hint_offset = Vector2(0, -20)
+
+[node name="Collision" type="CollisionShape2D" parent="Interaksi/Pintu" unique_id=93137324]
+shape = SubResource("RectangleShape2D_j6wlk")
+
+[node name="Triggers" type="Node2D" parent="." unique_id=2093705388]
+
+[node name="IntroReyhan" type="Area2D" parent="Triggers" unique_id=810214654]
+position = Vector2(80, 112)
+script = ExtResource("27_w50ff")
+trigger_id = "reyhan_dobrak_pintu"
+debug_message = "Bara bangun. Reyhan dobrak pintu: 'Bersihin ruang ventilasi, baunya kemana-mana!'"
+
+[node name="Collision" type="CollisionShape2D" parent="Triggers/IntroReyhan" unique_id=1936965803]
+shape = SubResource("RectangleShape2D_e5p6i")
+
+[node name="Exits" type="Node2D" parent="." unique_id=1345667225]
+
+[node name="KeLorong" type="Area2D" parent="Exits" unique_id=1959482287]
+position = Vector2(176, 231)
+script = ExtResource("28_eak37")
+target_room = "LorongKapal"
+target_spawn = "DariKamar"
+
+[node name="Collision" type="CollisionShape2D" parent="Exits/KeLorong" unique_id=1412342819]
+shape = SubResource("RectangleShape2D_0uq3d")
+
+[node name="Backstop" type="StaticBody2D" parent="Exits/KeLorong" unique_id=636285451]
+
+[node name="Collision" type="CollisionShape2D" parent="Exits/KeLorong/Backstop" unique_id=990323556]
+position = Vector2(0, 14)
+shape = SubResource("RectangleShape2D_d7hm5")
+
+[node name="Spawns" type="Node2D" parent="." unique_id=2057455697]
+
+[node name="Kasur" type="Marker2D" parent="Spawns" unique_id=617925118]
+position = Vector2(80, 112)
+
+[node name="DariLorong" type="Marker2D" parent="Spawns" unique_id=249438896]
+position = Vector2(176, 176)
+
+[node name="Markers" type="Node2D" parent="." unique_id=1784074540]
+
+[node name="PosisiReyhan" type="Marker2D" parent="Markers" unique_id=1717149180]
+position = Vector2(200, 178)
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=193529165]
+position = Vector2(192, 112)
+script = ExtResource("29_u6dll")
+room_rect = Rect2(0, 0, 384, 224)
+peek_bottom = 64.0

@@ -1,12 +1,12 @@
-[gd_scene format=4 uid="uid://cdbn376p0sqei"]
+[gd_scene format=4 uid="uid://cyoomtae00qdw"]
 
 [ext_resource type="Script" path="res://DalamKapal/SpaceBackground.gd" id="1_space"]
 [ext_resource type="Script" path="res://DalamKapal/ShipCamera.gd" id="3_camera"]
 [ext_resource type="TileSet" path="res://DalamKapal/ShipTileSet.tres" id="4_tileset"]
-[ext_resource type="Texture2D" path="res://asset/FelixArea/Nebula Blue.png" id="5_nebula"]
-[ext_resource type="Texture2D" path="res://asset/FelixArea/Stars Small_2.png" id="6_stars_far"]
-[ext_resource type="Texture2D" path="res://asset/FelixArea/Stars Small_1.png" id="7_stars_mid"]
-[ext_resource type="Texture2D" path="res://asset/FelixArea/Stars-Big_1_2_PC.png" id="8_stars_near"]
+[ext_resource type="Texture2D" uid="uid://beewj70nnsk8k" path="res://asset/FelixArea/Nebula Blue.png" id="5_nebula"]
+[ext_resource type="Texture2D" uid="uid://b1menp6iwomsq" path="res://asset/FelixArea/Stars Small_2.png" id="6_stars_far"]
+[ext_resource type="Texture2D" uid="uid://lskxtdacytwu" path="res://asset/FelixArea/Stars Small_1.png" id="7_stars_mid"]
+[ext_resource type="Texture2D" uid="uid://b0t1rmw4xwltn" path="res://asset/FelixArea/Stars-Big_1_2_PC.png" id="8_stars_near"]
 
 [node name="RuangVentilasi" type="Node2D" unique_id=313740684]
 
