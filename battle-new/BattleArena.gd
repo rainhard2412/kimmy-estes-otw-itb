@@ -151,7 +151,10 @@ func _ready() -> void:
 	# sebelum gelombang pertama dimulai.
 	if _over or not is_inside_tree():
 		return
-	state = State.FIGHT
+	# Hanya dari INTRO: jangan menimpa state yang sudah berganti selama intro
+	# (mis. ultimate dipicu kode lain), kalau tidak CASTING dibalik ke FIGHT.
+	if state == State.INTRO:
+		state = State.FIGHT
 	_spawner.next_wave()
 
 
@@ -552,6 +555,9 @@ func _toggle_pause() -> void:
 
 func _set_paused(on: bool) -> void:
 	paused = on
+	# Langsung, jangan tunggu _process berikutnya: kalau frame fisika jalan
+	# lebih dulu (game sedang berat), dunia sempat bergerak 1 langkah saat jeda.
+	_update_time_scale(0.0)
 	if _rhythm != null and is_instance_valid(_rhythm):
 		_rhythm.set_frozen(on)   # minigame berhenti persis di tempatnya
 	if on:

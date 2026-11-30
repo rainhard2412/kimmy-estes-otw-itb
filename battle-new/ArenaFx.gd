@@ -100,6 +100,14 @@ static func afterimage(parent: Node, sprite: Sprite2D, tint := Color(1.0, 0.5, 0
 	g.flip_h = sprite.flip_h
 	g.modulate = tint
 	g.z_index = -1
+	# Ikut filter sprite aslinya (mis. Gundam memakai linear + mipmap), supaya
+	# jejaknya tidak tampil lebih kasar daripada badannya.
+	var n: Node = sprite
+	var f := sprite.texture_filter
+	while f == CanvasItem.TEXTURE_FILTER_PARENT_NODE and n.get_parent() is CanvasItem:
+		n = n.get_parent()
+		f = (n as CanvasItem).texture_filter
+	g.texture_filter = f
 	parent.add_child(g)
 	g.global_transform = sprite.global_transform
 	var t := g.create_tween()

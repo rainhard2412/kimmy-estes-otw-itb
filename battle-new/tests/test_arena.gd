@@ -168,7 +168,7 @@ func test_pose_animator() -> void:
 	var rig := PoseAnimator.new()
 	holder.add_child(rig)
 	ArenaArt.apply_bara_poses(rig)
-	for pose in [&"idle", &"move", &"attack", &"kick", &"smash", &"cast", &"guard", &"hurt", &"dash", &"die"]:
+	for pose in [&"idle", &"move", &"fly", &"attack", &"kick", &"smash", &"cast", &"guard", &"hurt", &"dash", &"die"]:
 		check(rig.has_pose(pose), "pose Bara '%s' ada" % pose)
 	var length := rig.play(&"attack")
 	check(length > 0.0, "play(attack) mengembalikan durasi %.2f" % length)
@@ -205,12 +205,70 @@ func test_pose_animator() -> void:
 	check(not is_equal_approx(right_offset, left_offset), "offset pivot dicerminkan saat balik arah")
 	check(rig.sprite().flip_h, "flip_h aktif saat menghadap kiri")
 
+	# Gundam baru: 1 gambar per gerakan + penghalus.
+	check(rig.smooth, "Bara (Gundam) memakai penghalus")
+	var sheet := ArenaArt.GUNDAM_SHEET
+	var sheet_rect := Rect2(Vector2.ZERO, sheet.get_size())
+	var regions: Array = ArenaArt.GUNDAM_REGIONS.values()
+	for i in regions.size():
+		var r: Rect2 = regions[i]
+		check(sheet_rect.encloses(r), "potongan Gundam #%d di dalam sprite sheet" % i)
+		for j in range(i + 1, regions.size()):
+			check(not r.intersects(regions[j]), "potongan Gundam #%d & #%d tidak bertumpuk" % [i, j])
+	for pose: StringName in ArenaArt.GUNDAM_PIVOTS:
+		var pv: Vector2 = ArenaArt.GUNDAM_PIVOTS[pose]
+		var reg: Rect2 = ArenaArt.GUNDAM_REGIONS[pose]
+		# x harus di dalam badan; y boleh di bawah potongan untuk pose terbang
+		# (titik tumpu disamakan dengan tinggi kaki pose diam).
+		check(pv.x > 0.0 and pv.x < reg.size.x and pv.y > 0.0 and pv.y < reg.size.y * 1.5,
+			"pivot Gundam '%s' masuk akal" % pose)
+	# Ganti gambar -> crossfade jalan lalu selesai sendiri.
+	rig.facing_right = true
+	rig.play(&"idle")
+	await frames(3)
+	rig.play(&"guard")
+	check(rig.is_blending(), "ganti gambar memulai crossfade")
+	guard = 0
+	while rig.is_blending() and guard < 120:
+		guard += 1
+		await get_tree().process_frame
+	check(not rig.is_blending(), "crossfade selesai sendiri")
+	# Badan tidak meloncat: satu frame setelah ganti pose, geseran badan kecil.
+	rig.play(&"idle")
+	await frames(10)
+	var before_pos := rig._pivot.position
+	rig.play(&"kick")
+	await get_tree().process_frame
+	check(rig._pivot.position.distance_to(before_pos) < 4.0, "ganti pose tidak meloncat (%.2f px)" % rig._pivot.position.distance_to(before_pos))
+	# Hitstop / jeda (time_scale 0) membekukan penghalus juga.
+	rig.play(&"guard")
+	rig.time_scale = 0.0
+	var frozen := rig._ghost.modulate.a
+	await frames(5)
+	check(is_equal_approx(rig._ghost.modulate.a, frozen), "crossfade ikut beku saat time_scale 0")
+	rig.time_scale = 1.0
+	# Terbang maju memakai gambar terbang, naik/turun memakai gambar diam.
+	var fly_player := ArenaPlayer.new()
+	holder.add_child(fly_player)
+	fly_player._update_free_pose(Vector2.RIGHT)
+	check(fly_player.rig.current_pose == &"fly", "gerak kanan = pose terbang")
+	fly_player._update_free_pose(Vector2(-1, -1).normalized())
+	check(fly_player.rig.current_pose == &"fly", "gerak diagonal kiri = pose terbang")
+	fly_player._update_free_pose(Vector2.UP)
+	check(fly_player.rig.current_pose == &"move", "gerak naik saja = pose melayang biasa")
+	fly_player._update_free_pose(Vector2.ZERO)
+	check(fly_player.rig.current_pose == &"idle", "berhenti = idle")
+	check(fly_player.rig.current_texture() != null, "pose terbang punya gambar")
+	# Serangan ditahan: pose pukul lebih lama dari jeda tembak -> tidak kedap-kedip ke idle.
+	check(rig.pose_length(&"attack") / 1.5 > ArenaConfig.ATTACK_INTERVAL, "pose pukul menutup jeda tembak")
+
 	# Musuh juga punya semua pose yang dipakai AI.
 	var kr := PoseAnimator.new()
 	holder.add_child(kr)
 	ArenaArt.apply_kapak_poses(kr)
 	for pose in [&"idle", &"move", &"windup", &"attack", &"hurt", &"die"]:
 		check(kr.has_pose(pose), "pose Kapak '%s' ada" % pose)
+	check(not kr.smooth, "musuh tidak memakai penghalus (perilaku lama)")
 	var pr := PoseAnimator.new()
 	holder.add_child(pr)
 	ArenaArt.apply_panah_poses(pr)

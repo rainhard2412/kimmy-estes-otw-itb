@@ -1,9 +1,9 @@
-# HANDOFF — catatan untuk yang melanjutkan `battle-new/`
+﻿# HANDOFF — catatan untuk yang melanjutkan `battle-new/`
 
 Ditulis 29 November 2026. Dibaca siapa pun (manusia atau Claude) yang nanti
 menjadikan arena real-time ini sistem utama game.
 
-**Status: jalan & lengkap.** 189 pemeriksaan otomatis lulus (termasuk tes
+**Status: jalan & lengkap.** 229 pemeriksaan otomatis lulus (termasuk tes
 regresi untuk bug yang ditemukan review kode), sudah diuji visual lewat screenshot. Belum disambungkan ke game — itu keputusan pemilik repo.
 
 ---
@@ -14,9 +14,13 @@ regresi untuk bug yang ditemukan review kode), sudah diuji visual lewat screensh
    asset*. Semua gambar/bunyi harus yang sudah ada di `asset/`, atau dibuat
    lewat kode (lihat `ArenaFx.gd`, `ArenaSfx.gd`). Kalau butuh gambar baru,
    **minta pemiliknya menggambar** — jangan bikin sendiri.
-2. **Animasi hanya 3 frame per aksi.** Jangan minta frame tambahan. Rasa
-   dinamisnya datang dari kode: lihat bagian `juice` di `PoseAnimator.gd` dan
-   nilai-nilai di `ArenaArt.gd` (lunge, squash, rot, shake, rise, speed).
+2. **Animasi maksimal 3 frame per aksi; Bara (Gundam baru,
+   `asset/Char/GundamBaru.png`) cuma 1 frame per gerakan.** Jangan minta frame
+   tambahan. Rasa dinamisnya datang dari kode: lihat bagian `juice` dan
+   "penghalus" (`enable_smoothing`: crossfade, badan menyusul target, `pop`,
+   balik arah, condong) di `PoseAnimator.gd`, plus nilai-nilai di `ArenaArt.gd`.
+   Potongan tiap pose (`GUNDAM_REGIONS`) dan pivot-nya (`GUNDAM_PIVOTS`) diukur
+   dari pixel gambar; kalau sheet-nya digambar ulang, ukur ulang.
 3. **Jangan ubah `battle/` (turn-based) dan `project.godot`.** Arena ini sengaja
    berdiri sendiri. Input didaftarkan runtime (`ArenaInput.gd`), bukan di
    Project Settings.

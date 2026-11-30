@@ -1,4 +1,4 @@
-# battle-new — Pertarungan Real-Time (uji)
+﻿# battle-new — Pertarungan Real-Time (uji)
 
 Sistem pertarungan **real-time** sebagai pengganti `battle/` yang turn-based.
 Folder lama **tidak diubah sama sekali** — keduanya bisa hidup berdampingan.
@@ -63,7 +63,8 @@ aktif, Bara mengambang diam, jadi tidak bentrok.
 Semua gambar & bunyi memakai yang **sudah ada di proyek** (syarat lomba: no AI
 generated asset):
 
-- **Bara** — `asset/Char/bara/` (idle, punch, kick, smash, shield)
+- **Bara** — `asset/Char/GundamBaru.png` (sprite sheet Gundam baru: diam, pukul,
+  tendang, perisai, pukulan api, terbang — 1 gambar per gerakan, dihaluskan kode)
 - **Kapak** — `asset/enemy/Kapak_prepare…`, `kapak meluncur`, `kapak finish`
 - **Panah** — `asset/enemy/panah-prepare`, `panah-wind-1`, `panah-wind-2`
 - **Asteroid** — `asset/asteroids/{small,medium}/` (16 frame rotasi per batu)
@@ -78,7 +79,7 @@ gambar yang bisa kamu buat nanti supaya ultimate drum terasa lebih mantap.
 ## Tes
 
 ```bash
-# tes otomatis (tanpa jendela) — 189 pemeriksaan
+# tes otomatis (tanpa jendela) — 229 pemeriksaan
 godot --headless --path . res://battle-new/tests/TestArena.tscn
 
 # screenshot otomatis (butuh jendela) -> %TEMP%/arena_shot_*.png

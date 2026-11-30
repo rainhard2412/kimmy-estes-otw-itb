@@ -10,17 +10,48 @@ extends RefCounted
 ##
 ## Kalau nanti ada sprite baru dari ilustrator, cukup ubah file ini.
 
-# ------------------------------------------------------------------ Bara (WAHANA)
-# Kanvas 518x455, karakter berdiri di dasar gambar. Pivot = tengah-bawah.
+# ------------------------------------------------------------------ Bara (WAHANA) = Gundam baru
+# Satu sprite sheet 1920x1080 dari ilustrator: 6 pose, SATU gambar per gerakan.
+#   baris atas : diam, pukul, tendang
+#   baris bawah: perisai, pukulan api (ultimate), terbang (dash)
+# Semua menghadap kanan. Tiap pose dipotong (AtlasTexture) dengan kotak di bawah,
+# hasil ukur otomatis dari pixel gambarnya (margin 3px, tidak menyentuh pose lain).
+#
+# Pivot (dalam pixel potongan) = titik tumpu yang diselaraskan antar pose:
+#   x = titik berat badan (sayap/api/perisai tidak dihitung), supaya badan
+#       tidak bergeser ke samping saat ganti pose
+#   y = telapak kaki; pose terbang (badan mendatar) memakai titik berat yang
+#       disamakan tingginya dengan pose diam
+# Karena cuma 1 gambar per gerakan, kehalusan datang dari kode: crossfade,
+# badan yang menyusul target, sentakan kecil saat ganti gambar, dan condong ke
+# arah gerak (lihat "penghalus" di PoseAnimator.gd).
 
-const BARA_IDLE := preload("res://asset/Char/bara/bara_idle.png")
-const BARA_PUNCH := preload("res://asset/Char/bara/bara_punch.png")
-const BARA_KICK := preload("res://asset/Char/bara/bara_kick.png")
-const BARA_SMASH := preload("res://asset/Char/bara/bara_smash.png")
-const BARA_SHIELD := preload("res://asset/Char/bara/bara_shield.png")
+const GUNDAM_SHEET := preload("res://asset/Char/GundamBaru.png")
 
-const BARA_SCALE := 0.082
-const BARA_PIVOT := Vector2(248.0, 450.0)
+const GUNDAM_REGIONS := {
+	&"idle": Rect2(39, 38, 327, 459),
+	&"punch": Rect2(541, 60, 405, 438),
+	&"kick": Rect2(963, 81, 462, 447),
+	&"guard": Rect2(79, 619, 329, 423),
+	&"power": Rect2(518, 568, 440, 444),
+	&"fly": Rect2(1009, 605, 423, 318),
+}
+const GUNDAM_PIVOTS := {
+	&"idle": Vector2(170.5, 455.0),
+	&"punch": Vector2(177.2, 434.0),
+	&"kick": Vector2(192.8, 443.0),
+	&"guard": Vector2(147.4, 419.0),
+	&"power": Vector2(202.8, 440.0),
+	&"fly": Vector2(241.2, 417.5),
+}
+## Pose diam ~453px tinggi -> ~36px di layar (sama dengan Bara lama).
+const GUNDAM_SCALE := 0.08
+## Gambar besar diperkecil ~12x: filter linear + mipmap supaya tidak berkedip
+## (aliasing) saat badan diputar / di-squash. Ganti ke TEXTURE_FILTER_NEAREST
+## kalau mau tampilan pixel tajam.
+const GUNDAM_FILTER := CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+static var _gundam_cache := {}
 
 # ------------------------------------------------------------------ Kapak (pengejar)
 # Hati-hati: "Kapak_prepare" kanvasnya 515x484, dua yang lain 2716x2552.
@@ -78,35 +109,45 @@ static func asteroid_frames(size: String, set_name: String) -> Array[Texture2D]:
 
 # ------------------------------------------------------------------ rangkaian pose
 
-## Pose Bara, siap dipasang ke PoseAnimator. Nilai "juice"-nya sengaja berbeda
-## per pose supaya 3 frame yang sama terasa macam-macam.
+## Pose Bara (Gundam baru), siap dipasang ke PoseAnimator. Tiap gerakan cuma
+## 1 gambar, jadi "juice"-nya yang membedakan rasa tiap aksi.
+## fps di sini = 1 / lama pose (1 frame), mis. 2.0 = 0.5 detik.
 static func apply_bara_poses(rig: PoseAnimator) -> void:
-	var idle := _bara(BARA_IDLE)
-	var punch := _bara(BARA_PUNCH)
-	var kick := _bara(BARA_KICK)
-	var smash := _bara(BARA_SMASH)
-	var shield := _bara(BARA_SHIELD)
+	var idle := _gundam(&"idle")
+	var punch := _gundam(&"punch")
+	var kick := _gundam(&"kick")
+	var guard := _gundam(&"guard")
+	var power := _gundam(&"power")
+	var fly := _gundam(&"fly")
 
-	# idle: melayang naik-turun (zero-g), tanpa ganti gambar.
-	rig.add_pose(&"idle", [idle], 1.4, true, {"rise": 1.6, "curve": "wave"})
-	# gerak: badan sedikit miring ke depan, pakai pose pukul sebagai "dorong".
-	rig.add_pose(&"move", [idle, punch], 3.0, true, {"rise": 1.0, "rot": 0.05, "curve": "wave"})
-	# serangan dasar: 3 frame cepat + sentakan maju.
-	rig.add_pose(&"attack", [punch, punch, idle], 13.0, false, {"lunge": 6.0, "squash": 0.1})
-	# skill 1: tendangan; lebih panjang, lebih jauh, badan memanjang.
-	rig.add_pose(&"kick", [kick, kick, punch], 11.0, false, {"lunge": 9.0, "squash": 0.16, "rot": 0.1})
-	# ultimate: hantaman; berat, getar, sedikit terangkat.
-	rig.add_pose(&"smash", [smash, smash, punch], 9.0, false, {"lunge": 7.0, "squash": 0.2, "shake": 1.2, "rise": 3.0})
-	# ancang-ancang ultimate: tahan pose hantaman sambil bergetar.
-	rig.add_pose(&"cast", [smash], 2.0, true, {"rise": 2.5, "shake": 0.8, "curve": "wave"})
+	rig.enable_smoothing(0.09, 26.0)
+	rig.texture_filter = GUNDAM_FILTER
+
+	# idle: melayang naik-turun + "bernapas" (zero-g), tanpa ganti gambar.
+	rig.add_pose(&"idle", [idle], 1.0 / 1.4, true, {"rise": 1.6, "breathe": 0.012, "curve": "wave"})
+	# gerak naik/turun saja: pose diam; condong ke arah gerak diisi ArenaPlayer lewat rig.lean.
+	rig.add_pose(&"move", [idle], 1.0 / 0.9, true, {"rise": 1.0, "breathe": 0.008, "curve": "wave"})
+	# terbang maju (kiri/kanan): pose terbang, sedikit naik-turun + mengayun
+	# supaya tetap terasa melaju walau cuma 1 gambar.
+	rig.add_pose(&"fly", [fly], 1.0 / 0.8, true, {"rise": 1.4, "rot": 0.03, "breathe": 0.01, "curve": "wave", "blend": 0.08})
+	# serangan dasar: tarik -> hentak -> pantul. Dimainkan 1.5x = 0.33 detik,
+	# sedikit lebih lama dari ATTACK_INTERVAL, jadi saat tombol ditahan Gundam
+	# tetap di pose pukul (tidak kedap-kedip pukul/diam tiap tembakan).
+	rig.add_pose(&"attack", [punch], 2.0, false, {"lunge": 5.0, "squash": 0.08, "rot": 0.04, "curve": "punch", "pop": 0.07, "blend": 0.06})
+	# skill 1: tendangan meluncur; lebih jauh, badan memanjang.
+	rig.add_pose(&"kick", [kick], 2.2, false, {"lunge": 8.0, "squash": 0.12, "rot": 0.08, "curve": "punch", "pop": 0.1, "blend": 0.05})
+	# ancang-ancang ultimate (selama minigame drum): kepal tinju api, bergetar.
+	rig.add_pose(&"cast", [power], 2.0, true, {"rise": 2.5, "shake": 0.6, "breathe": 0.02, "curve": "wave"})
+	# ultimate: pukulan api; berat, getar, sentakan besar.
+	rig.add_pose(&"smash", [power], 1.8, false, {"lunge": 9.0, "squash": 0.18, "shake": 1.0, "rise": 2.0, "curve": "punch", "pop": 0.14})
 	# guard: tahan pose perisai.
-	rig.add_pose(&"guard", [shield], 2.5, true, {"recoil": 1.2, "curve": "wave"})
+	rig.add_pose(&"guard", [guard], 0.4, true, {"recoil": 1.2, "breathe": 0.01, "curve": "wave", "blend": 0.07})
 	# kena serangan: terdorong ke belakang + goyang.
-	rig.add_pose(&"hurt", [shield, idle], 10.0, false, {"recoil": 7.0, "rot": -0.12, "shake": 1.0})
-	# dash: pose pukul condong, dipakai sebentar saja.
-	rig.add_pose(&"dash", [punch], 6.0, false, {"lunge": 4.0, "rot": 0.18, "squash": 0.18})
-	# mati: jatuh berputar, tahan frame terakhir.
-	rig.add_pose(&"die", [shield, idle], 3.0, false, {"rot": 1.1, "rise": -6.0, "hold": true, "curve": "ease"})
+	rig.add_pose(&"hurt", [idle], 2.5, false, {"recoil": 7.0, "rot": -0.14, "shake": 1.0, "blend": 0.05})
+	# dash: pose terbang, dipakai sebentar saja.
+	rig.add_pose(&"dash", [fly], 2.6, false, {"lunge": 3.0, "rot": 0.05, "squash": 0.1, "pop": 0.08, "blend": 0.05})
+	# mati: terbang lunglai sambil berputar, tahan frame terakhir.
+	rig.add_pose(&"die", [fly], 1.5, false, {"rot": 0.5, "rise": -6.0, "hold": true, "curve": "ease", "blend": 0.2})
 
 
 ## Pose musuh pengejar (Kapak): 3 frame = siap, meluncur, selesai menebas.
@@ -142,8 +183,17 @@ static func apply_panah_poses(rig: PoseAnimator) -> void:
 	rig.add_pose(&"die", [wind1, idle], 3.0, false, {"rot": 1.2, "rise": -5.0, "hold": true, "curve": "ease"})
 
 
-static func _bara(tex: Texture2D) -> Dictionary:
-	return PoseAnimator.frame(tex, BARA_SCALE, BARA_PIVOT)
+## Satu pose Gundam sebagai frame PoseAnimator. Potongan AtlasTexture dibuat
+## sekali lalu dipakai bersama (arena bisa dibuat ulang berkali-kali).
+static func _gundam(pose: StringName) -> Dictionary:
+	var tex: AtlasTexture = _gundam_cache.get(pose)
+	if tex == null:
+		tex = AtlasTexture.new()
+		tex.atlas = GUNDAM_SHEET
+		tex.region = GUNDAM_REGIONS[pose]
+		tex.filter_clip = true   # filter linear tidak boleh mengambil pixel pose sebelah
+		_gundam_cache[pose] = tex
+	return PoseAnimator.frame(tex, GUNDAM_SCALE, GUNDAM_PIVOTS[pose])
 
 
 static func _panah(tex: Texture2D) -> Dictionary:

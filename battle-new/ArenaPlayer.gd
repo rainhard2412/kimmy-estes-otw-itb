@@ -20,6 +20,11 @@ signal hp_changed(hp: int, max_hp: int)
 
 enum State { FREE, DASH, SKILL1, CASTING, DEAD }
 
+## Kemiringan maksimal badan saat melaju (radian).
+const LEAN_MAX := 0.1
+## Input horizontal minimal untuk memakai pose terbang (diagonal = 0.707 ikut terbang).
+const FLY_INPUT_X := 0.3
+
 var state := State.FREE
 var mana := ArenaConfig.MANA_MAX
 ## Arah hadap terakhir (untuk bidikan tanpa mouse). Selalu ternormalisasi.
@@ -83,6 +88,18 @@ func _physics_process(delta: float) -> void:
 			# Selama minigame drum Bara mengambang di tempat, aman.
 			velocity = velocity.lerp(Vector2.ZERO, 1.0 - exp(-6.0 * dt))
 	step_motion(dt)
+	_update_lean(dt)
+
+
+## Condong ke arah gerak (sprite Gundam cuma 1 gambar per gerakan, jadi rasa
+## "melaju" datang dari kemiringan badan ini). Dihaluskan supaya tidak patah.
+func _update_lean(dt: float) -> void:
+	var target := 0.0
+	if state == State.FREE or state == State.DASH:
+		target = clampf(velocity.x / ArenaConfig.PLAYER_MAX_SPEED, -1.0, 1.0) * LEAN_MAX
+		if guarding:
+			target *= 0.4
+	rig.lean = lerpf(rig.lean, target, 1.0 - exp(-10.0 * dt))
 
 
 # ------------------------------------------------------------------ gerak bebas
@@ -103,14 +120,16 @@ func _process_free(dt: float) -> void:
 	_update_free_pose(input)
 
 
-## Pose saat bebas: guard > sedang menyerang > bergerak > idle.
+## Pose saat bebas: guard > sedang menyerang > terbang maju > bergerak > idle.
 func _update_free_pose(input: Vector2) -> void:
 	if rig.is_busy():
 		return   # biarkan pose serangan / kena pukul selesai
 	if guarding:
 		rig.play(&"guard")
+	elif absf(input.x) > FLY_INPUT_X:
+		rig.play(&"fly")    # kiri/kanan (termasuk diagonal) = pose terbang maju
 	elif input != Vector2.ZERO:
-		rig.play(&"move")
+		rig.play(&"move")   # murni naik/turun = pose diam yang melayang
 	else:
 		rig.play(&"idle")
 
