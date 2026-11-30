@@ -4,6 +4,7 @@ extends RefCounted
 
 const KAPAK := preload("res://data/enemies/kapak.tres")
 const PANAH := preload("res://data/enemies/panah.tres")
+const TIANG := preload("res://data/enemies/tiang_dunia.tres")
 
 static func _wave(enemies: Array[EnemyData], intro := "", hint := "", cannon := false) -> WaveData:
 	var w := WaveData.new()
@@ -15,7 +16,7 @@ static func _wave(enemies: Array[EnemyData], intro := "", hint := "", cannon := 
 
 ## Chapter 1 opening: the dream. One axe enemy, teaches the attack key.
 static func ch1_dream() -> Array[WaveData]:
-	var a: Array[EnemyData] = [KAPAK]
+	var a: Array[EnemyData] = [TIANG]
 	var out: Array[WaveData] = [_wave(a, "", "pencet Z buat nyerang")]
 	return out
 

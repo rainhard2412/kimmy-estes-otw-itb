@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://dedypqu7ktiva"]
+
+[ext_resource type="Script" uid="uid://cjlfhw5dvhem4" path="res://data/EnemyData.gd" id="1_yq2nn"]
+[ext_resource type="PackedScene" uid="uid://dap6np2ymqxvt" path="res://battle/units/TiangDunia.tscn" id="2_6nort"]
+
+[resource]
+script = ExtResource("1_yq2nn")
+display_name = "Tiang Dunia"
+short_name = "Tiang"
+max_hp = 100
+attack_name = "Bergetar"
+telegraphs = true
+windup_text = "berdengung.."
+unit_scene = ExtResource("2_6nort")
+metadata/_custom_type_script = "uid://cjlfhw5dvhem4"

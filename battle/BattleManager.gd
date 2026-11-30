@@ -30,7 +30,7 @@ signal battle_finished(result: Dictionary)
 	preload("res://data/skills/hantaman_kalpataru.tres"),
 ]
 ## Used only when `waves` is left empty (e.g. running this scene with F6).
-@export var preset := Preset.CH1_FINAL
+@export var preset := Preset.CH1_DREAM
 @export var player_max_hp := 30
 ## Multiplier for every pause. Tests set this near 0 to run battles instantly.
 @export var pace := 1.0
