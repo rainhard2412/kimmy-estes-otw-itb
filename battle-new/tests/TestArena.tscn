@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+; Tes otomatis arena real-time. Scene (bukan cuma script) supaya autoload
+; GameState & SceneManager tersedia seperti saat game berjalan.
+;   godot --headless --path . res://battle-new/tests/TestArena.tscn
+
+[ext_resource type="Script" path="res://battle-new/tests/test_arena.gd" id="1"]
+
+[node name="TestArena" type="Node"]
+script = ExtResource("1")

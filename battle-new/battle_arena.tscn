@@ -1,0 +1,60 @@
+[gd_scene format=3 uid="uid://dbw43gel2jtdd"]
+
+[ext_resource type="Script" uid="uid://c1wabgjlwskjk" path="res://battle-new/BattleArena.gd" id="1_5ijgd"]
+[ext_resource type="Theme" uid="uid://cce5hyog4u6cj" path="res://ui/wahana_theme.tres" id="2_egv44"]
+
+[node name="BattleArena" type="Node2D" unique_id=751758112]
+script = ExtResource("1_5ijgd")
+
+[node name="Background" type="CanvasLayer" parent="." unique_id=2141854230]
+layer = -2
+
+[node name="Fill" type="ColorRect" parent="Background" unique_id=1989233890]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.03, 0.02, 0.07, 1)
+
+[node name="Camera" type="Camera2D" parent="." unique_id=1187713671]
+unique_name_in_owner = true
+
+[node name="World" type="Node2D" parent="." unique_id=2075445379]
+unique_name_in_owner = true
+
+[node name="Actors" type="Node2D" parent="World" unique_id=1861667417]
+unique_name_in_owner = true
+y_sort_enabled = true
+
+[node name="Projectiles" type="Node2D" parent="World" unique_id=624906155]
+unique_name_in_owner = true
+
+[node name="Fx" type="Node2D" parent="World" unique_id=1654280984]
+unique_name_in_owner = true
+
+[node name="UI" type="CanvasLayer" parent="." unique_id=85872279]
+unique_name_in_owner = true
+
+[node name="Root" type="Control" parent="UI" unique_id=184864021]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_egv44")
+
+[node name="ScreenFlash" type="ColorRect" parent="UI/Root" unique_id=708437422]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 0.9, 0.65, 0.8)
