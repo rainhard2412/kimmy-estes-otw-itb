@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://cb5i16tbrggna"
+path="res://.godot/imported/a new beginning.ogg-a91b97ecdc4aa7d688f70b538a80ca5a.oggvorbisstr"
+
+[deps]
+
+source_file="res://asset/Backsound/a new beginning.ogg"
+dest_files=["res://.godot/imported/a new beginning.ogg-a91b97ecdc4aa7d688f70b538a80ca5a.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
