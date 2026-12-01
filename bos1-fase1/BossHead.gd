@@ -14,6 +14,10 @@ extends ArenaEnemy
 ##   REBUILD  balok dirakit ulang (kebal sebentar), lalu FIGHT lagi
 ##   DEAD     HP kepala habis
 ##
+## ANAK BOS: selain kreasi balok, bos melahirkan ANAK (BossChild) — peledak
+## berjalan yang berputar 4 detik lalu meluncur ke Bara. Maksimal 2 sekaligus,
+## dan paling sering lahir saat bos LUMPUH (lihat BossConfig.CHILD_*).
+##
 ## KAPAN LUMPUH (keputusan desain bersama pemilik repo):
 ##   Semua balok yang sedang dipakai satu kreasi (yang bergaris kuning) hancur
 ##   oleh Bara -> lumpuh. Juga kalau seluruh balok bos habis. Balok yang rusak
@@ -30,6 +34,7 @@ signal phase_changed(phase_name: String)
 signal paralyzed(seconds: float)
 signal blocks_changed(alive: int, total: int)
 signal move_started(move: BossMove)
+signal child_spawned(child: BossChild)
 
 enum Phase { ENTER, SPLIT, FIGHT, PARALYZE, REBUILD, DEAD }
 
@@ -62,6 +67,10 @@ var _move_broken := 0
 ## lumpuh hanya terjadi kalau PEMAIN yang menghancurkan formasi itu.
 var _broken_by_player := {}
 var _x_rig: PoseAnimator = null
+
+## ANAK BOS (peledak berjalan) yang sedang hidup, dan hitung mundur lahir.
+var children: Array[BossChild] = []
+var _child_timer := BossConfig.CHILD_FIRST_DELAY
 
 
 static func make(arena_node: BattleArena, at: Vector2, rng_seed := 0) -> BossHead:
@@ -191,6 +200,11 @@ func _physics_process(delta: float) -> void:
 	_wobble += dt
 	_recent_damage = maxf(_recent_damage - dt * float(max_hp) * 0.06 / BossConfig.PRESSURE_WINDOW, 0.0)
 	_prune_blocks()
+
+	# Anak bos lahir di fase bertarung DAN saat lumpuh (saat lumpuh lebih sering:
+	# lumpuh tidak boleh jadi hadiah gratis).
+	if phase == Phase.FIGHT or phase == Phase.PARALYZE or phase == Phase.REBUILD:
+		_tick_children(dt)
 
 	match phase:
 		Phase.ENTER:
@@ -547,6 +561,88 @@ func return_blocks(list: Array) -> void:
 			_spare.append(b)
 
 
+# ------------------------------------------------------------------ anak bos (peledak)
+
+## Hidup anak bos yang masih ada.
+func living_children() -> Array[BossChild]:
+	var out: Array[BossChild] = []
+	for c in children:
+		if is_instance_valid(c) and c.is_alive():
+			out.append(c)
+	return out
+
+
+func _tick_children(dt: float) -> void:
+	children = children.filter(func(c: Variant) -> bool: return is_instance_valid(c))
+	_child_timer -= dt
+	if _child_timer > 0.0:
+		return
+	if living_children().size() >= BossConfig.CHILD_MAX:
+		# Sudah penuh: coba lagi sebentar (tidak menumpuk utang kelahiran).
+		_child_timer = 0.6
+		return
+	_spawn_child()
+	_child_timer = _next_child_gap()
+
+
+## Jeda sampai anak berikutnya. Jauh lebih pendek saat bos lumpuh.
+func _next_child_gap() -> float:
+	var lo := BossConfig.CHILD_SPAWN_MIN
+	var hi := BossConfig.CHILD_SPAWN_MAX
+	if phase == Phase.PARALYZE:
+		lo = BossConfig.CHILD_SPAWN_PARALYZED_MIN
+		hi = BossConfig.CHILD_SPAWN_PARALYZED_MAX
+	var g := _rng.randf_range(lo, hi)
+	if _enraged:
+		g *= BossConfig.CHILD_SPAWN_ENRAGED_MULT
+	return g
+
+
+func _spawn_child() -> void:
+	if arena == null or not is_instance_valid(arena):
+		return
+	# Lahir di antara kepala dan Bara, pada jarak yang dijaga: cukup jauh supaya
+	# pemain punya waktu bereaksi, tapi cukup dekat supaya anak TERLIHAT DI LAYAR
+	# selama dia berputar (itu satu-satunya jendela untuk menghancurkannya).
+	var pc := player_center()
+	var to_boss := global_position - pc
+	var base := to_boss.normalized() if to_boss.length() > 1.0 else Vector2.from_angle(_rng.randf() * TAU)
+	var at := Vector2.ZERO
+	for i in 10:
+		var ang := base.angle() + _rng.randf_range(-0.9, 0.9)
+		var dist := _rng.randf_range(BossConfig.CHILD_MIN_PLAYER_DIST, BossConfig.CHILD_MAX_PLAYER_DIST)
+		at = pc + Vector2.from_angle(ang) * dist
+		at.x = clampf(at.x, 12.0, ArenaConfig.ARENA_SIZE.x - 12.0)
+		at.y = clampf(at.y, 12.0, ArenaConfig.ARENA_SIZE.y - 12.0)
+		# Clamp tepi arena bisa menarik titiknya terlalu dekat ke Bara.
+		if at.distance_to(pc) >= BossConfig.CHILD_MIN_PLAYER_DIST - 2.0:
+			break
+	var c := BossChild.make(self, arena, at)
+	c.died.connect(_on_child_died)
+	children.append(c)
+	if arena.has_method("actors_layer"):
+		(arena.call("actors_layer") as Node).add_child(c)
+	elif get_parent() != null:
+		get_parent().add_child(c)
+	# Terlempar sedikit menjauh dari kepala (terlihat seperti dilepaskan bos).
+	var push := at - global_position
+	c.velocity = (push.normalized() if push.length() > 1.0 else base) * 70.0
+	BossFx.shock(arena.fx_layer(), at, 14.0, Color(0.7, 1.0, 0.6, 0.9))
+	child_spawned.emit(c)
+
+
+func _on_child_died(_actor: ArenaActor) -> void:
+	rig.shake(0.8)
+
+
+## Semua anak lenyap (bos kalah).
+func _fizzle_children() -> void:
+	for c in children:
+		if is_instance_valid(c) and c.is_alive():
+			c.fizzle()
+	children.clear()
+
+
 # ------------------------------------------------------------------ PARALYZE & REBUILD
 
 func _enter_paralyze() -> void:
@@ -680,6 +776,7 @@ func _die() -> void:
 	phase_changed.emit("DEAD")
 	for b in living_blocks():
 		b.crumble()
+	_fizzle_children()
 	if arena != null and is_instance_valid(arena) and arena.is_inside_tree():
 		BossFx.collapse(arena.fx_layer(), global_position)
 		BossFx.shock(arena.fx_layer(), global_position, 120.0, Color(1.0, 0.9, 0.5))

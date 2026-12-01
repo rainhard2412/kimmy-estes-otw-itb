@@ -133,6 +133,8 @@ func living_enemies() -> Array:
 			continue
 		if e is BossBlock and not (e as BossBlock).is_targetable():
 			continue
+		if e is BossChild and not (e as BossChild).is_targetable():
+			continue
 		out.append(e)
 	return out
 

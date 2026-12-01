@@ -25,6 +25,10 @@ const HEAD_OK_SRC := preload("res://asset/FelixArea/Head boss ( yang bisa kena d
 const HEAD_HURT_SRC := preload("res://asset/FelixArea/Bos 1 fase 1 when get damaged_20261130142449.png")
 const BLOCK_LONG_SRC := preload("res://asset/FelixArea/block bos 1_20261130144734.png")
 const BLOCK_SMALL_SRC := preload("res://asset/FelixArea/block bos terpisah bisa jadi kreasi_20261130145726.png")
+## Anak bos (peledak berjalan): 3 frame dalam 3 gambar berbeda.
+const CHILD_IDLE_SRC := preload("res://asset/FelixArea/bos child before meluncur_20261130215511.png")
+const CHILD_DASH_SRC := preload("res://asset/FelixArea/Child bos otw meluncur_20261130215522.png")
+const CHILD_BOOM_SRC := preload("res://asset/FelixArea/anak bos lagi boom meledak_20261130215529.png")
 
 # ------------------------------------------------------------------ bos: X & kepala
 
@@ -51,6 +55,53 @@ const HEAD_RADIUS := 16.5
 const X_ARM_TIPS := [
 	Vector2(525, 235), Vector2(1604, 245), Vector2(485, 1654), Vector2(1594, 1714),
 ]
+
+# ------------------------------------------------------------------ anak bos (peledak berjalan)
+
+## Tiga gambar anak bos, kanvas 2752x1536. Potongan = kotak isi + margin,
+## pivot = pusat MUKA di tiap frame (diukur dari warna mukanya), supaya saat
+## frame berganti idle -> meluncur -> meledak badannya tidak melompat.
+##
+##   idle (UwU hijau)  isi (108,412)-(850,1178)   muka kuning  c=(480,788)
+##   meluncur (biru)   isi (960,428)-(1730,1204)  muka biru    c=(1445,773)
+##   meledak (BOOM)    isi (1900,384)-(2628,1196) muka merah   c=(2269,804)
+##
+## Frame meluncur digambar menghadap kanan-atas dengan ekor garis kecepatan
+## ke kiri-bawah: arah majunya ~ -42 derajat. CHILD_DASH_ART_ANGLE memberitahu
+## kode berapa yang harus dikurangi supaya hidungnya benar-benar menunjuk arah
+## luncurnya.
+## Lebar gambar ~750px x 0.036 ~ 27px di layar (layar 320 lebar): kecil
+## dibanding kepala bos, tapi muka UwU-nya tetap terbaca.
+const CHILD_SCALE := 0.036
+const CHILD_IDLE_CROP := Rect2(104, 408, 750, 774)
+const CHILD_IDLE_PIVOT := Vector2(480.0, 788.0)
+const CHILD_DASH_CROP := Rect2(956, 424, 778, 784)
+const CHILD_DASH_PIVOT := Vector2(1445.0, 773.0)
+const CHILD_BOOM_CROP := Rect2(1896, 380, 736, 820)
+const CHILD_BOOM_PIVOT := Vector2(2269.0, 804.0)
+## Arah "maju" yang tergambar di frame meluncur (radian).
+const CHILD_DASH_ART_ANGLE := -0.7330383
+## Radius tubuh (cincin balok) di layar: ~740px x 0.036 / 2 ~ 13px. Sedikit
+## lebih kecil dari gambar supaya kena-tembak terasa adil, tidak "gemuk".
+const CHILD_RADIUS := 11.0
+
+
+## Frame PoseAnimator anak bos. `which`: &"idle", &"dash", atau &"boom".
+static func child_frame(which: StringName) -> Dictionary:
+	var src := CHILD_IDLE_SRC
+	var crop := CHILD_IDLE_CROP
+	var pivot := CHILD_IDLE_PIVOT
+	if which == &"dash":
+		src = CHILD_DASH_SRC
+		crop = CHILD_DASH_CROP
+		pivot = CHILD_DASH_PIVOT
+	elif which == &"boom":
+		src = CHILD_BOOM_SRC
+		crop = CHILD_BOOM_CROP
+		pivot = CHILD_BOOM_PIVOT
+	var tex := _atlas(StringName("child_" + String(which)), src, crop)
+	return PoseAnimator.frame(tex, CHILD_SCALE, pivot - crop.position)
+
 
 # ------------------------------------------------------------------ balok (bahan kreasi bos)
 

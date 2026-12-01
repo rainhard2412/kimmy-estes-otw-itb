@@ -164,6 +164,60 @@ const SAW_DAMAGE := 8
 const SAW_KNOCKBACK := 170.0
 const SAW_TOUCH_COOLDOWN := 0.6
 
+# ------------------------------------------------------------------ anak bos (peledak berjalan)
+##
+## Muncul dari kepala, BERPUTAR di tempat 4 detik (kesempatan terbaik untuk
+## dihancurkan), lalu MELUNCUR mengejar Bara dan meledak. Kalau sampai, damagenya
+## besar. Kalau dihancurkan dulu, dia meledak kecil tanpa melukai Bara.
+
+## Maksimal anak bos di layar BERSAMAAN. 2 = susah tapi selalu bisa dihindari.
+const CHILD_MAX := 2
+## Tiap berapa detik bos mencoba melahirkan anak (diacak MIN..MAX).
+const CHILD_SPAWN_MIN := 5.0
+const CHILD_SPAWN_MAX := 8.0
+## Saat bos LUMPUH, anak muncul jauh lebih sering: lumpuh jadi tidak gratis,
+## pemain harus memilih antara memukul kepala atau membereskan anaknya.
+const CHILD_SPAWN_PARALYZED_MIN := 1.6
+const CHILD_SPAWN_PARALYZED_MAX := 2.6
+## Saat bos marah, jeda lahir dikali ini.
+const CHILD_SPAWN_ENRAGED_MULT := 0.75
+## Anak pertama tidak muncul sebelum pertarungan berjalan sekian detik.
+const CHILD_FIRST_DELAY := 4.0
+## HP anak. Serangan dasar 5 -> 3 pukulan; tendangan (14) -> 1 kali.
+const CHILD_HP := 14
+const CHILD_SCORE := 60
+## Lama muncul (keluar dari kepala, kebal sebentar).
+const CHILD_SPAWN_TIME := 0.45
+## Lama BERPUTAR sebelum meluncur. Ini jendela utama untuk menghancurkannya.
+const CHILD_SPIN_TIME := 4.0
+## Kecepatan putaran (radian/detik): pelan di awal, makin cepat menjelang luncur.
+const CHILD_SPIN_START := 2.5
+const CHILD_SPIN_END := 22.0
+## Kecepatan meluncur: lebih cepat dari Bara berjalan, jadi harus dash / belok.
+const CHILD_DASH_SPEED := 175.0
+## Seberapa tajam dia berbelok mengejar Bara saat meluncur (radian/detik).
+## Tidak terlalu tajam: pemain yang dash ke samping di detik terakhir lolos.
+const CHILD_DASH_TURN := 2.6
+## Paling lama meluncur; lewat ini dia meledak di tempat (tidak mengejar selamanya).
+const CHILD_DASH_MAX_TIME := 3.2
+## Jarak ke Bara yang memicu ledakan.
+const CHILD_TRIGGER_RADIUS := 12.0
+## Ledakan: damage BESAR (Bara HP 60), radius, dan dorongan.
+const CHILD_BOOM_DAMAGE := 18
+const CHILD_BOOM_RADIUS := 34.0
+const CHILD_BOOM_KNOCKBACK := 260.0
+## Lama frame BOOM tampil sebelum hilang.
+const CHILD_BOOM_TIME := 0.5
+## Jarak lahir dari kepala.
+const CHILD_SPAWN_OFFSET := 30.0
+## Jarak lahir dari BARA dijaga di rentang ini. Batas bawah: tidak lahir di muka
+## pemain (dia butuh waktu untuk bereaksi). Batas atas: tetap DI DALAM LAYAR
+## (viewport 320x180, jadi setengah tinggi layar cuma 90px) — kalau lahir lebih
+## jauh, anak berputar di luar layar dan pemain kehilangan satu-satunya
+## kesempatan menembaknya.
+const CHILD_MIN_PLAYER_DIST := 62.0
+const CHILD_MAX_PLAYER_DIST := 82.0
+
 # ------------------------------------------------------------------ otak (bot)
 
 ## Berapa kreasi boleh jalan BERSAMAAN. 2 = bos bisa, misalnya, memasang tameng
