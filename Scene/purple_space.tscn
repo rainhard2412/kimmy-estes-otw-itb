@@ -2,6 +2,7 @@
 
 [ext_resource type="Texture2D" uid="uid://by22fgvs01gvd" path="res://asset/SBS - Seamless Space Backgrounds - Large 1024x1024/Large 1024x1024/Purple Nebula/Purple_Nebula_01-1024x1024.png" id="1_uw3lt"]
 [ext_resource type="Texture2D" uid="uid://bwf0dpphv5syr" path="res://asset/SBS - Seamless Space Backgrounds - Large 1024x1024/Large 1024x1024/Purple Nebula/Purple_Nebula_08-1024x1024.png" id="2_5bnu2"]
+[ext_resource type="AudioStream" uid="uid://lftacnm1me5a" path="res://asset/Backsound/ville_seppanen-1_g.mp3" id="bgm_ambience"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_xcy41"]
 texture = ExtResource("1_uw3lt")
@@ -8222,6 +8223,8 @@ script/source = "extends Node2D
 @onready var _meteor: Line2D = $ShootingStar
 @export var ambience: AudioStream
 @export var ambience_db := -18.0
+## Detik saat musik di file benar-benar selesai; 0 = loop penuh tanpa jeda.
+@export var ambience_loop_end := 0.0
 
 var _ambience_task := -1
 
@@ -8288,15 +8291,27 @@ func _hide_meteor() -> void:
 	_meteor.visible = false
 
 
-## Dengung latar ruang angkasa, dibuat lewat kode supaya tidak perlu file audio
-## (cara yang sama dipakai ui/IntroSfx.gd). Isi 'ambience' di Inspector bila
-## nanti ada file musik sendiri; kalau kosong, dengung ini yang dipakai.
+## Musik latar dari folder asset/Backsound (diisi lewat 'ambience' di Inspector).
+## File musiknya diimport tanpa loop, jadi diulang di sini. Kalau 'ambience'
+## kosong, dipakai dengung buatan kode di bawah sebagai cadangan.
 func _start_ambience() -> void:
 	var p: AudioStreamPlayer = $Ambience
 	p.volume_db = ambience_db
 	if ambience:
+		if ambience_loop_end <= 0.0 and 'loop' in ambience:
+			ambience.loop = true
 		p.stream = ambience
+		p.finished.connect(p.play)
+		# Masuk pelan supaya musik tidak menyentak saat map dibuka.
+		p.volume_db = -40.0
+		create_tween().tween_property(p, 'volume_db', ambience_db, 2.5)
 		p.play()
+		if ambience_loop_end > 0.0:
+			var t := Timer.new()
+			t.wait_time = 0.25
+			t.autostart = true
+			t.timeout.connect(_check_ambience_loop)
+			add_child(t)
 		return
 	# Membuat dengungnya butuh ratusan milidetik, jadi dikerjakan di thread lain
 	# supaya map tidak tersendat saat dibuka. Suaranya menyala sesaat kemudian.
@@ -8312,6 +8327,14 @@ func _on_ambience_ready(w: AudioStreamWAV) -> void:
 	var p: AudioStreamPlayer = $Ambience
 	p.stream = w
 	p.play()
+
+
+## Beberapa lagu punya ekor hening panjang di akhir file; begitu musiknya
+## selesai (ambience_loop_end), langsung ulang dari awal.
+func _check_ambience_loop() -> void:
+	var p: AudioStreamPlayer = $Ambience
+	if p.playing and p.get_playback_position() >= ambience_loop_end:
+		p.play()
 
 
 func _exit_tree() -> void:
@@ -8639,6 +8662,9 @@ shader_parameter/tint_b = Color(0.82, 0.86, 1, 1)
 
 [node name="PurpleSpace" type="Node2D" unique_id=1415099397]
 script = SubResource("GDScript_space")
+ambience = ExtResource("bgm_ambience")
+ambience_db = -18.0
+ambience_loop_end = 558.0
 
 [node name="FarNebula" type="Parallax2D" parent="." unique_id=530118231]
 scroll_scale = Vector2(0.06, 0.06)

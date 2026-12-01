@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://ctb67veyes7kq"
+path="res://.godot/imported/deep space flight.ogg-e6c6ab4efd19922a6d44e47a4b1d47ef.oggvorbisstr"
+
+[deps]
+
+source_file="res://asset/Backsound/deep space flight.ogg"
+dest_files=["res://.godot/imported/deep space flight.ogg-e6c6ab4efd19922a6d44e47a4b1d47ef.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

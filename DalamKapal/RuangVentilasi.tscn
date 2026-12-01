@@ -1,7 +1,7 @@
 [gd_scene format=4 uid="uid://cyoomtae00qdw"]
 
-[ext_resource type="Script" path="res://DalamKapal/SpaceBackground.gd" id="1_space"]
-[ext_resource type="Script" path="res://DalamKapal/ShipCamera.gd" id="3_camera"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/SpaceBackground.gd" id="1_space"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/ShipCamera.gd" id="3_camera"]
 [ext_resource type="TileSet" path="res://DalamKapal/ShipTileSet.tres" id="4_tileset"]
 [ext_resource type="Texture2D" uid="uid://beewj70nnsk8k" path="res://asset/FelixArea/Nebula Blue.png" id="5_nebula"]
 [ext_resource type="Texture2D" uid="uid://b1menp6iwomsq" path="res://asset/FelixArea/Stars Small_2.png" id="6_stars_far"]

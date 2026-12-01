@@ -1,0 +1,368 @@
+extends Node
+## Tes otomatis Bos 1 Fase 1 (headless, tanpa jendela).
+##   godot --headless --path . res://bos1-fase1/tests/TestBoss.tscn
+##
+## Membuktikan aturan desain:
+##   - bos masuk sebagai X, kebal, lalu pecah jadi 22 balok
+##   - hanya kepala yang mengurangi HP bos; balok punya HP sendiri (3 pukulan)
+##   - otak memilih berbagai kreasi sendiri (bukan satu pola)
+##   - memecah semua balok satu kreasi -> lumpuh 10 detik, damage kepala naik
+##   - setelah lumpuh: rakit ulang semua balok
+##   - bos bisa memakai DUA kreasi sekaligus, tanpa pasangan terlarang,
+##     dan selalu menyisakan cadangan balok
+##   - tameng memotong damage dari depan, tidak dari belakang
+##   - HP kepala habis -> MENANG, battle_finished terkirim sekali
+## Tes ini hanya membaca bos1-fase1/ dan battle-new/ — tidak mengubah apa pun.
+
+const BossScene := preload("res://bos1-fase1/BossArena.tscn")
+
+var failures := 0
+var checks := 0
+
+
+func check(cond: bool, msg: String) -> void:
+	checks += 1
+	if cond:
+		print("  ok   ", msg)
+	else:
+		failures += 1
+		printerr("  FAIL ", msg)
+
+
+func _ready() -> void:
+	await get_tree().physics_frame
+	print("\n=== Aset ===")
+	test_art()
+	print("\n=== Masuk & pecah ===")
+	await test_intro()
+	print("\n=== Balok & kepala ===")
+	await test_damage_rules()
+	print("\n=== Otak memilih kreasi ===")
+	await test_brain_variety()
+	print("\n=== Dua kreasi sekaligus ===")
+	await test_double_moves()
+	await test_double_paralyze()
+	print("\n=== Lumpuh 10 detik ===")
+	await test_paralyze()
+	print("\n=== Tameng ===")
+	await test_shield()
+	print("\n=== Menang ===")
+	await test_win()
+	print("\n%d pemeriksaan, %s" % [checks, "SEMUA LULUS" if failures == 0 else "%d GAGAL" % failures])
+	get_tree().quit(1 if failures else 0)
+
+
+# ------------------------------------------------------------------ alat bantu
+
+func frames(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+
+## Majukan simulasi `seconds` detik waktu dunia dengan mempercepat physics.
+func sim(seconds: float) -> void:
+	var n := int(ceil(seconds * Engine.physics_ticks_per_second))
+	await frames(n)
+
+
+func make_arena(seed_value := 1234) -> BossArena:
+	var a: BossArena = BossScene.instantiate()
+	a.rng_seed = seed_value
+	a.obstacle_count = 0
+	a.invincible = true
+	a.pace = 0.05
+	add_child(a)
+	await frames(2)
+	return a
+
+
+func kill_arena(a: BossArena) -> void:
+	if is_instance_valid(a):
+		a.queue_free()
+	await frames(2)
+
+
+## Lewati masuk + pecah dengan cepat.
+func skip_intro(a: BossArena) -> void:
+	var guard := 0
+	while a.boss.phase != BossHead.Phase.FIGHT and guard < 600:
+		guard += 1
+		await get_tree().physics_frame
+
+
+func hit(e: ArenaActor, amount: int) -> int:
+	e._invuln = 0.0
+	return e.hurt(amount, Vector2.RIGHT, 0.0)
+
+
+# ------------------------------------------------------------------ tes
+
+func test_art() -> void:
+	var x := BossArt.x_frame()
+	check(x["tex"] is Texture2D, "gambar X termuat")
+	var h := BossArt.head_frame(false)
+	var hh := BossArt.head_frame(true)
+	check(h["tex"] is Texture2D and hh["tex"] is Texture2D, "kepala senyum & kepala kena damage termuat")
+	for s: StringName in BossArt.BLOCKS:
+		var f := BossArt.block_frame(s)
+		check(f["tex"] is Texture2D, "balok '%s' termuat (%s px)" % [s, BossArt.block_size(s)])
+	check(BossArt.BLOCK_SET.size() == BossConfig.BLOCK_COUNT, "komposisi balok = %d" % BossConfig.BLOCK_COUNT)
+	# Pusat muka X jatuh di dalam potongan X dan dekat tengahnya.
+	var px: Vector2 = x["pivot"]
+	check(px.x > 0.0 and px.y > 0.0 and px.x < BossArt.X_CROP.size.x and px.y < BossArt.X_CROP.size.y,
+		"pivot muka X ada di dalam gambar")
+
+
+func test_intro() -> void:
+	var a := await make_arena()
+	var b := a.boss
+	check(b != null and is_instance_valid(b), "bos muncul")
+	check(b.phase == BossHead.Phase.ENTER, "fase awal = ENTER (X goyang masuk)")
+	check(b.is_invulnerable(), "bos kebal selama masuk")
+	check(hit(b, 50) == 0, "kepala tidak bisa dilukai selama masuk")
+	check(b.living_blocks().is_empty(), "belum ada balok terpisah saat X masuk")
+	var start_x := b.global_position.x
+	var max_dx := 0.0
+	for i in 60:
+		await get_tree().physics_frame
+		max_dx = maxf(max_dx, absf(b.global_position.x - start_x))
+	check(max_dx > 3.0, "X bergoyang kiri-kanan saat masuk (%.1f px)" % max_dx)
+	await skip_intro(a)
+	check(b.phase == BossHead.Phase.FIGHT, "X pecah lalu masuk FIGHT")
+	check(b.living_blocks().size() == BossConfig.BLOCK_COUNT, "X pecah jadi %d balok" % b.living_blocks().size())
+	check(b.rig.visible, "kepala terpisah tampil setelah pecah")
+	check(not b.is_invulnerable(), "kepala bisa dilukai setelah pecah")
+	await kill_arena(a)
+
+
+func test_damage_rules() -> void:
+	var a := await make_arena()
+	await skip_intro(a)
+	var b := a.boss
+	var blk: BossBlock = b.living_blocks()[0]
+	var hp0 := b.hp
+	# 3 serangan dasar menghancurkan 1 balok.
+	var hits := 0
+	while blk.is_alive() and hits < 10:
+		blk.assembling = 0.0
+		hit(blk, ArenaConfig.ATTACK_DAMAGE)
+		hits += 1
+	check(not blk.is_alive(), "balok hancur")
+	check(hits == 3, "balok hancur dengan 3 serangan dasar (%d)" % hits)
+	check(b.hp == hp0, "memecah balok TIDAK mengurangi HP bos")
+	await frames(2)
+	check(b.living_blocks().size() == BossConfig.BLOCK_COUNT - 1, "sisa balok %d" % b.living_blocks().size())
+	# Ultimate besar tidak menghapus balok seketika.
+	var blk2: BossBlock = b.living_blocks()[0]
+	blk2.assembling = 0.0
+	hit(blk2, 80)
+	check(blk2.is_alive(), "ultimate (80) tidak langsung menghancurkan balok (sisa %d HP)" % blk2.hp)
+	# Kepala: satu-satunya yang mengurangi HP bos.
+	b.guard_angle = NAN
+	var dealt := hit(b, 10)
+	check(dealt == 10 and b.hp == hp0 - 10, "kepala kena 10 damage")
+	# Auto-aim Bara bisa menarget bos & balok (keduanya ArenaEnemy).
+	var targets := a.living_enemies()
+	check(targets.has(b), "kepala bisa ditarget auto-aim")
+	check(targets.size() > 1, "balok bisa ditarget auto-aim (%d target)" % targets.size())
+	check(a.enemies_remaining() == 0, "HUD tidak menulis 'musuh N' di pertarungan bos")
+	await kill_arena(a)
+
+
+func test_brain_variety() -> void:
+	var a := await make_arena(777)
+	await skip_intro(a)
+	var b := a.boss
+	var pl: ArenaPlayer = a.player_actor()
+	var seen := {}
+	var hits_on_player := 0
+	var hp_before := pl.hp
+	a.invincible = false
+	pl.max_hp = 99999
+	pl.hp = 99999
+	# Bara bergerak memutar (seperti pemain sungguhan) selama ~70 detik dunia.
+	for i in 60 * 70:
+		pl.velocity = Vector2.from_angle(i * 0.012) * 70.0
+		if b.move != null:
+			seen[b.move.id] = int(seen.get(b.move.id, 0)) + 1
+		if b.phase == BossHead.Phase.PARALYZE:
+			break
+		# Jangan biarkan bos lumpuh karena hal lain di tes ini.
+		await get_tree().physics_frame
+	var kinds := seen.keys()
+	print("     kreasi terlihat: ", kinds)
+	print("     statistik otak : ", b.brain.stats())
+	check(kinds.size() >= 4, "otak memakai >= 4 kreasi berbeda (%d)" % kinds.size())
+	hits_on_player = hp_before - pl.hp
+	check(pl.damage_taken > 0, "kreasi bos benar-benar mengenai Bara (%d damage)" % pl.damage_taken)
+	var total_used := 0
+	for k in b.brain.stats():
+		total_used += int(b.brain.stats()[k]["used"])
+	check(total_used >= 8, "bos memakai %d kreasi dalam 70 detik (agresif)" % total_used)
+	await kill_arena(a)
+
+
+func test_double_moves() -> void:
+	var a := await make_arena(777)
+	await skip_intro(a)
+	var b := a.boss
+	var pl: ArenaPlayer = a.player_actor()
+	pl.max_hp = 99999
+	pl.hp = 99999
+	var pairs := {}
+	var max_running := 0
+	var bad_pair := ""
+	var min_spare_when_double := 999
+	var double_frames := 0
+	for i in 60 * 60:
+		pl.velocity = Vector2.from_angle(i * 0.012) * 70.0
+		var live: Array = []
+		for m in b.moves:
+			if not m.finished:
+				live.append(m)
+		max_running = maxi(max_running, live.size())
+		if live.size() >= 2:
+			double_frames += 1
+			var ids := [String(live[0].id), String(live[1].id)]
+			ids.sort()
+			pairs["%s+%s" % ids] = true
+			var c0: Array = BossConfig.MOVE_CONFLICTS.get(live[0].id, [])
+			var c1: Array = BossConfig.MOVE_CONFLICTS.get(live[1].id, [])
+			if live[1].id in c0 or live[0].id in c1 or live[0].id == live[1].id:
+				bad_pair = "%s+%s" % ids
+			# Diukur sesaat setelah kreasi kedua mengambil baloknya.
+			if live[1].time < 0.05:
+				min_spare_when_double = mini(min_spare_when_double, b.spare_blocks().size())
+		if b.phase == BossHead.Phase.PARALYZE:
+			break
+		await get_tree().physics_frame
+	print("     pasangan terlihat: ", pairs.keys())
+	check(max_running == 2, "bos menjalankan 2 kreasi bersamaan (maks %d)" % max_running)
+	check(max_running <= BossConfig.MAX_MOVES, "tidak lebih dari MAX_MOVES (%d)" % BossConfig.MAX_MOVES)
+	check(pairs.size() >= 2, "lebih dari satu macam pasangan (%d)" % pairs.size())
+	check(bad_pair == "", "tidak ada pasangan terlarang (%s)" % (bad_pair if bad_pair != "" else "aman"))
+	check(double_frames < 60 * 60 * 0.8, "tidak SELALU dobel: ada jeda bernapas (%d%% waktu)" % int(100.0 * double_frames / (60 * 60)))
+	check(min_spare_when_double >= BossConfig.SECOND_MOVE_SPARE or min_spare_when_double == 999,
+		"kreasi kedua menyisakan cadangan >= %d (sisa %d)" % [BossConfig.SECOND_MOVE_SPARE, min_spare_when_double])
+	await kill_arena(a)
+
+
+## Memecah SATU kreasi dari dua yang jalan tetap membuat lumpuh, dan kreasi
+## lainnya ikut dibatalkan.
+func test_double_paralyze() -> void:
+	var a := await make_arena(4242)
+	await skip_intro(a)
+	var b := a.boss
+	var sword: BossMove = (load("res://bos1-fase1/moves/SwordMove.gd") as Script).new()
+	sword.setup(b)
+	sword.id = &"sword"
+	b.begin_move(sword)
+	var thr: BossMove = (load("res://bos1-fase1/moves/ThrowMove.gd") as Script).new()
+	thr.setup(b)
+	thr.id = &"throw"
+	b.begin_move(thr)
+	check(b.moves.size() == 2, "paksa 2 kreasi: pedang + bumerang")
+	for blk in sword.live_blocks():
+		blk.assembling = 0.0
+		while blk.is_alive():
+			hit(blk, 9)
+	await frames(3)
+	check(b.phase == BossHead.Phase.PARALYZE, "pecah pedang saja -> lumpuh walau bumerang masih jalan")
+	check(b.moves.is_empty(), "kreasi kedua ikut dibatalkan saat lumpuh")
+	await kill_arena(a)
+
+
+func test_paralyze() -> void:
+	var a := await make_arena(4321)
+	await skip_intro(a)
+	var b := a.boss
+	# Tunggu bos memulai kreasi.
+	var guard := 0
+	while b.move == null and guard < 600:
+		guard += 1
+		await get_tree().physics_frame
+	check(b.move != null, "bos memulai kreasi (%s)" % (b.move.id if b.move != null else &"-"))
+	var formation := b.move.live_blocks()
+	check(formation.size() >= 2, "kreasi memakai %d balok" % formation.size())
+	check(formation[0].in_formation, "balok kreasi diberi garis tepi (in_formation)")
+	# Pecahkan SEMUA balok kreasi itu.
+	for blk in formation:
+		blk.assembling = 0.0
+		while blk.is_alive():
+			hit(blk, 9)
+	await frames(3)
+	check(b.phase == BossHead.Phase.PARALYZE, "semua balok kreasi hancur -> bos LUMPUH")
+	check(is_equal_approx(b.paralyze_left(), BossConfig.PARALYZE_TIME) or b.paralyze_left() > 9.8,
+		"lumpuh %.1f detik" % b.paralyze_left())
+	check(b.move == null, "kreasi dibatalkan saat lumpuh")
+	# Balok tersisa terkapar & bukan target auto-aim.
+	var targets := a.living_enemies()
+	var any_block := false
+	for t in targets:
+		if t is BossBlock:
+			any_block = true
+	check(not any_block, "saat lumpuh, auto-aim hanya membidik kepala")
+	# Damage kepala naik saat lumpuh.
+	var hp0 := b.hp
+	var dealt := hit(b, 10)
+	check(dealt == int(round(10 * BossConfig.PARALYZE_DAMAGE_MULT)), "damage saat lumpuh x%.1f (%d)" % [BossConfig.PARALYZE_DAMAGE_MULT, dealt])
+	check(b.hp == hp0 - dealt, "HP kepala turun saat lumpuh")
+	# Tunggu 10 detik: bos merakit ulang 14 balok.
+	var t0 := 0.0
+	while b.phase == BossHead.Phase.PARALYZE and t0 < 12.0:
+		await get_tree().physics_frame
+		t0 += get_physics_process_delta_time()
+	check(absf(t0 - BossConfig.PARALYZE_TIME) < 0.3, "lumpuh berlangsung %.2f detik" % t0)
+	check(b.phase == BossHead.Phase.REBUILD, "setelah lumpuh: merakit ulang")
+	check(b.living_blocks().size() == BossConfig.BLOCK_COUNT, "balok kembali %d" % b.living_blocks().size())
+	await sim(BossConfig.REBUILD_TIME + 0.2)
+	check(b.phase == BossHead.Phase.FIGHT, "kembali bertarung setelah rakit ulang")
+	await kill_arena(a)
+
+
+func test_shield() -> void:
+	var a := await make_arena(99)
+	await skip_intro(a)
+	var b := a.boss
+	var pl: ArenaPlayer = a.player_actor()
+	# Paksa kreasi tameng.
+	var scr: Script = load("res://bos1-fase1/moves/ShieldMove.gd")
+	var m: BossMove = scr.new()
+	m.setup(b)
+	b.begin_move(m)
+	pl.global_position = b.global_position + Vector2(80.0, 15.0)   # di depan (kanan)
+	await sim(0.5)
+	check(not is_nan(b.guard_angle), "tameng aktif")
+	var front := hit(b, 20)
+	check(front <= 4, "tembak dari DEPAN tameng: damage dipotong (%d dari 20)" % front)
+	# Pindah ke belakang dengan cepat (lebih cepat dari putaran tameng).
+	pl.global_position = b.global_position + Vector2(-80.0, 15.0)
+	await frames(1)
+	var back := hit(b, 20)
+	check(back == 20, "tembak dari BELAKANG: damage utuh (%d)" % back)
+	await kill_arena(a)
+
+
+func test_win() -> void:
+	var a := await make_arena(55)
+	var done := {}
+	a.battle_finished.connect(func(r: Dictionary) -> void:
+		check(done.is_empty(), "battle_finished terkirim sekali")
+		done.merge(r))
+	await skip_intro(a)
+	var b := a.boss
+	b.guard_angle = NAN
+	hit(b, 99999)
+	check(not b.is_alive(), "HP kepala habis -> bos mati")
+	var guard := 0
+	while done.is_empty() and guard < 900:
+		guard += 1
+		await get_tree().physics_frame
+	check(bool(done.get("won", false)), "pertarungan dimenangkan")
+	check(int(done.get("score", 0)) >= BossConfig.HEAD_SCORE, "skor bos masuk (%d)" % done.get("score", 0))
+	await frames(10)
+	var leftover := 0
+	for e in a.living_enemies():
+		leftover += 1
+	check(leftover == 0, "semua balok runtuh saat bos kalah")
+	await kill_arena(a)

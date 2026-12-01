@@ -43,6 +43,9 @@ var waves: Array[WaveData] = []
 @export var auto_rhythm_perfects := -1
 ## Tes/demo: true = Bara tidak bisa mati.
 @export var invincible := false
+## Gelombang (indeks 0) tempat meriam Reyhan menembak sekali. -1 = tidak ada.
+## WaveData.cannon_help juga menyalakannya untuk gelombang itu.
+@export var cannon_wave := -1
 ## KOMPATIBILITAS saja: management/Management.gd menyetel `battle.auto_block`
 ## ke setiap battle. Arena real-time tidak punya Perfect Block berbasis giliran,
 ## jadi nilai ini diabaikan — tapi propertinya harus ada, kalau tidak, menukar
@@ -59,6 +62,8 @@ var score := 0
 var enemies_killed := 0
 var waves_cleared := 0
 var elapsed := 0.0
+## Meriam Reyhan sudah menembak di pertarungan ini.
+var cannon_fired := false
 ## true kalau pemain baru menggerakkan mouse (untuk Aim.AUTO).
 var mouse_active := false
 
@@ -87,6 +92,11 @@ var _controls: ControlsPanel
 var _sfx: ArenaSfx
 var _backdrop: ArenaBackdrop
 var _rhythm: RhythmUltimate = null
+
+## Meriam Reyhan: radius ledakan, damage, dan jarak aman dari Bara.
+const CANNON_RADIUS := 150.0
+const CANNON_DAMAGE := 90
+const CANNON_SAFE_RADIUS := 170.0
 
 @onready var _camera: Camera2D = %Camera
 @onready var _world: Node2D = %World
@@ -418,6 +428,65 @@ func _on_wave_started(index: int, wave: WaveData) -> void:
 	_hud.show_hint(wave.hint_text, 7.0)
 	_sfx.wave_start()
 	wave_changed.emit(index, waves.size())
+	if not cannon_fired and (wave.cannon_help or index == cannon_wave):
+		_cannon_help()
+
+
+## Reyhan menembak meriam dari kapal perang: satu ledakan di kerumunan musuh,
+## tapi selalu menyisakan musuh terakhir supaya pemain tetap yang menutup
+## gelombang. Dipanggil di tengah gelombang, bukan di awal, supaya terasa
+## seperti pertolongan saat Bara mulai kewalahan.
+func _cannon_help() -> void:
+	cannon_fired = true
+	# Tunggu sampai pertarungan benar-benar berjalan dan musuh sudah berkerumun.
+	await _wait(6.0)
+	if _over or not is_inside_tree() or state != State.FIGHT:
+		cannon_fired = false   # coba lagi di gelombang berikutnya
+		return
+	var targets := living_enemies()
+	if targets.size() < 2:
+		cannon_fired = false
+		return
+
+	_hud.show_banner("REYHAN: BAR, MINGGIR!", 1.3 * pace)
+	await _wait(1.3)
+	if _over or not is_inside_tree() or state != State.FIGHT:
+		return
+
+	# Titik tembak: pusat kerumunan, tapi jauh dari Bara supaya dia tidak kena.
+	targets = living_enemies()
+	if targets.size() < 2:
+		return
+	var at := Vector2.ZERO
+	for e in targets:
+		at += e.center()
+	at /= float(targets.size())
+	var me := _player.center() if is_instance_valid(_player) else at
+	if at.distance_to(me) < CANNON_SAFE_RADIUS:
+		at = me + (at - me).normalized() * CANNON_SAFE_RADIUS if at.distance_to(me) > 1.0 \
+			else me + Vector2(CANNON_SAFE_RADIUS, 0.0)
+		at = at.clamp(Vector2.ZERO, ArenaConfig.ARENA_SIZE)
+
+	_sfx.ult()
+	_flash_screen(0.6)
+	_shake(9.0, 0.5)
+	_hitstop = ArenaConfig.HITSTOP_BIG
+	ArenaFx.ring(_fx_layer, at, CANNON_RADIUS, Color(1.0, 0.6, 0.25), 0.6)
+	ArenaFx.spawn(_fx_layer, ArenaFx.Kind.BOOM, at, Vector2.RIGHT, CANNON_RADIUS / 42.0)
+
+	# Selalu sisakan satu musuh: yang terjauh dari ledakan bertahan.
+	var in_range: Array = []
+	for e: ArenaEnemy in living_enemies():
+		if e.center().distance_to(at) <= CANNON_RADIUS + e.radius:
+			in_range.append(e)
+	if in_range.size() >= living_enemies().size() and not in_range.is_empty():
+		in_range.sort_custom(func(a, b) -> bool:
+			return a.center().distance_to(at) < b.center().distance_to(at))
+		in_range.pop_back()
+	for e: ArenaEnemy in in_range:
+		var to: Vector2 = e.center() - at
+		var dir: Vector2 = to.normalized() if to.length() > 0.1 else Vector2.RIGHT
+		_damage_enemy(e, CANNON_DAMAGE, dir, ArenaConfig.ULT_KNOCKBACK, ArenaFx.Kind.BOOM)
 
 
 func _on_enemy_spawned(e: ArenaEnemy) -> void:
@@ -481,7 +550,7 @@ func _on_player_died(_actor: ArenaActor) -> void:
 
 func _revive() -> void:
 	state = State.REVIVE
-	_hud.show_banner("HAIKAL: BARA, MUNDUR! TAK COVER!", 1.6 * pace)
+	_hud.show_banner("REYHAN: BARA, MUNDUR, BANTUAN AKAN DATANG!", 1.6 * pace)
 	_flash_screen(0.5)
 	await _wait(1.6)
 	if _over or not is_inside_tree() or not is_instance_valid(_player):

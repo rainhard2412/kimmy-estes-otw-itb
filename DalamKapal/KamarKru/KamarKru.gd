@@ -1,14 +1,16 @@
 extends ShipRoom
 ## Bara's crew quarters. Chapter 1 starts here.
 ##
-## Story: the first time the room opens, the intro cutscene plays: Bara wakes up in
-## his bunk (eyes blink open), Rehan kicks the door open, tells him to clean the
+## Story: the first time the room opens, the intro cutscene plays: Bara is still
+## inside his dream (one line of battle talk over a black screen), wakes up in his
+## bunk (eyes blink open), Reyhan kicks the door open, tells him to clean the
 ## ventilation, then leaves. After that Bara walks out to the hallway.
-## Rehan uses the Godot icon as placeholder art (set `rehan_texture` to replace it).
+## Character names, colours, and art all come from ShipChars.
 
 const EYE_SHADER := preload("res://Scene/Chapter1/EyeOverlay.gdshader")
 
 @export_group("Asset (opsional)")
+## Kosong = gambar Reyhan dari ShipChars.
 @export var rehan_texture: Texture2D
 @export var bara_portrait: Texture2D
 @export var rehan_portrait: Texture2D
@@ -20,6 +22,7 @@ const EYE_SHADER := preload("res://Scene/Chapter1/EyeOverlay.gdshader")
 @export var play_cutscene := true
 ## Camera zoom on Bara's face at the start.
 @export var closeup_zoom := 5.0
+
 
 @onready var _intro: StoryTrigger = $Triggers/IntroReyhan
 
@@ -44,7 +47,6 @@ func _run_intro() -> void:
 	var stand_pos := bara.global_position
 	var lie_pos: Vector2 = $Ship/Furniture/KasurBara.global_position + Vector2(0, -6)
 	var rehan_spot: Vector2 = $Markers/PosisiReyhan.global_position
-	var door: Node2D = $Doors/PintuLorong
 
 	# The fitted camera view to return to after the close-up.
 	var fit_zoom := cam.zoom
@@ -61,10 +63,18 @@ func _run_intro() -> void:
 	var eyes := _make_eyes()
 
 	var dialogue := ShipCutscene.dialogue(self)
+	# Above the eyelid overlay (layer 20), so the dream line shows in the dark.
+	dialogue.layer = 25
 	var sfx := AudioStreamPlayer.new()
 	sfx.stream = door_sound if door_sound else ShipCutscene.make_door_sfx()
 	sfx.volume_db = -2.0
 	add_child(sfx)
+
+	# Still dreaming of the war: one line in the dark, before the eyes open.
+	await dialogue.play([
+		ShipChars.line(ShipChars.BARA, "Aku akan mengalahkan kalian.. semua..",
+			{"portrait": bara_portrait, "thought": true}),
+	])
 
 	# Short, sleepy blinks (kept brief on purpose).
 	await ShipCutscene.wait(self, 0.5)
@@ -77,12 +87,12 @@ func _run_intro() -> void:
 	await _eyes_to(0.05, 0.25)
 	await ShipCutscene.wait(self, 0.2)
 
-	# BRAKK! Rehan kicks the door open.
-	var rehan := ShipCutscene.make_actor(self, "Rehan", ShipCutscene.REHAN_COLOR,
-		door.global_position + Vector2(0, 4), rehan_texture)
+	# BRAKK! Reyhan kicks the door open and is standing there. He has no walk
+	# frames, so he pops in at his spot instead of sliding across the floor.
+	var rehan := ShipCutscene.make_char(self, ShipChars.REYHAN, rehan_spot, rehan_texture)
 	sfx.play()
 	ShipCutscene.shake(self, cam, 4.0, 0.5)
-	ShipCutscene.walk(self, rehan, rehan_spot, 160.0)
+	ShipCutscene.appear(self, rehan, 0.12)
 
 	# Eyes snap open in shock.
 	ShipCutscene.tween(self, _eye_mat, "shader_parameter/blur", 0.0, 0.4)
@@ -96,27 +106,25 @@ func _run_intro() -> void:
 	ShipCutscene.tween(self, cam, "zoom", fit_zoom, 1.4, Tween.TRANS_CUBIC)
 	await ShipCutscene.tween(self, cam, "position", fit_pos, 1.4, Tween.TRANS_CUBIC).finished
 	ShipCutscene.mark(self, rehan, "!!")
-	ShipCutscene.hop(self, rehan.get_node("Sprite"), 3.0)
 
 	dialogue.line_started.connect(func(_i: int, line: Dictionary) -> void:
 		if line.get("action") == "get_up":
 			bara_sprite.rotation = 0.0
 			ShipCutscene.walk(self, bara, stand_pos, 120.0)
 			ShipCutscene.hop(self, bara_sprite, 4.0))
+	var reyhan_pic: Texture2D = ShipChars.pic(ShipChars.REYHAN, rehan_portrait)
 	await dialogue.play([
-		{"name": "REHAN", "color": ShipCutscene.REHAN_COLOR, "portrait": rehan_portrait,
-			"text": "BAR BANGUN BAR......"},
-		{"name": "REHAN", "color": ShipCutscene.REHAN_COLOR, "portrait": rehan_portrait,
-			"text": "Ngapain masih tidur, itu loh ventilasi kapal kotor banget, mambu pesing, bersihin sana!"},
-		{"name": "BARA", "color": ShipCutscene.BARA_COLOR, "portrait": bara_portrait,
-			"text": "Iya iya, aku bersihin sekarang.", "action": "get_up"},
-		{"name": "BARA", "color": ShipCutscene.BARA_COLOR, "portrait": bara_portrait, "thought": true,
-			"text": "Mimpi apa aku barusan..."},
+		ShipChars.line(ShipChars.REYHAN, "BAR! BANGUN BAR!", {"portrait": reyhan_pic}),
+		ShipChars.line(ShipChars.REYHAN, "Bersihin area ventilasi sana! Kotor banget area itu!",
+			{"portrait": reyhan_pic}),
+		ShipChars.line(ShipChars.BARA, "Iya han, aku bersihin sekarang..",
+			{"portrait": bara_portrait, "action": "get_up"}),
+		ShipChars.line(ShipChars.BARA, "Mimpi apa aku barusan...",
+			{"portrait": bara_portrait, "thought": true}),
 	])
 
-	# Rehan leaves through the door; Bara gets control.
-	var out := ShipCutscene.walk(self, rehan, door.global_position + Vector2(0, 30), 90.0)
-	out.finished.connect(rehan.queue_free)
+	# Reyhan leaves (fades out where he stands); Bara gets control.
+	ShipCutscene.leave(self, rehan)
 
 	bara.global_position = stand_pos
 	bara_sprite.rotation = 0.0

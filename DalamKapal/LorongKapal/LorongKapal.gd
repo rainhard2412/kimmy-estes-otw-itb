@@ -7,8 +7,9 @@ extends ShipRoom
 ## the BengkelWahana door unlocks.
 
 @export_group("Asset (opsional)")
-@export var haikal_texture: Texture2D = preload("res://asset/Char/Haikal/Haikal_20261129131829.png")
-@export var haikal_portrait: Texture2D = preload("res://asset/Char/Haikal/Haikal_20261129131829.png")
+## Kosong = gambar Haikal dari ShipChars.
+@export var haikal_texture: Texture2D
+@export var haikal_portrait: Texture2D
 @export var bara_portrait: Texture2D
 
 @onready var _haikal: StoryTrigger = $Triggers/HaikalPanggil
@@ -35,27 +36,24 @@ func _play_haikal() -> void:
 	bara.can_move = false
 	bara.velocity = Vector2.ZERO
 
-	# Haikal comes in from down the hallway and walks up to Bara.
+	# Haikal has no walk frames, so he simply appears at his spot.
 	var spot: Vector2 = $Markers/PosisiHaikal.global_position
-	var haikal := ShipCutscene.make_actor(self, "Haikal", ShipCutscene.HAIKAL_COLOR,
-		spot + Vector2(140, 0), haikal_texture, Vector2(24, 34))
-	await ShipCutscene.walk(self, haikal, spot, 110.0).finished
+	var haikal := ShipCutscene.make_char(self, ShipChars.HAIKAL, spot, haikal_texture)
+	await ShipCutscene.appear(self, haikal, 0.3)
 	ShipCutscene.mark(self, haikal, "!", 0.6)
-	ShipCutscene.hop(self, haikal.get_node("Sprite"), 3.0)
 	await ShipCutscene.wait(self, 0.25)
 
 	var dialogue := ShipCutscene.dialogue(self)
+	var pic: Texture2D = ShipChars.pic(ShipChars.HAIKAL, haikal_portrait)
 	await dialogue.play([
-		{"name": "HAIKAL", "color": ShipCutscene.HAIKAL_COLOR, "portrait": haikal_portrait,
-			"text": "Bar kamu di panggil felix ke bengkel sekarang!"},
-		{"name": "BARA", "color": ShipCutscene.BARA_COLOR, "portrait": bara_portrait,
-			"text": "Okeee Siap Capt "},
+		ShipChars.line(ShipChars.HAIKAL, "Bar, kamu dipanggil Felix untuk ke bengkel sekarang.",
+			{"portrait": pic}),
+		ShipChars.line(ShipChars.BARA, "Siap kapten.", {"portrait": bara_portrait}),
 	])
 	dialogue.queue_free()
 
-	# Haikal heads back the way he came, the workshop door unlocks.
-	var out := ShipCutscene.walk(self, haikal, spot + Vector2(160, 0), 110.0)
-	out.finished.connect(haikal.queue_free)
+	# Haikal leaves, the workshop door unlocks.
+	ShipCutscene.leave(self, haikal)
 	_set_bengkel_open(true)
 	print("[Lorong] Pintu BengkelWahana terbuka.")
 	bara.can_move = true

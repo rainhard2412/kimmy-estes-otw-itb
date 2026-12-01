@@ -112,6 +112,15 @@ static func quick() -> Array[WaveData]:
 	return out
 
 
+## Bab 1, pertarungan di sekitar kapal perang setelah alarm darurat.
+## Lima gelombang yang sama dengan standard(); di gelombang 3 meriam Reyhan
+## menembak sekali ("BAR, MINGGIR!").
+static func ch1_final() -> Array[WaveData]:
+	var out := standard()
+	out[2].cannon_help = true
+	return out
+
+
 ## Kapak Raksasa: lebih besar, lebih lambat, sulit didorong.
 static func brute() -> ArenaEnemyData:
 	var d := _copy_into_arena(KAPAK)
