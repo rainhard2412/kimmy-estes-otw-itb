@@ -29,6 +29,10 @@ var radius := 3.0
 var knockback := 50.0
 ## Target yang dikejar pelan-pelan (hanya untuk peluru Bara). Boleh null.
 var homing_target: Node2D = null
+## Opsional: proyektil digambar dengan texture ini (mis. bola api Mbah Bagas)
+## alih-alih panah/bola yang digambar kode. Diskalakan supaya sisi pendek
+## gambarnya = diameter tabrakan (2 x radius).
+var sprite_texture: Texture2D = null
 ## Kecepatan belok maksimum, radian per detik.
 var homing_turn := 3.2
 var arena: BattleArena = null
@@ -40,8 +44,10 @@ var _trail: Array[Vector2] = []
 var _dead := false
 
 
+## `tex` opsional: kalau diisi, proyektil memakai gambar itu (bola api Mbah
+## Bagas) alih-alih panah/bola yang digambar kode.
 static func fire(parent: Node, arena_node: BattleArena, from: Vector2, dir: Vector2, speed: float,
-		team_value: int, dmg: int, r: float, kb: float) -> ArenaProjectile:
+		team_value: int, dmg: int, r: float, kb: float, tex: Texture2D = null) -> ArenaProjectile:
 	var p := ArenaProjectile.new()
 	p.arena = arena_node
 	p.team = team_value
@@ -50,6 +56,7 @@ static func fire(parent: Node, arena_node: BattleArena, from: Vector2, dir: Vect
 	p.damage = dmg
 	p.radius = r
 	p.knockback = kb
+	p.sprite_texture = tex   # harus sebelum add_child: dipakai di _ready
 	p.z_index = 8
 	parent.add_child(p)
 	return p
@@ -58,6 +65,16 @@ static func fire(parent: Node, arena_node: BattleArena, from: Vector2, dir: Vect
 func _ready() -> void:
 	rotation = velocity.angle()
 	_trail.append(global_position)
+	if sprite_texture != null:
+		var spr := Sprite2D.new()
+		spr.texture = sprite_texture
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		var side := minf(sprite_texture.get_width(), sprite_texture.get_height())
+		var k := (radius * 2.0) / maxf(side, 1.0)
+		spr.scale = Vector2(k, k)
+		# Gambar bola api menghadap ke kanan-atas dengan ekor di kiri; node ini
+		# sudah diputar searah velocity, jadi cukup dipasang lurus.
+		add_child(spr)
 
 
 func _physics_process(delta: float) -> void:
@@ -170,6 +187,8 @@ func _draw() -> void:
 		var k := float(i + 1) / float(n)
 		var col := ARROW_COLOR if team == Team.ENEMY else ORB_COLOR
 		draw_line(a, b, Color(col.r, col.g, col.b, 0.55 * k), maxf(radius * 1.4 * k, 1.0))
+	if sprite_texture != null:
+		return   # gambar sprite sudah dipasang di _ready
 	if team == Team.ENEMY:
 		_draw_arrow()
 	else:

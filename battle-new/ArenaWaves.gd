@@ -10,6 +10,10 @@ extends RefCounted
 
 const KAPAK := preload("res://data/enemies/kapak.tres")
 const PANAH := preload("res://data/enemies/panah.tres")
+const TIANG := preload("res://data/enemies/tiang_dunia.tres")
+const HEALER := preload("res://data/enemies/healer.tres")
+const TOMBAK := preload("res://data/enemies/tombak.tres")
+const MBAH := preload("res://data/enemies/mbah_bagas.tres")
 
 
 ## 5 gelombang: belajar gerak -> mulai dodge panah -> dikerubungi -> tekanan
@@ -28,6 +32,78 @@ static func standard() -> Array[WaveData]:
 			""),
 	]
 	return out
+
+
+## Gelombang uji untuk Tiang Dunia: satu Tiang saja, supaya bisa dilatih
+## menghindari garis sodoknya. Mainkan dengan:
+##     battle.waves = ArenaWaves.tiang_test()
+## atau pasang di wave mana pun lewat `ArenaWaves.tiang()`.
+static func tiang_test() -> Array[WaveData]:
+	var out: Array[WaveData] = [
+		_wave([tiang()], "TIANG DUNIA",
+			"garis merah = daerah sodokan. Menyamping atau dash sebelum garis berkedip"),
+	]
+	return out
+
+
+## Gelombang uji untuk tiap musuh baru. Mainkan dengan, mis.:
+##     battle.waves = ArenaWaves.healer_test()
+## atau buka battle-new/HealerTest.tscn / TombakTest.tscn / MbahTest.tscn (F6).
+static func healer_test() -> Array[WaveData]:
+	# Healer tidak menyerang, jadi dia dikawal: lukai kawannya, lihat dia datang.
+	var out: Array[WaveData] = [
+		_wave([healer(), KAPAK, KAPAK, PANAH], "DUKUN PENYEMBUH",
+			"dukun menyembuhkan kawan di lingkaran hijau. Bunuh dia duluan!"),
+	]
+	return out
+
+
+static func tombak_test() -> Array[WaveData]:
+	var out: Array[WaveData] = [
+		_wave([tombak()], "TOMBAK",
+			"tombak menebak arah larimu. Ganti arah setelah garisnya berkedip!"),
+	]
+	return out
+
+
+static func mbah_test() -> Array[WaveData]:
+	var out: Array[WaveData] = [
+		_wave([mbah()], "MBAH BAGAS",
+			"dekati Mbah supaya dia sibuk mundur dan tidak sempat mengisi bola api"),
+	]
+	return out
+
+
+## Ketiganya sekaligus + pengawal, untuk melihat mereka bekerja sama.
+static func trio_test() -> Array[WaveData]:
+	var out: Array[WaveData] = [
+		_wave([tombak(), mbah(), healer(), KAPAK], "TRIO", ""),
+	]
+	return out
+
+
+## Dukun Penyembuh versi arena. Data asli (data/enemies/healer.tres) dipakai
+## untuk nama/HP/skor; angka penyembuhannya ada di ArenaConfig (HEALER_*) dan bisa
+## ditimpa di sini, mis. d.heal_radius = 90.0.
+static func healer() -> ArenaEnemyData:
+	var d := _copy_into_arena(HEALER)
+	d.behavior = ArenaEnemyData.Behavior.HEALER
+	return d
+
+
+## Tombak versi arena. Ketepatan prediksi: d.prediction (default ArenaConfig.TOMBAK_PREDICTION).
+static func tombak() -> ArenaEnemyData:
+	var d := _copy_into_arena(TOMBAK)
+	d.behavior = ArenaEnemyData.Behavior.TOMBAK
+	d.knockback_taken = 0.7
+	return d
+
+
+## Mbah Bagas versi arena. Lama mengisi: d.charge_time (default ArenaConfig.MBAH_CHARGE_TIME).
+static func mbah() -> ArenaEnemyData:
+	var d := _copy_into_arena(MBAH)
+	d.behavior = ArenaEnemyData.Behavior.MBAH
+	return d
 
 
 ## Gelombang pendek untuk tes cepat.
@@ -65,6 +141,22 @@ static func marksman() -> ArenaEnemyData:
 	d.arrows_per_shot = 3
 	d.windup_mult = 1.1
 	d.knockback_taken = 0.6
+	return d
+
+
+## Tiang Dunia versi arena. Data aslinya (data/enemies/tiang_dunia.tres, milik
+## pembuatnya, juga dipakai battle lama) TIDAK diubah: seperti Kapak Raksasa,
+## angkanya disalin lalu ditambah field khusus arena. HP 100 dan nama dari
+## data aslinya; arena mengalikannya dengan ENEMY_HP_SCALE.
+static func tiang() -> ArenaEnemyData:
+	var d := _copy_into_arena(TIANG)
+	d.behavior = ArenaEnemyData.Behavior.TIANG
+	# Data asli tidak mengisi damage (default 5), terlalu kecil untuk serangan
+	# garis yang susah dihindari. 14 x ENEMY_DAMAGE_SCALE = ~10 per sodokan.
+	d.attack_damage = 14
+	d.score = 700
+	d.is_boss = true          # HP 100 = musuh terbesar; dapat bar HP besar di HUD
+	d.knockback_taken = 0.3   # tiang berat, nyaris tidak terdorong
 	return d
 
 

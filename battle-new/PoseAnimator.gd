@@ -37,7 +37,6 @@ var facing_right := true:
 			return
 		_capture_ghost()   # gambar lama memudar -> balik arah tidak "patah"
 		facing_right = value
-		_sprite.flip_h = not value
 		if smooth:
 			_turn = 1.0
 		_apply_frame()
@@ -96,8 +95,10 @@ var _shake_off := Vector2.ZERO
 
 ## Satu frame: texture + skalanya + titik tumpu (dalam pixel texture).
 ## Pivot biasanya di tengah-bawah badan karakter supaya kaki tidak bergeser.
-static func frame(tex: Texture2D, scale: float, pivot: Vector2) -> Dictionary:
-	return {"tex": tex, "scale": scale, "pivot": pivot}
+## `faces_left` = gambar ini aslinya menghadap KIRI (semua gambar lain dianggap
+## menghadap kanan). Dibalik otomatis supaya cocok dengan arah hadap rig.
+static func frame(tex: Texture2D, scale: float, pivot: Vector2, faces_left := false) -> Dictionary:
+	return {"tex": tex, "scale": scale, "pivot": pivot, "faces_left": faces_left}
 
 
 func _init() -> void:
@@ -288,12 +289,15 @@ func _apply_frame() -> void:
 		_pop_amount = float((d["juice"] as Dictionary).get("pop", 0.05))
 	_sprite.texture = tex
 	_sprite.scale = Vector2(scale_value, scale_value)
+	# Dibalik kalau arah hadap rig berbeda dengan arah hadap gambar aslinya.
+	var flipped := (not facing_right) != bool(f.get("faces_left", false))
+	_sprite.flip_h = flipped
 	# Titik tumpu ditaruh tepat di origin node. Catatan: flip_h di Godot
 	# mencerminkan gambar DI DALAM kotaknya (bukan terhadap origin), jadi saat
-	# menghadap kiri, pivot-nya ikut dicerminkan: x jadi (lebar - pivot.x).
+	# dibalik, pivot-nya ikut dicerminkan: x jadi (lebar - pivot.x).
 	# Tanpa ini karakter yang pivot-nya tidak di tengah akan bergeser tiap balik arah.
 	var px := pivot.x
-	if not facing_right and tex != null:
+	if flipped and tex != null:
 		px = tex.get_width() - pivot.x
 	_sprite.offset = Vector2(-px, -pivot.y)
 	_apply_juice(d["juice"])

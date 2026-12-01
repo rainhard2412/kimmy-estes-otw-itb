@@ -76,6 +76,52 @@ const PANAH_WIND2 := preload("res://asset/enemy/panah-wind-2.png")
 const PANAH_SCALE := 0.0145
 const PANAH_PIVOT := Vector2(1358.0, 2521.0)
 
+# ------------------------------------------------------------------ Dukun Penyembuh (healer)
+# Tiga gambar: diam, merapal (aura hijau), menyebar (denyut). Kanvasnya beda
+# ukuran, jadi skala & pivot diukur per gambar dengan
+# battle-new/tests/measure_sprites.gd -> tinggi badan sama (~36 px di layar).
+# Pivot = (titik berat badan, baris kaki) dalam pixel gambar aslinya.
+
+const HEALER_IDLE := preload("res://asset/enemy/healer-idle.png")
+const HEALER_CAST := preload("res://asset/enemy/healer-casting.png")
+const HEALER_SPREAD := preload("res://asset/enemy/healer-spread.png")
+
+const HEALER_IDLE_SCALE := 0.0308
+const HEALER_IDLE_PIVOT := Vector2(674.0, 1274.0)
+const HEALER_CAST_SCALE := 0.0337
+const HEALER_CAST_PIVOT := Vector2(794.0, 1384.0)
+const HEALER_SPREAD_SCALE := 0.0233
+const HEALER_SPREAD_PIVOT := Vector2(1116.0, 1917.0)
+
+# ------------------------------------------------------------------ Tombak (serudukan)
+# Dua gambar: diam (tombak teracung, menghadap KIRI — sengaja begitu kata
+# pemiliknya) dan meluncur (tombak lurus ke depan, menghadap kanan).
+
+const TOMBAK_IDLE := preload("res://asset/enemy/tombak-idle.png")
+const TOMBAK_CHARGE := preload("res://asset/enemy/tombak-charge.png")
+
+const TOMBAK_IDLE_SCALE := 0.0150
+const TOMBAK_IDLE_PIVOT := Vector2(1419.0, 2429.0)
+const TOMBAK_CHARGE_SCALE := 0.0156
+const TOMBAK_CHARGE_PIVOT := Vector2(1748.0, 2415.0)
+
+# ------------------------------------------------------------------ Mbah Bagas (bola api)
+# Dua pose + satu bola api. Bola apinya dipotong rapat (AtlasTexture) dari
+# kanvas 4096x4096 supaya bisa dipakai sebagai proyektil tanpa ruang kosong.
+
+const MBAH_IDLE := preload("res://asset/enemy/mbah-bagas-idle.png")
+const MBAH_CAST := preload("res://asset/enemy/mbah-bagas-cast.png")
+const MBAH_FIREBALL := preload("res://asset/enemy/mbah-bagas-fireball.png")
+
+const MBAH_IDLE_SCALE := 0.0194
+const MBAH_IDLE_PIVOT := Vector2(1285.0, 2339.0)
+const MBAH_CAST_SCALE := 0.0164
+const MBAH_CAST_PIVOT := Vector2(1518.0, 3149.0)
+## Kotak bola api di dalam gambar (diukur): isi gambarnya saja, tanpa margin.
+const MBAH_FIREBALL_REGION := Rect2(1347.0, 1201.0, 1781.0, 1621.0)
+
+static var _fireball_cache: AtlasTexture = null
+
 # ------------------------------------------------------------------ latar & rintangan
 
 const NEBULA := preload("res://asset/SBS - Seamless Space Backgrounds - Large 1024x1024/Large 1024x1024/Purple Nebula/Purple_Nebula_03-1024x1024.png")
@@ -181,6 +227,86 @@ static func apply_panah_poses(rig: PoseAnimator) -> void:
 	rig.add_pose(&"attack", [wind2, wind2, idle], 12.0, false, {"recoil": 5.0, "squash": 0.1})
 	rig.add_pose(&"hurt", [wind2, idle], 11.0, false, {"recoil": 6.0, "rot": -0.14, "shake": 1.0})
 	rig.add_pose(&"die", [wind1, idle], 3.0, false, {"rot": 1.2, "rise": -5.0, "hold": true, "curve": "ease"})
+
+
+## Pose Dukun Penyembuh. Dia tidak menyerang, jadi "attack" = denyut
+## penyembuhan (pose menyebar) dan tidak ada pose serangan lain.
+static func apply_healer_poses(rig: PoseAnimator) -> void:
+	var idle := PoseAnimator.frame(HEALER_IDLE, HEALER_IDLE_SCALE, HEALER_IDLE_PIVOT)
+	var cast := PoseAnimator.frame(HEALER_CAST, HEALER_CAST_SCALE, HEALER_CAST_PIVOT)
+	var spread := PoseAnimator.frame(HEALER_SPREAD, HEALER_SPREAD_SCALE, HEALER_SPREAD_PIVOT)
+
+	# Gambarnya besar lalu diperkecil ~30x: haluskan supaya tidak berkedip.
+	rig.enable_smoothing(0.08, 24.0)
+	rig.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	rig.add_pose(&"idle", [idle], 1.0 / 1.5, true, {"rise": 1.3, "breathe": 0.012, "curve": "wave"})
+	rig.add_pose(&"move", [idle], 1.0 / 1.0, true, {"rise": 1.1, "breathe": 0.01, "curve": "wave"})
+	# merapal: tongkat diangkat, aura makin kuat (bergetar makin keras).
+	rig.add_pose(&"windup", [cast], 1.0 / 1.2, true, {"rise": 2.0, "shake": 0.5, "breathe": 0.02, "curve": "wave"})
+	# denyut: pose menyebar, sentakan kecil lalu kembali.
+	rig.add_pose(&"attack", [spread], 1.0 / 0.55, false, {"rise": 3.0, "squash": 0.1, "pop": 0.1, "curve": "punch"})
+	rig.add_pose(&"hurt", [idle], 2.5, false, {"recoil": 6.0, "rot": -0.14, "shake": 1.0, "blend": 0.05})
+	rig.add_pose(&"die", [spread], 1.6, false, {"rot": 1.1, "rise": -5.0, "hold": true, "curve": "ease"})
+
+
+## Pose Tombak. Gambar diam menghadap KIRI (sengaja, kata pemiliknya), gambar
+## meluncur menghadap kanan; PoseAnimator membalik gambar sesuai arah hadap,
+## jadi pose diam diberi tanda "flip" supaya keduanya menghadap arah yang sama.
+static func apply_tombak_poses(rig: PoseAnimator) -> void:
+	var idle := PoseAnimator.frame(TOMBAK_IDLE, TOMBAK_IDLE_SCALE, TOMBAK_IDLE_PIVOT, true)
+	var charge := PoseAnimator.frame(TOMBAK_CHARGE, TOMBAK_CHARGE_SCALE, TOMBAK_CHARGE_PIVOT)
+
+	rig.enable_smoothing(0.08, 24.0)
+	rig.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	rig.add_pose(&"idle", [idle], 1.0 / 1.4, true, {"rise": 1.4, "breathe": 0.014, "curve": "wave"})
+	rig.add_pose(&"move", [idle], 1.0 / 0.8, true, {"rise": 1.6, "breathe": 0.01, "curve": "wave"})
+	# ancang-ancang: menurunkan tombak, badan ditarik ke belakang, bergetar.
+	rig.add_pose(&"windup", [charge], 1.0 / 1.2, true, {"recoil": 5.0, "shake": 0.9, "curve": "ease"})
+	# menyeruduk: dorongan maju besar.
+	rig.add_pose(&"attack", [charge], 1.0 / 0.45, false, {"lunge": 10.0, "squash": 0.14, "pop": 0.12, "curve": "punch"})
+	rig.add_pose(&"hurt", [idle], 2.5, false, {"recoil": 6.0, "rot": -0.14, "shake": 1.0, "blend": 0.05})
+	rig.add_pose(&"die", [charge], 1.5, false, {"rot": 1.2, "rise": -5.0, "hold": true, "curve": "ease"})
+
+
+## Pose Mbah Bagas. Bola apinya BUKAN pose: node terpisah yang membesar
+## (lihat MbahFireball.gd), jadi di sini hanya badannya.
+static func apply_mbah_poses(rig: PoseAnimator) -> void:
+	var idle := PoseAnimator.frame(MBAH_IDLE, MBAH_IDLE_SCALE, MBAH_IDLE_PIVOT)
+	var cast := PoseAnimator.frame(MBAH_CAST, MBAH_CAST_SCALE, MBAH_CAST_PIVOT)
+
+	rig.enable_smoothing(0.08, 24.0)
+	rig.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	rig.add_pose(&"idle", [idle], 1.0 / 1.6, true, {"rise": 1.2, "breathe": 0.012, "curve": "wave"})
+	rig.add_pose(&"move", [idle], 1.0 / 0.9, true, {"rise": 1.0, "breathe": 0.008, "curve": "wave"})
+	# mengisi: tongkat diacungkan, badan bergetar makin kuat seiring bola membesar.
+	rig.add_pose(&"windup", [cast], 1.0 / 1.4, true, {"rise": 1.8, "shake": 0.7, "breathe": 0.016, "curve": "wave"})
+	# melepas: sentakan ke depan.
+	rig.add_pose(&"attack", [cast], 1.0 / 0.4, false, {"lunge": 6.0, "squash": 0.1, "pop": 0.1, "curve": "punch"})
+	rig.add_pose(&"hurt", [idle], 2.5, false, {"recoil": 6.0, "rot": -0.14, "shake": 1.0, "blend": 0.05})
+	rig.add_pose(&"die", [cast], 1.5, false, {"rot": 1.1, "rise": -5.0, "hold": true, "curve": "ease"})
+
+
+## Texture bola api (potongan rapat), dipakai node pengisian maupun proyektil.
+static func fireball_texture() -> Texture2D:
+	if _fireball_cache == null:
+		var tex := AtlasTexture.new()
+		tex.atlas = MBAH_FIREBALL
+		tex.region = MBAH_FIREBALL_REGION
+		tex.filter_clip = true
+		_fireball_cache = tex
+	return _fireball_cache
+
+
+## Rig Tiang Dunia: model 3D buatan pemilik (bukan sprite), dibungkus TiangRig
+## supaya arena memperlakukannya sama seperti rig sprite. Lihat TiangRig.gd.
+const TIANG_MODEL := preload("res://battle-new/enemies/TiangDuniaModel.tscn")
+
+
+static func make_tiang_rig() -> TiangRig:
+	return TIANG_MODEL.instantiate() as TiangRig
 
 
 ## Satu pose Gundam sebagai frame PoseAnimator. Potongan AtlasTexture dibuat

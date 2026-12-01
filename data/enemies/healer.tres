@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" uid="uid://cjlfhw5dvhem4" path="res://data/EnemyData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Dukun Penyembuh"
+short_name = "Dukun"
+max_hp = 18
+attack_name = "Denyut Penyembuh"
+attack_damage = 0
+color = Color(0.3, 0.7, 0.35, 1)
+score = 250

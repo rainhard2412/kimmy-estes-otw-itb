@@ -117,6 +117,132 @@ const ARROW_SPEED := 135.0
 const ARROW_RADIUS := 3.0
 const ARROW_KNOCKBACK := 70.0
 
+# ------------------------------------------------------------------ musuh: Tiang Dunia (tiang diam, serangan garis)
+
+## Kubusnya sekitar 52 px lebar, jadi badan tabrakannya lebih besar dari musuh lain.
+const TIANG_RADIUS := 20.0
+## Tiang melayang sangat pelan mendekati Bara; yang berbahaya garis sodoknya.
+const TIANG_SPEED := 8.0
+const TIANG_ACCEL := 60.0
+## Mulai ancang-ancang kalau Bara berada dalam jarak ini (garis sodok ~455 px
+## pada skala 1, jadi Tiang bisa menyerang dari jauh).
+const TIANG_TRIGGER_RANGE := 200.0
+## Waktu tunggu antar sodokan (detik), dihitung sejak sodokan sebelumnya selesai.
+const TIANG_COOLDOWN := 2.6
+## Garis bidik terkunci pada titik ini dari ancang-ancang (0..1); sisanya waktu
+## untuk menghindar. Lebih kecil dari AIM_LOCK_AT musuh lain karena garisnya
+## tebal dan panjang, dan butuh lebih banyak waktu menghindar.
+const TIANG_AIM_LOCK_AT := 0.5
+## Sodokan: garis muncul penuh di awal animasi `attack`, lalu menyusut jadi
+## kubus pada ~0.3 detik. Bahaya hanya selama jendela ini (detik sejak animasi
+## mulai); 0.2 = saat garisnya masih >= 90% panjang penuh (diukur dengan
+## battle-new/tests/MeasureTiang.tscn). Lewat itu garisnya tampak pendek, jadi
+## tidak adil kalau masih melukai di ujung jauhnya.
+const TIANG_STRIKE_START := 0.0
+const TIANG_STRIKE_END := 0.2
+const TIANG_KNOCKBACK := 170.0
+
+# ------------------------------------------------------------------ musuh: Dukun Penyembuh (healer)
+
+## Healer tidak menyerang. Dia menempel ke kawanan dan menyembuhkan yang paling
+## parah. Semua angka di sini bisa ditimpa per-varian lewat ArenaEnemyData
+## (heal_radius / heal_percent / heal_cast_time / heal_cooldown; 0 = pakai yang di sini).
+const HEALER_RADIUS := 10.0
+const HEALER_SPEED := 42.0
+const HEALER_ACCEL := 220.0
+## Jari-jari lingkaran penyembuhan (px). Semua kawan di dalamnya kena denyut.
+const HEALER_HEAL_RADIUS := 70.0
+## Sekali denyut menyembuhkan sebanyak ini dari max HP MASING-MASING kawan (0..1).
+const HEALER_HEAL_PERCENT := 0.22
+## Lama ancang-ancang sebelum denyut (pose casting) — jendela buat membunuhnya dulu.
+const HEALER_CAST_TIME := 1.1
+## Jeda antar denyut (detik, dihitung setelah denyut selesai).
+const HEALER_COOLDOWN := 3.2
+## Dia mendekat sampai sasaran berada di dalam jarak ini, baru berhenti dan
+## merapal. Sedikit lebih kecil dari HEAL_RADIUS supaya sasaran tidak di tepi.
+const HEALER_FOLLOW_RANGE := 52.0
+## Kalau Bara lebih dekat dari ini, dia menggeser menjauh sedikit sambil tetap
+## di dekat kawanan (bukan kabur: pemain tetap bisa mengejarnya).
+const HEALER_PLAYER_SPACE := 46.0
+## Jarak nyaman dari pusat kawanan saat tidak ada yang perlu disembuhkan.
+const HEALER_HUDDLE_RANGE := 34.0
+
+# ------------------------------------------------------------------ musuh: Tombak (serudukan prediktif)
+
+const TOMBAK_RADIUS := 11.0
+## Berkeliling pelan di sekitar Bara sebelum menyeruduk.
+const TOMBAK_WANDER_SPEED := 34.0
+const TOMBAK_ACCEL := 230.0
+## Jarak nyaman saat berkeliling (dia menjaga jarak sejauh ini).
+const TOMBAK_WANDER_RANGE := 95.0
+## Lama berkeliling sebelum boleh menyeruduk lagi (detik).
+const TOMBAK_IDLE_TIME := 1.6
+## Hanya menyeruduk kalau Bara berada dalam jarak ini. JANGAN jauh lebih besar
+## dari jangkauan serudukan (TOMBAK_CHARGE_SPEED x TOMBAK_CHARGE_TIME ~ 122 px),
+## kalau tidak Tombak menyeruduk dari jarak yang tidak mungkin sampai.
+const TOMBAK_TRIGGER_RANGE := 135.0
+## Lama ancang-ancang (menurunkan tombak) sebelum meluncur.
+const TOMBAK_WINDUP := 0.75
+## KETEPATAN PREDIKSI. 0 = membidik posisi Bara sekarang (gampang dihindari
+## dengan bergerak), 1 = memimpin sempurna kalau Bara lanjut lurus, > 1 =
+## kelebihan memimpin. Ini "akurasi" yang diminta: naikkan untuk musuh yang
+## lebih pintar. Bisa ditimpa per-varian lewat ArenaEnemyData.prediction.
+const TOMBAK_PREDICTION := 0.85
+## Kecepatan Bara dirata-rata selama ini (detik) sebelum dipakai memprediksi,
+## supaya satu sentakan arah tidak langsung membelokkan bidikan.
+const TOMBAK_VELOCITY_WINDOW := 0.25
+## Prediksi tidak boleh melempar sasaran lebih jauh dari ini dari posisi Bara
+## (px), supaya serudukan tidak pernah terlihat asal-asalan.
+const TOMBAK_PREDICTION_MAX_LEAD := 120.0
+const TOMBAK_CHARGE_SPEED := 290.0
+## Lama serudukan DASAR (detik). Lama sebenarnya dihitung saat bidikan terkunci:
+## tepat secukupnya untuk sampai ke titik tebakan, dijepit di
+## [TOMBAK_CHARGE_TIME x 0.5, TOMBAK_CHARGE_TIME x TOMBAK_CHARGE_STRETCH].
+## Tanpa ini, Bara yang lari menjauh membuat titik tebakan berada di luar
+## jangkauan dan serudukan selalu berhenti kurang jauh.
+const TOMBAK_CHARGE_TIME := 0.42
+## Serudukan boleh diperpanjang sampai sekian kali TOMBAK_CHARGE_TIME.
+const TOMBAK_CHARGE_STRETCH := 1.8
+## Radius ujung tombak saat meluncur. Lebih besar dari Kapak: tombaknya panjang,
+## dan tebakan arah tidak pernah tepat 100% (Bara masih bisa menambah kecepatan
+## setelah bidikan terkunci), jadi serudukan yang "hampir kena" tetap terasa adil.
+const TOMBAK_HIT_RADIUS := 26.0
+const TOMBAK_KNOCKBACK := 165.0
+## Jeda setelah menyeruduk — lebih lama dari Kapak: ini jendela balasan pemain.
+const TOMBAK_RECOVER := 0.95
+
+# ------------------------------------------------------------------ musuh: Mbah Bagas (bola api membesar)
+
+const MBAH_RADIUS := 11.0
+const MBAH_SPEED := 40.0
+const MBAH_ACCEL := 210.0
+## Dia berusaha tetap di antara dua jarak ini dari Bara.
+const MBAH_RANGE_MIN := 105.0
+const MBAH_RANGE_MAX := 165.0
+## Pengali kecepatan saat mundur (lebih panik daripada saat maju).
+const MBAH_RETREAT_SPEED_MULT := 1.45
+## "Tidak perlu bergerak" selama ini (detik) -> mulai mengisi bola api.
+## Timer ini direset setiap kali dia terpaksa mundur atau mengejar jarak.
+const MBAH_CALM_TIME := 1.4
+## LAMA PENGISIAN bola api (detik). Bisa ditimpa per-varian lewat
+## ArenaEnemyData.charge_time.
+const MBAH_CHARGE_TIME := 1.9
+## Bola api tumbuh dari skala ini ke skala ini selama pengisian (1.0 = ukuran
+## penuh = radius MBAH_FIREBALL_RADIUS).
+const MBAH_FIREBALL_START_SCALE := 0.2
+const MBAH_FIREBALL_END_SCALE := 1.0
+## Radius bola api penuh (px) — ini juga radius tabrakannya saat terbang.
+const MBAH_FIREBALL_RADIUS := 11.0
+## Dia masih boleh mundur selama mengisi, tapi dengan kecepatan sepelan ini.
+const MBAH_CHARGE_MOVE_MULT := 0.35
+## Pengisian batal kalau Bara sampai sedekat ini (dia kaget dan mundur dulu).
+## 0 = tidak pernah batal.
+const MBAH_CHARGE_BREAK_RANGE := 55.0
+const MBAH_FIREBALL_SPEED := 108.0
+const MBAH_FIREBALL_KNOCKBACK := 120.0
+## Jeda setelah melepas bola api.
+const MBAH_RECOVER := 1.2
+
 # ------------------------------------------------------------------ musuh: umum
 
 ## Data musuh lama (data/enemies/*.tres) dibuat untuk turn-based: HP 14-20,

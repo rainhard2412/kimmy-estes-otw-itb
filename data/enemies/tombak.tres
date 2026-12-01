@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" uid="uid://cjlfhw5dvhem4" path="res://data/EnemyData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Batara Kala Tombak"
+short_name = "Tombak"
+max_hp = 24
+attack_name = "Seruduk Tombak"
+attack_damage = 11
+color = Color(0.75, 0.2, 0.1, 1)
+score = 220

@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://ir1antb17tgw"]
+
+[ext_resource type="Script" uid="uid://cosjl1lmx6ipk" path="res://battle-new/tests/test_tiang.gd" id="1"]
+
+[node name="TestTiang" type="Node" unique_id=508343198]
+script = ExtResource("1")

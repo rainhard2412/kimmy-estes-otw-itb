@@ -241,6 +241,10 @@ func _draw_offscreen(vs: Vector2) -> void:
 		var t := minf((half.x - margin) / maxf(absf(dir.x), 0.001), (half.y - margin) / maxf(absf(dir.y), 0.001))
 		var p := half + dir * t
 		var col := COLOR_ARCHER_ARROW if e.kind == ArenaEnemy.Kind.ARCHER else COLOR_ENEMY_ARROW
+		if e.kind == ArenaEnemy.Kind.HEALER:
+			col = ArenaEnemy.COLOR_HEAL   # dukun: hijau, supaya mudah diburu duluan
+		elif e.kind == ArenaEnemy.Kind.MBAH:
+			col = ArenaEnemy.COLOR_WINDUP_MBAH
 		if e.state == ArenaEnemy.State.WINDUP:
 			col = Color(1.0, 1.0, 0.5) if int(Time.get_ticks_msec() / 90) % 2 == 0 else col
 		var size_value := 4.0 if not e.is_boss else 6.0

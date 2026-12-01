@@ -32,6 +32,25 @@ regresi untuk bug yang ditemukan review kode), sudah diuji visual lewat screensh
 Mau ubah **rasa pertarungan** (terlalu susah/gampang/lambat)?
 → `ArenaConfig.gd` saja. Semua angka ada di situ, berkomentar.
 
+Mau ubah **angka satu musuh** (jangkauan sembuh dukun, ketepatan tebakan
+Tombak, lama isi bola api Mbah)? → `ArenaConfig.gd` bagian `HEALER_*` /
+`TOMBAK_*` / `MBAH_*`. Mau beda per varian tanpa menyentuh kode? Isi field di
+`ArenaEnemyData` (grup "Per-musuh"); **0 = pakai default ArenaConfig**.
+
+Mau **musuh tipe baru**? Pola yang sudah dipakai tiga kali (Tiang, Tombak, Mbah):
+1. tambah satu nilai di `ArenaEnemyData.Behavior` dan `ArenaEnemy.Kind`;
+2. `ArenaArt.apply_<nama>_poses()` (skala & pivot diukur dari gambarnya);
+3. angka-angkanya di `ArenaConfig.gd`;
+4. satu cabang di `setup()` + fungsi gerak sendiri di `ArenaEnemy.gd`;
+5. `.tres` data biasa di `data/enemies/` + builder di `ArenaWaves.gd`.
+
+Catatan pivot: kanvas gambar musuh baru ukurannya campur (1416x1488 sampai
+4096x4096). Skala & pivot tiap pose diukur supaya **tinggi badan ~36 px** dan
+kakinya menapak sama. Kalau gambarnya diganti, ukur lagi; `tests/ShotEnemies.tscn`
+menghasilkan `enemy_shot_0_lineup.png` (semua musuh berjajar) untuk memeriksanya.
+`PoseAnimator.frame(..., faces_left)` dipakai untuk gambar yang aslinya
+menghadap KIRI (mis. `tombak-idle.png`).
+
 Mau ubah **gelombang / musuh**? → `ArenaWaves.gd`. Memakai `WaveData` dan
 `data/enemies/*.tres` yang lama. Varian baru (bos) dibuat dari
 `ArenaEnemyData.gd`. Catatan: HP & damage data lama dikali

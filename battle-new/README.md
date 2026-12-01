@@ -41,8 +41,10 @@ aktif, Bara mengambang diam, jadi tidak bentrok.
 | `PoseAnimator.gd` | Inti aturan 3-frame: memutar pose + "juice" prosedural (lunge, squash, rotasi, getar, kedip). |
 | `ArenaActor.gd` | Dasar aktor: HP, knockback, kebal sesaat, gerak + tabrakan, batas arena. |
 | `ArenaPlayer.gd` | Bara: gerak, dash, serang auto-aim, skill 1, guard, ultimate, mana. |
-| `ArenaEnemy.gd` | AI pengejar (Kapak) & pemanah (Panah) + tanda ancang-ancang. |
-| `ArenaEnemyData.gd` | `EnemyData` + field khusus arena (ukuran, kecepatan, bos, jumlah panah). |
+| `ArenaEnemy.gd` | AI semua musuh: pengejar (Kapak), pemanah (Panah), Tiang Dunia, Dukun Penyembuh, Tombak (serudukan prediktif), Mbah Bagas (bola api membesar). |
+| `ArenaEnemyData.gd` | `EnemyData` + field khusus arena (ukuran, kecepatan, bos, jumlah panah) + penimpa per-musuh: `heal_radius`, `prediction`, `charge_time`, ... (0 = pakai default `ArenaConfig`). |
+| `TiangRig.gd` | Pembungkus model 3D Tiang Dunia supaya diperlakukan seperti rig sprite. |
+| `MbahFireball.gd` | Bola api Mbah Bagas saat diisi: membesar di ujung tongkat, lalu dilepas sebagai proyektil. |
 | `ArenaProjectile.gd` | Peluru & panah (tabrakan swept: peluru cepat tidak menembus). |
 | `ArenaWaves.gd` | 5 gelombang + varian bos. Memakai `data/enemies/*.tres` yang sudah ada. |
 | `WaveSpawner.gd` | Memunculkan musuh bertahap, jauh dari Bara, tidak di dalam asteroid. |
@@ -67,6 +69,9 @@ generated asset):
   tendang, perisai, pukulan api, terbang — 1 gambar per gerakan, dihaluskan kode)
 - **Kapak** — `asset/enemy/Kapak_prepare…`, `kapak meluncur`, `kapak finish`
 - **Panah** — `asset/enemy/panah-prepare`, `panah-wind-1`, `panah-wind-2`
+- **Dukun Penyembuh** — `asset/enemy/healer-idle`, `healer-casting`, `healer-spread`
+- **Tombak** — `asset/enemy/tombak-idle` (menghadap kiri), `tombak-charge`
+- **Mbah Bagas** — `asset/enemy/mbah-bagas-idle`, `mbah-bagas-cast`, `mbah-bagas-fireball`
 - **Asteroid** — `asset/asteroids/{small,medium}/` (16 frame rotasi per batu)
 - **Latar** — `asset/SBS - Seamless Space Backgrounds…` (Purple Nebula + Starfield)
 
@@ -79,12 +84,29 @@ gambar yang bisa kamu buat nanti supaya ultimate drum terasa lebih mantap.
 ## Tes
 
 ```bash
-# tes otomatis (tanpa jendela) — 229 pemeriksaan
-godot --headless --path . res://battle-new/tests/TestArena.tscn
+# tes otomatis (tanpa jendela)
+godot --headless --path . res://battle-new/tests/TestArena.tscn        # inti arena
+godot --headless --path . res://battle-new/tests/TestTiang.tscn        # Tiang Dunia
+godot --headless --path . res://battle-new/tests/TestNewEnemies.tscn   # Dukun, Tombak, Mbah
 
-# screenshot otomatis (butuh jendela) -> %TEMP%/arena_shot_*.png
+# screenshot otomatis (butuh jendela) -> %TEMP%/*.png
 godot --path . res://battle-new/tests/ShotArena.tscn
+godot --path . res://battle-new/tests/ShotTiang.tscn
+godot --path . res://battle-new/tests/ShotEnemies.tscn
 ```
+
+## Coba satu musuh saja (F6)
+
+| Scene | Isi |
+|---|---|
+| `TiangTest.tscn` | Tiang Dunia |
+| `HealerTest.tscn` | Dukun Penyembuh + pengawal (lukai kawannya, lihat dia datang menyembuhkan) |
+| `TombakTest.tscn` | Tombak: menyeruduk ke titik tebakan |
+| `MbahTest.tscn` | Mbah Bagas: bola api membesar |
+| `TrioTest.tscn` | ketiganya sekaligus |
+
+Angka tiap musuh ada di `ArenaConfig.gd` (`HEALER_*`, `TOMBAK_*`, `MBAH_*`), dan
+bisa ditimpa per-varian di Inspector lewat `ArenaEnemyData` (0 = pakai default).
 
 ---
 
