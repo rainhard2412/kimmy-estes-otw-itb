@@ -10,7 +10,7 @@ const ArenaScene := preload("res://battle-new/BattleArena.tscn")
 var failures := 0
 var checks := 0
 var sections_done := 0
-const EXPECTED_SECTIONS := 6
+const EXPECTED_SECTIONS := 7
 
 
 func check(cond: bool, msg: String) -> void:
@@ -65,6 +65,8 @@ func _ready() -> void:
 	await test_behavior(); sections_done += 1
 	print("\n=== Kena / luput ===")
 	await test_hits(); sections_done += 1
+	print("\n=== Bos: penanda hitbox & fase ===")
+	await test_boss(); sections_done += 1
 	print("\n=== Gelombang & integrasi ===")
 	await test_integration(); sections_done += 1
 	check(sections_done == EXPECTED_SECTIONS, "setiap bagian tes selesai sampai akhir")
@@ -453,3 +455,142 @@ func test_integration() -> void:
 	var k := ArenaEnemy.create(ArenaWaves.KAPAK, null)
 	check(not (k.rig is TiangRig) and k.kind == ArenaEnemy.Kind.CHASER, "Kapak tetap memakai rig sprite")
 	k.free()
+
+
+# ------------------------------------------------------------------ bos: penanda hitbox & fase
+
+## Tambahkan animasi serangan ke rig, seperti yang nanti dibuat pemilik di
+## editor. `with_marker` = animasinya meng-keyframe %Hit (jadi hitbox-nya ikut
+## penanda); tanpa itu, serangan memakai garis terukur yang lama.
+func add_attack_anim(rig: TiangRig, anim_name: StringName, with_marker: bool, length := 0.4, marker_scale := 1.0) -> void:
+	var anim := Animation.new()
+	anim.length = length
+	if with_marker:
+		var tr := anim.add_track(Animation.TYPE_VALUE)
+		anim.track_set_path(tr, ^"Hit:scale")
+		anim.track_insert_key(tr, 0.0, Vector2.ONE * marker_scale)
+		anim.track_insert_key(tr, length, Vector2.ONE * marker_scale)
+	else:
+		var tr2 := anim.add_track(Animation.TYPE_VALUE)
+		anim.track_set_path(tr2, ^"Visual:position")
+		anim.track_insert_key(tr2, 0.0, Vector2.ZERO)
+	var player := rig.get_node("%Anim") as AnimationPlayer
+	player.get_animation_library(&"").add_animation(anim_name, anim)
+
+
+func test_boss() -> void:
+	# --- penanda hitbox: geometri (tanpa arena)
+	var rig := ArenaArt.make_tiang_rig()
+	add_child(rig)
+	await frames(2)
+	rig.position = Vector2(500, 500)
+	var hit := rig.get_node("%Hit") as Node2D
+	check(hit != null, "model punya node penanda %Hit")
+	check(absf(hit.scale.x) < 0.01, "default scale 0 = penanda mati (menambah node tidak mengubah apa pun)")
+	check(not rig.hit_active(), "penanda berskala 0 tidak aktif")
+	hit.position = Vector2(-40, 0)
+	hit.scale = Vector2.ONE
+	await frames(1)
+	check(rig.hit_active(), "scale 1 = penanda aktif")
+	var c := rig.hit_circle()
+	check(absf(float(c["radius"]) - ArenaConfig.TIANG_HIT_UNIT) < 0.01,
+		"radius = TIANG_HIT_UNIT x scale (%.1f)" % c["radius"])
+	check(rig.hit_touches(c["pos"], 0.0), "titik di pusat penanda kena")
+	check(rig.hit_touches(c["pos"] + Vector2(ArenaConfig.TIANG_HIT_UNIT - 2.0, 0.0), 0.0), "titik di dalam lingkaran kena")
+	check(not rig.hit_touches(c["pos"] + Vector2(ArenaConfig.TIANG_HIT_UNIT + 20.0, 0.0), 0.0), "titik di luar lingkaran luput")
+	check(rig.hit_touches(c["pos"] + Vector2(ArenaConfig.TIANG_HIT_UNIT + 8.0, 0.0), 12.0), "radius badan ikut dihitung")
+	hit.scale = Vector2(2.0, 2.0)
+	await frames(1)
+	check(absf(float(rig.hit_circle()["radius"]) - ArenaConfig.TIANG_HIT_UNIT * 2.0) < 0.01,
+		"scale 2 = lingkaran dua kali lebih besar")
+	hit.scale = Vector2.ZERO
+	check(not rig.hit_active(), "scale kembali 0 = aman lagi (animasi menentukan kapan berbahaya)")
+
+	# --- animasi mana yang memakai penanda
+	check(not rig.attack_uses_marker(&"attack"), "animasi `attack` lama tidak meng-keyframe %Hit -> tetap pakai garis")
+	add_attack_anim(rig, &"attack_marked", true)
+	add_attack_anim(rig, &"attack_plain", false)
+	check(rig.attack_uses_marker(&"attack_marked"), "animasi yang meng-keyframe %Hit -> pakai penanda")
+	check(not rig.attack_uses_marker(&"attack_plain"), "animasi tanpa track %Hit -> pakai garis")
+	check(not rig.attack_uses_marker(&"tidak_ada"), "animasi yang tidak ada -> tidak pakai penanda")
+	check(rig.has_pose(&"attack_marked"), "animasi baru langsung jadi pose yang bisa dimainkan")
+	check(rig.pose_length(&"attack_marked") > 0.0, "lama pose dibaca dari animasinya")
+	rig.queue_free()
+	await frames(2)
+
+	# --- fase: pilihan serangan mengikuti sisa HP
+	var a := await make_arena(tiang_wave())
+	var pr := await place(a, 150.0)
+	var t: ArenaEnemy = pr[1]
+	check(t.is_boss, "Tiang = bos (punya bar HP besar di HUD)")
+	t.hp = t.max_hp
+	check(t._pick_tiang_attack() == &"attack", "HP penuh (fase default) -> `attack`")
+	t.hp = int(t.max_hp * 0.1)
+	check(t._pick_tiang_attack() == &"attack", "HP rendah tanpa animasi baru -> tetap `attack`")
+	var picked := {}
+	for i in 40:
+		picked[t._pick_tiang_attack()] = true
+	check(picked.size() == 1 and picked.has(&"attack"),
+		"fase default hanya `attack`, jadi itu yang selalu dipilih")
+	# Nama animasi di fase yang belum dibuat -> jatuh ke `attack`.
+	check(not t._tiang.has_pose(&"belum_dibuat"), "animasi yang belum dibuat tidak dianggap pose")
+
+	# Tiang non-bos tidak pernah memakai fase.
+	var plain := ArenaWaves.tiang()
+	plain.is_boss = false
+	var t2 := ArenaEnemy.create(plain, a)
+	a.get_node("%Actors").add_child(t2)
+	await frames(2)
+	check(t2._pick_tiang_attack() == &"attack", "Tiang non-bos selalu `attack`")
+	await kill_arena(a)
+
+	# --- kena lewat penanda, di arena sungguhan
+	var a2 := await make_arena(tiang_wave())
+	var pr2 := await place(a2, 100.0)
+	var pl2: ArenaPlayer = pr2[0]
+	var t3: ArenaEnemy = pr2[1]
+	add_attack_anim(t3._tiang, &"attack_marked", true, 0.5)
+	pl2.set_guarding(false)
+	pl2.hp = pl2.max_hp
+	pl2._invuln = 0.0
+	var hits := {"n": 0}
+	pl2.damaged.connect(func(_w: ArenaActor, _n: int) -> void: hits["n"] += 1)
+	t3._current_attack = &"attack_marked"
+	t3._strike_hit = false
+	t3._invuln = 0.0
+	t3.state = ArenaEnemy.State.ATTACK
+	t3._state_time = 0.0
+	t3.rig.play(&"attack_marked")
+	await frames(1)
+	var marker := t3._tiang.get_node("%Hit") as Node2D
+	marker.global_position = pl2.center()
+	marker.scale = Vector2.ONE
+	var hp0 := pl2.hp
+	await frames(6)
+	check(pl2.hp < hp0, "penanda di atas Bara -> kena (-%d HP)" % (hp0 - pl2.hp))
+	check(hits["n"] == 1, "kena tepat sekali per serangan (%d)" % hits["n"])
+	await kill_arena(a2)
+
+	# --- penanda yang animasinya menahan scale 0 tepat di atas Bara -> aman.
+	# (Animasi yang mengemudikan %Hit; selama scale-nya 0, serangan tidak aktif,
+	# jadi animasi sendiri yang memutuskan kapan berbahaya.)
+	var a3 := await make_arena(tiang_wave())
+	var pr3 := await place(a3, 100.0)
+	var pl3: ArenaPlayer = pr3[0]
+	var t4: ArenaEnemy = pr3[1]
+	add_attack_anim(t4._tiang, &"attack_safe", true, 0.5, 0.0)   # marker scale tetap 0
+	pl3.hp = pl3.max_hp
+	pl3._invuln = 0.0
+	t4._current_attack = &"attack_safe"
+	t4._strike_hit = false
+	t4.state = ArenaEnemy.State.ATTACK
+	t4._state_time = 0.0
+	t4.rig.play(&"attack_safe")
+	await frames(1)
+	var m4 := t4._tiang.get_node("%Hit") as Node2D
+	m4.global_position = pl3.center()
+	await frames(8)
+	check(t4._tiang.attack_uses_marker(&"attack_safe"), "animasi memakai penanda")
+	check(not t4._tiang.hit_active(), "animasi menahan scale 0 -> penanda tidak aktif")
+	check(pl3.hp == pl3.max_hp, "serangan yang penandanya scale 0 tidak melukai meski menimpa Bara (HP %d)" % pl3.hp)
+	await kill_arena(a3)

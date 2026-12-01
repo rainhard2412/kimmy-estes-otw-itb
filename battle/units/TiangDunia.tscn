@@ -3,13 +3,19 @@
 [ext_resource type="PackedScene" path="res://battle/EnemyUnit.tscn" id="1_bay6w"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_lybi4"]
+lightmap_size_hint = Vector2i(14, 21)
+subdivide_width = 21
+subdivide_height = 15
+
+[sub_resource type="RibbonTrailMesh" id="RibbonTrailMesh_qpbex"]
+size = 7.78
 
 [sub_resource type="Animation" id="Animation_bopkp"]
 length = 0.001
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
-tracks/0/path = NodePath("Visual/SubViewportContainer/SubViewport/MeshInstance3D:rotation")
+tracks/0/path = NodePath("Visual/SubViewportContainer/SubViewport/MainBody:rotation")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
@@ -21,7 +27,7 @@ tracks/0/keys = {
 tracks/1/type = "value"
 tracks/1/imported = false
 tracks/1/enabled = true
-tracks/1/path = NodePath("Visual/SubViewportContainer/SubViewport/MeshInstance3D:scale")
+tracks/1/path = NodePath("Visual/SubViewportContainer/SubViewport/MainBody:scale")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
@@ -45,7 +51,7 @@ tracks/2/keys = {
 tracks/3/type = "value"
 tracks/3/imported = false
 tracks/3/enabled = true
-tracks/3/path = NodePath("Visual/SubViewportContainer/SubViewport/MeshInstance3D:position")
+tracks/3/path = NodePath("Visual/SubViewportContainer/SubViewport/MainBody:position")
 tracks/3/interp = 1
 tracks/3/loop_wrap = true
 tracks/3/keys = {
@@ -69,50 +75,74 @@ tracks/4/keys = {
 tracks/5/type = "value"
 tracks/5/imported = false
 tracks/5/enabled = true
-tracks/5/path = NodePath("Visual/SubViewportContainer:scale")
+tracks/5/path = NodePath("Visual/SubViewportContainer:size")
 tracks/5/interp = 1
 tracks/5/loop_wrap = true
 tracks/5/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [Vector2(-0.79999965, 0.11999883)]
+"values": [Vector2(512, 512)]
 }
 tracks/6/type = "value"
 tracks/6/imported = false
 tracks/6/enabled = true
-tracks/6/path = NodePath("Visual/SubViewportContainer:size")
+tracks/6/path = NodePath("Visual/SubViewportContainer:position")
 tracks/6/interp = 1
 tracks/6/loop_wrap = true
 tracks/6/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [Vector2(512, 512)]
+"values": [Vector2(-24, -3)]
 }
 tracks/7/type = "value"
 tracks/7/imported = false
 tracks/7/enabled = true
-tracks/7/path = NodePath("Visual/SubViewportContainer:position")
+tracks/7/path = NodePath("Visual/SubViewportContainer:offset_transform_position_ratio")
 tracks/7/interp = 1
 tracks/7/loop_wrap = true
 tracks/7/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [Vector2(-24, -3)]
+"values": [Vector2(0, 0)]
 }
 tracks/8/type = "value"
 tracks/8/imported = false
 tracks/8/enabled = true
-tracks/8/path = NodePath("Visual/SubViewportContainer:offset_transform_position_ratio")
+tracks/8/path = NodePath("Visual/SubViewportContainer/SubViewport:size")
 tracks/8/interp = 1
 tracks/8/loop_wrap = true
 tracks/8/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [Vector2i(7935, 300)]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Visual/SubViewportContainer/SubViewport/Camera3D:current")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Visual/SubViewportContainer/SubViewport/Camera3D:position")
+tracks/10/interp = 1
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [Vector2(0, 0)]
+"values": [Vector3(-1.6176318, -0.062009096, 0.86072195)]
 }
 
 [sub_resource type="Animation" id="Animation_pnir5"]
@@ -120,7 +150,7 @@ resource_name = "attack"
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
-tracks/0/path = NodePath("Visual/SubViewportContainer/SubViewport/MeshInstance3D:scale")
+tracks/0/path = NodePath("Visual/SubViewportContainer/SubViewport/MainBody:scale")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
@@ -132,38 +162,38 @@ tracks/0/keys = {
 tracks/1/type = "value"
 tracks/1/imported = false
 tracks/1/enabled = true
-tracks/1/path = NodePath("Visual/SubViewportContainer:offset_transform_scale")
+tracks/1/path = NodePath("Visual/SubViewportContainer/SubViewport/MainBody:position")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
-"times": PackedFloat32Array(),
-"transitions": PackedFloat32Array(),
-"update": 0,
-"values": []
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("Visual/SubViewportContainer/SubViewport/MeshInstance3D:position")
-tracks/2/interp = 1
-tracks/2/loop_wrap = true
-tracks/2/keys = {
 "times": PackedFloat32Array(0, 0.27),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
 "values": [Vector3(0, 0, -1.054537), Vector3(0, 0, 0)]
 }
-tracks/3/type = "value"
-tracks/3/imported = false
-tracks/3/enabled = true
-tracks/3/path = NodePath("Visual/SubViewportContainer/SubViewport/MeshInstance3D:rotation")
-tracks/3/interp = 1
-tracks/3/loop_wrap = true
-tracks/3/keys = {
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Visual/SubViewportContainer/SubViewport/MainBody:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
 "times": PackedFloat32Array(0, 0.27, 0.85),
 "transitions": PackedFloat32Array(123.63988, 0.14358751, 1),
 "update": 0,
 "values": [Vector3(0, 0, 0), Vector3(3.9357173, -1.6126842, -2.6092672), Vector3(-0.7522861, 1.2425958, -1.1084834)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Visual/SubViewportContainer/SubViewport:size")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [Vector2i(7935, 300)]
 }
 tracks/4/type = "value"
 tracks/4/imported = false
@@ -172,22 +202,10 @@ tracks/4/path = NodePath("Visual/SubViewportContainer:offset_transform_position"
 tracks/4/interp = 1
 tracks/4/loop_wrap = true
 tracks/4/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
+"times": PackedFloat32Array(-0.033333335, 0.27235597),
+"transitions": PackedFloat32Array(2.3784142, 1),
 "update": 0,
-"values": [Vector2(0, 0)]
-}
-tracks/5/type = "value"
-tracks/5/imported = false
-tracks/5/enabled = true
-tracks/5/path = NodePath("Visual/SubViewportContainer:scale")
-tracks/5/interp = 1
-tracks/5/loop_wrap = true
-tracks/5/keys = {
-"times": PackedFloat32Array(0, 0.3046314),
-"transitions": PackedFloat32Array(5.8563385, 1),
-"update": 0,
-"values": [Vector2(-0.79999965, 0.11999883), Vector2(0.16, 0.16)]
+"values": [Vector2(-1100, 4500), Vector2(625.005, 4500)]
 }
 
 [sub_resource type="Animation" id="Animation_4ydah"]
@@ -197,7 +215,7 @@ loop_mode = 1
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
-tracks/0/path = NodePath("Visual/SubViewportContainer/SubViewport/MeshInstance3D:rotation")
+tracks/0/path = NodePath("Visual/SubViewportContainer/SubViewport/MainBody:rotation")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
@@ -209,7 +227,7 @@ tracks/0/keys = {
 tracks/1/type = "value"
 tracks/1/imported = false
 tracks/1/enabled = true
-tracks/1/path = NodePath("Visual/SubViewportContainer/SubViewport/MeshInstance3D:scale")
+tracks/1/path = NodePath("Visual/SubViewportContainer/SubViewport/MainBody:scale")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
@@ -221,6 +239,82 @@ tracks/1/keys = {
 tracks/2/type = "value"
 tracks/2/imported = false
 tracks/2/enabled = true
+tracks/2/path = NodePath("Visual/SubViewportContainer:offset_transform_position")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(0, 0)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Visual/SubViewportContainer:offset_transform_position_ratio")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(0, 0)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Visual/SubViewportContainer:offset_transform_scale")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(1.035, 1.035)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Visual/SubViewportContainer/SubViewport/MainBody:position")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(0, 0, 0)]
+}
+
+[sub_resource type="Animation" id="Animation_bay6w"]
+resource_name = "loadsize"
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Visual/SubViewportContainer:offset_transform_position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(4500, 4500)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Visual/SubViewportContainer:offset_transform_scale")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(1.035, 1.035)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
 tracks/2/path = NodePath("Visual/SubViewportContainer:size")
 tracks/2/interp = 1
 tracks/2/loop_wrap = true
@@ -228,7 +322,7 @@ tracks/2/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [Vector2(512, 512)]
+"values": [Vector2(9000, 9000)]
 }
 tracks/3/type = "value"
 tracks/3/imported = false
@@ -240,67 +334,83 @@ tracks/3/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [Vector2(-24, -3)]
+"values": [Vector2(-717.00006, -696.00006)]
 }
 tracks/4/type = "value"
 tracks/4/imported = false
 tracks/4/enabled = true
-tracks/4/path = NodePath("Visual/SubViewportContainer:scale")
+tracks/4/path = NodePath("Visual/SubViewportContainer/SubViewport:size")
 tracks/4/interp = 1
 tracks/4/loop_wrap = true
 tracks/4/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Vector2(0.16, 0.16)]
+"update": 1,
+"values": [Vector2i(300, 300)]
 }
 tracks/5/type = "value"
 tracks/5/imported = false
 tracks/5/enabled = true
-tracks/5/path = NodePath("Visual/SubViewportContainer:offset_transform_position")
+tracks/5/path = NodePath("Visual/SubViewportContainer/SubViewport/Camera3D:current")
 tracks/5/interp = 1
 tracks/5/loop_wrap = true
 tracks/5/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Vector2(0, 0)]
+"update": 1,
+"values": [true]
 }
-tracks/6/type = "value"
-tracks/6/imported = false
-tracks/6/enabled = true
-tracks/6/path = NodePath("Visual/SubViewportContainer:offset_transform_position_ratio")
-tracks/6/interp = 1
-tracks/6/loop_wrap = true
-tracks/6/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
+
+[sub_resource type="Animation" id="Animation_ypvni"]
+resource_name = "stake2"
+length = 10.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Visual/SubViewportContainer/SubViewport/MainBody:rotation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.8084449),
+"transitions": PackedFloat32Array(0.17075486, 1),
 "update": 0,
-"values": [Vector2(0, 0)]
+"values": [Vector3(-0.7522861, 1.2425958, -1.1084834), Vector3(1.0449967, 2.844736, 2.0492759)]
 }
-tracks/7/type = "value"
-tracks/7/imported = false
-tracks/7/enabled = true
-tracks/7/path = NodePath("Visual/SubViewportContainer:offset_transform_scale")
-tracks/7/interp = 1
-tracks/7/loop_wrap = true
-tracks/7/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = false
+tracks/1/path = NodePath("Visual/SubViewportContainer/SubViewport/MainBody:scale")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.37493098),
+"transitions": PackedFloat32Array(0.17075486, 0.17075486),
 "update": 0,
-"values": [Vector2(1.035, 1.035)]
+"values": [Vector3(1, 1, 1), Vector3(0.08236022, 0.099962756, 0.099620804)]
 }
-tracks/8/type = "value"
-tracks/8/imported = false
-tracks/8/enabled = true
-tracks/8/path = NodePath("Visual/SubViewportContainer/SubViewport/MeshInstance3D:position")
-tracks/8/interp = 1
-tracks/8/loop_wrap = true
-tracks/8/keys = {
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Visual/SubViewportContainer/SubViewport/MainBody:position")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
 "values": [Vector3(0, 0, 0)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Visual/SubViewportContainer/SubViewport/Camera3D:position")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.42091376),
+"transitions": PackedFloat32Array(0.17075498, 1),
+"update": 0,
+"values": [Vector3(-1.6176318, -0.062009096, 0.86072195), Vector3(-8.395597, -0.062009096, 4.2538157)]
 }
 
 [sub_resource type="Animation" id="Animation_1oso2"]
@@ -309,7 +419,7 @@ length = 1.5333333
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
-tracks/0/path = NodePath("Visual/SubViewportContainer/SubViewport/MeshInstance3D:rotation")
+tracks/0/path = NodePath("Visual/SubViewportContainer/SubViewport/MainBody:rotation")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
@@ -324,6 +434,8 @@ _data = {
 &"RESET": SubResource("Animation_bopkp"),
 &"attack": SubResource("Animation_pnir5"),
 &"idle": SubResource("Animation_4ydah"),
+&"loadsize": SubResource("Animation_bay6w"),
+&"stake1": SubResource("Animation_ypvni"),
 &"windup": SubResource("Animation_1oso2")
 }
 
@@ -336,24 +448,25 @@ metadata/_edit_use_anchors_ = true
 [node name="SubViewportContainer" type="SubViewportContainer" parent="Visual" index="1" unique_id=1448576220]
 offset_left = -24.0
 offset_top = -3.0
-offset_right = 488.0
+offset_right = 7911.0
 offset_bottom = 509.0
-scale = Vector2(-0.79999965, 0.11999883)
+scale = Vector2(0.16000003, 0.16)
 offset_transform_enabled = true
 offset_transform_scale = Vector2(1.035, 1.035)
-metadata/_edit_use_anchors_ = true
 
 [node name="SubViewport" type="SubViewport" parent="Visual/SubViewportContainer" index="0" unique_id=240997865]
-transparent_bg = true
 handle_input_locally = false
+size = Vector2i(7935, 300)
 render_target_update_mode = 4
 
 [node name="Camera3D" type="Camera3D" parent="Visual/SubViewportContainer/SubViewport" index="0" unique_id=1044567649]
 transform = Transform3D(0.44764742, 0, -0.89421016, 0, 1, 0, 0.89421016, 0, 0.44764742, -1.6176318, -0.062009096, 0.86072195)
+current = true
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Visual/SubViewportContainer/SubViewport" index="1" unique_id=363416266]
+[node name="MainBody" type="MeshInstance3D" parent="Visual/SubViewportContainer/SubViewport" index="1" unique_id=363416266]
 transform = Transform3D(0.7227046, -5.960465e-08, 0.69115716, -0.6534824, 0.3256516, 0.68330956, -0.22507653, -0.94549, 0.23534974, 0, 0, -1.054537)
 mesh = SubResource("BoxMesh_lybi4")
+metadata/_edit_group_ = true
 
 [node name="AreaLight3D" type="AreaLight3D" parent="Visual/SubViewportContainer/SubViewport" index="2" unique_id=1800871748]
 transform = Transform3D(-0.25823784, 0, 0.9660814, 0, 1, 0, -0.9660814, 0, -0.25823784, 0.20094728, 1.1151257, 0.076903224)
@@ -369,6 +482,9 @@ light_indirect_energy = 16.0
 light_size = 0.472
 area_size = Vector2(1, 1.2329407)
 
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Visual/SubViewportContainer/SubViewport" index="3" unique_id=1516956377]
+mesh = SubResource("RibbonTrailMesh_qpbex")
+
 [node name="NameLabel" parent="." index="1"]
 metadata/_edit_use_anchors_ = true
 
@@ -378,3 +494,44 @@ metadata/_edit_use_anchors_ = true
 [node name="Anim" type="AnimationPlayer" parent="." index="4" unique_id=948635078]
 unique_name_in_owner = true
 libraries/ = SubResource("AnimationLibrary_rlxqr")
+autoplay = &"loadsize"
+
+[node name="refrence" type="SubViewportContainer" parent="." index="5" unique_id=1709973393]
+visible = false
+offset_left = -24.0
+offset_top = -3.0
+offset_right = 488.0
+offset_bottom = 509.0
+scale = Vector2(0.16000003, 0.16)
+offset_transform_enabled = true
+offset_transform_scale = Vector2(1.035, 1.035)
+
+[node name="SubViewport" type="SubViewport" parent="refrence" index="0" unique_id=1407648825]
+transparent_bg = true
+handle_input_locally = false
+render_target_update_mode = 0
+
+[node name="Camera3D" type="Camera3D" parent="refrence/SubViewport" index="0" unique_id=1678417385]
+transform = Transform3D(0.44764742, 0, -0.89421016, 0, 1, 0, 0.89421016, 0, 0.44764742, -1.6176318, -0.062009096, 0.86072195)
+visible = false
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="refrence/SubViewport" index="1" unique_id=2104303695]
+transform = Transform3D(0.7227044, -5.9604645e-08, 0.6911573, -0.6534822, 0.32565156, 0.6833097, -0.22507647, -0.9454899, 0.23534979, 0, 0, 0)
+visible = false
+mesh = SubResource("BoxMesh_lybi4")
+
+[node name="AreaLight3D" type="AreaLight3D" parent="refrence/SubViewport" index="2" unique_id=711195217]
+transform = Transform3D(-0.25823784, 0, 0.9660814, 0, 1, 0, -0.9660814, 0, -0.25823784, 0.20094728, 1.1151257, 0.076903224)
+visible = false
+light_energy = 16.0
+light_indirect_energy = 16.0
+light_size = 0.472
+area_size = Vector2(1, 1.2329407)
+
+[node name="AreaLight3D" type="AreaLight3D" parent="refrence/SubViewport/AreaLight3D" index="0" unique_id=2126967336]
+transform = Transform3D(-0.25823778, 0, 0.9660815, 0, 1, 0, -0.96608144, 0, -0.25823778, 2.5561342, -1.9595008, -2.0552795)
+visible = false
+light_energy = 16.0
+light_indirect_energy = 16.0
+light_size = 0.472
+area_size = Vector2(1, 1.2329407)

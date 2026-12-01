@@ -61,6 +61,7 @@ var _rng := RandomNumberGenerator.new()
 var _tiang: TiangRig = null          ## rig 3D, hanya untuk Kind.TIANG
 var _aim_dist := 1000.0              ## jarak ke Bara saat bidikan terakhir diperbarui
 var _strike_hit := false
+var _current_attack := &"attack"   ## animasi serangan Tiang yang sedang dimainkan
 
 # --- angka per-musuh (diisi setup() dari ArenaConfig + penimpa ArenaEnemyData)
 var heal_radius := ArenaConfig.HEALER_HEAL_RADIUS
@@ -294,6 +295,8 @@ func _enter(s: State) -> void:
 			rig.play(&"move")
 		State.WINDUP:
 			_aim_locked = false
+			if kind == Kind.TIANG:
+				_current_attack = _pick_tiang_attack()   # dipilih sekarang supaya peringatan cocok
 			rig.play(&"windup")
 		State.ATTACK:
 			rig.tint(Color.WHITE)
@@ -350,7 +353,7 @@ func _process_windup(dt: float, pl: ArenaActor) -> void:
 		if kind == Kind.TIANG:
 			_enter(State.ATTACK)
 			velocity = Vector2.ZERO
-			rig.play(&"attack")
+			rig.play(_current_attack)
 		elif kind == Kind.TOMBAK:
 			_enter(State.ATTACK)
 			velocity = _aim * ArenaConfig.TOMBAK_CHARGE_SPEED
@@ -430,14 +433,38 @@ func _aim_tiang(dt: float, pl: ArenaActor) -> void:
 ## Bara kena sekali per sodokan.
 func _process_strike(pl: ArenaActor) -> void:
 	velocity = Vector2.ZERO
-	var in_window := _state_time >= ArenaConfig.TIANG_STRIKE_START and _state_time <= ArenaConfig.TIANG_STRIKE_END
-	if in_window and not _strike_hit and pl != null and pl.is_alive() and not pl.is_invulnerable():
-		if _tiang.beam_hits(pl.center(), pl.radius):
+	var can_hit := not _strike_hit and pl != null and pl.is_alive() and not pl.is_invulnerable()
+	if _tiang.attack_uses_marker(_current_attack):
+		# Penanda %Hit yang di-keyframe: bahaya & bentuknya ditentukan animasi.
+		if can_hit and _tiang.hit_touches(pl.center(), pl.radius):
+			_strike_hit = true
+			if arena != null and is_instance_valid(arena):
+				arena.on_enemy_melee_hit(self, damage, (pl.center() - center()).normalized(), ArenaConfig.TIANG_KNOCKBACK)
+	else:
+		# Animasi `attack` lama tanpa penanda: garis serangan terukur.
+		var in_window := _state_time >= ArenaConfig.TIANG_STRIKE_START and _state_time <= ArenaConfig.TIANG_STRIKE_END
+		if in_window and can_hit and _tiang.beam_hits(pl.center(), pl.radius):
 			_strike_hit = true
 			if arena != null and is_instance_valid(arena):
 				arena.on_enemy_melee_hit(self, damage, _tiang.beam_direction(), ArenaConfig.TIANG_KNOCKBACK)
-	if _state_time >= _tiang.pose_length(&"attack"):
+	if _state_time >= _tiang.pose_length(_current_attack):
 		_enter(State.RECOVER)
+
+
+## Pilih animasi serangan untuk sisa HP sekarang (fase bos). Kalau animasinya
+## belum dibuat, jatuh ke "attack". Tiang non-bos selalu "attack".
+func _pick_tiang_attack() -> StringName:
+	if not is_boss:
+		return &"attack"
+	var frac := float(hp) / float(maxi(max_hp, 1))
+	var attacks: Array = []
+	for phase in ArenaConfig.TIANG_BOSS_PHASES:
+		if frac <= float(phase.get("below", 1.0)):
+			attacks = phase.get("attacks", [])
+	var pick := &"attack"
+	if not attacks.is_empty():
+		pick = StringName(attacks[_rng.randi() % attacks.size()])
+	return pick if _tiang.has_pose(pick) else &"attack"
 
 
 # ------------------------------------------------------------------ Dukun Penyembuh
@@ -938,6 +965,12 @@ func _draw_tiang_warning() -> void:
 	var a := 0.12 + 0.28 * t
 	if _aim_locked:
 		a = 0.55 if int(_state_time * 30.0) % 2 == 0 else 0.3
+	if _tiang.attack_uses_marker(_current_attack):
+		# Lingkaran di tempat penanda %Hit saat ini akan berada tidak bisa
+		# diketahui sebelum animasi jalan, jadi tandai pusat model saja.
+		_overlay.draw_circle(CENTER_OFFSET * size_scale, _tiang.hit_circle()["radius"] + 6.0,
+			Color(1.0, 0.25, 0.2, a * 0.5))
+		return
 	var poly := _tiang.beam_polygon()
 	var local := PackedVector2Array()
 	for p in poly:
