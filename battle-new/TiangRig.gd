@@ -56,13 +56,23 @@ func _ready() -> void:
 # ------------------------------------------------------------------ pose
 
 func has_pose(pose: StringName) -> bool:
-	return POSE_TO_ANIM.has(pose) or pose == &"die"
+	if pose == &"die":
+		return true
+	var player := _anim_player()
+	return player != null and player.has_animation(_anim_name(pose))
+
+
+## Nama animasi untuk pose: lewat POSE_TO_ANIM kalau dipetakan (move -> idle),
+## kalau tidak namanya sendiri. Jadi animasi baru buatan pemilik (mis.
+## `attack_spikes`) langsung bisa dimainkan tanpa mengubah kode.
+func _anim_name(pose: StringName) -> StringName:
+	return POSE_TO_ANIM.get(pose, pose)
 
 
 func pose_length(pose: StringName) -> float:
 	if pose == &"die":
 		return DIE_TIME
-	var a: StringName = POSE_TO_ANIM.get(pose, &"")
+	var a := _anim_name(pose)
 	var player := _anim_player()
 	if a != &"" and player != null and player.has_animation(a):
 		return player.get_animation(a).length
@@ -96,8 +106,8 @@ func play(pose: StringName, speed := 1.0) -> float:
 	if pose == &"die":
 		_die()
 		return DIE_TIME
-	var a: StringName = POSE_TO_ANIM.get(pose, &"")
-	if a == &"" or not _anim.has_animation(a):
+	var a := _anim_name(pose)
+	if not _anim.has_animation(a):
 		return 0.0
 	_speed = maxf(speed, 0.01)
 	# Idle yang sudah jalan jangan di-restart (kubus tidak boleh tersentak).
@@ -189,6 +199,56 @@ func relax(dt: float) -> void:
 	if _aim_node == null or _dying:
 		return
 	_aim_node.rotation = lerp_angle(_aim_node.rotation, 0.0, 1.0 - exp(-4.0 * dt))
+
+
+# ------------------------------------------------------------------ penanda hitbox
+
+## Penanda hitbox yang di-keyframe pemilik: Node2D bernama `Hit` (Access as
+## Unique Name) di bawah %Aim. Lingkaran bahaya = posisinya, radius =
+## ArenaConfig.TIANG_HIT_UNIT x scale.x-nya. Bahaya HANYA selama scale.x >
+## TIANG_HIT_MIN, jadi animasinya sendiri yang menentukan kapan serangan aktif.
+## Pakai penanda kalau ADA node %Hit DAN animasi `pose` benar-benar
+## meng-keyframe-nya. Animasi `attack` lama tidak menyentuh %Hit, jadi tetap
+## memakai garis serangan lama (beam_*); animasi baru yang menggerakkan %Hit
+## otomatis memakai penanda. Jadi menambah node %Hit tidak mengubah apa pun
+## sampai pemilik men-keyframe-nya.
+func attack_uses_marker(pose: StringName) -> bool:
+	if _hit_node() == null:
+		return false
+	var player := _anim_player()
+	if player == null or not player.has_animation(_anim_name(pose)):
+		return false
+	var anim := player.get_animation(_anim_name(pose))
+	for i in anim.get_track_count():
+		var path := String(anim.track_get_path(i))
+		if path == "Hit" or path.begins_with("Hit:") or path.contains("/Hit:") or path.ends_with("/Hit"):
+			return true
+	return false
+
+
+func hit_active() -> bool:
+	var h := _hit_node()
+	return h != null and h.is_visible_in_tree() and absf(h.global_scale.x) > ArenaConfig.TIANG_HIT_MIN
+
+
+## {pos: Vector2 (dunia), radius: float}. Ikut putaran & skala %Aim dan model.
+func hit_circle() -> Dictionary:
+	var h := _hit_node()
+	if h == null:
+		return {"pos": global_position, "radius": 0.0}
+	return {"pos": h.global_position, "radius": ArenaConfig.TIANG_HIT_UNIT * absf(h.global_scale.x)}
+
+
+## Lingkaran hitbox menyentuh lingkaran (pusat `world_pos`, radius `r`)?
+func hit_touches(world_pos: Vector2, r: float) -> bool:
+	if not hit_active():
+		return false
+	var c := hit_circle()
+	return world_pos.distance_to(c["pos"]) <= float(c["radius"]) + r
+
+
+func _hit_node() -> Node2D:
+	return get_node_or_null("%Hit") as Node2D
 
 
 ## Arah serangan sekarang (vektor satuan, dunia).

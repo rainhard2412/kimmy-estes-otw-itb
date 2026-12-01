@@ -142,6 +142,24 @@ const TIANG_STRIKE_START := 0.0
 const TIANG_STRIKE_END := 0.2
 const TIANG_KNOCKBACK := 170.0
 
+# --- Tiang sebagai BOS (Ramiel) ---
+## Radius lingkaran hitbox pada penanda %Hit berskala 1.0 (px). Radius nyata =
+## ini x scale.x penanda yang di-keyframe pemilik.
+const TIANG_HIT_UNIT := 26.0
+## Hitbox dianggap mati kalau scale.x penanda <= ini (jadi 0 = tidak berbahaya).
+const TIANG_HIT_MIN := 0.05
+## Fase bos per sisa HP (pecahan max HP), `below` menurun. Tiap fase punya daftar
+## nama animasi serangan; satu dipilih acak saat menyerang. Animasi yang belum
+## dibuat otomatis jatuh ke "attack". Kosong = selalu "attack" (= Tiang biasa).
+## Pemilik menambah serangan baru cukup dengan membuat animasi + menaruh namanya
+## di sini. Contoh setelah ada animasi "attack_spikes" & "attack_split":
+##   [{"below": 1.0, "attacks": ["attack"]},
+##    {"below": 0.6, "attacks": ["attack", "attack_spikes"]},
+##    {"below": 0.3, "attacks": ["attack_spikes", "attack_split"]}]
+const TIANG_BOSS_PHASES: Array = [
+	{"below": 1.0, "attacks": ["attack"]},
+]
+
 # ------------------------------------------------------------------ musuh: Dukun Penyembuh (healer)
 
 ## Healer tidak menyerang. Dia menempel ke kawanan dan menyembuhkan yang paling

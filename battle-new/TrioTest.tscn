@@ -1,7 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://ebjvoyvi4ums"]
 
-[ext_resource type="Script" path="res://battle-new/EnemyTest.gd" id="1"]
+[ext_resource type="Script" uid="uid://c6m550ahkgbv7" path="res://battle-new/EnemyTest.gd" id="1"]
 
-[node name="TrioTest" type="Node"]
+[node name="TrioTest" type="Node" unique_id=295103620]
 script = ExtResource("1")
 which = 3
