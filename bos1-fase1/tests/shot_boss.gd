@@ -46,6 +46,30 @@ func _ready() -> void:
 		for i in 120:
 			await get_tree().physics_frame
 
+	# Anak bos: foto saat berputar dan saat meluncur.
+	boss._child_timer = 0.0
+	for i in 600:
+		await get_tree().physics_frame
+		if not boss.living_children().is_empty():
+			break
+	var kid: BossChild = boss.living_children()[0] if not boss.living_children().is_empty() else null
+	if kid != null:
+		for i in 300:
+			await get_tree().physics_frame
+			if kid.step == BossChild.Step.SPIN and kid._step_time > 2.5:
+				break
+		await shoot("6c_anak_memutar", 0.0)
+		for i in 400:
+			await get_tree().physics_frame
+			if not is_instance_valid(kid) or kid.step != BossChild.Step.SPIN:
+				break
+		await shoot("6d_anak_meluncur", 0.15)
+		for i in 400:
+			await get_tree().physics_frame
+			if not is_instance_valid(kid) or kid.step == BossChild.Step.BOOM:
+				break
+		await shoot("6e_anak_meledak", 0.08)
+
 	# Paksa lumpuh: hancurkan semua balok kreasi.
 	if boss.move != null:
 		for b in boss.move.blocks:

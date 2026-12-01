@@ -8,8 +8,8 @@ Catatan serah-terima. Kalau sesi Claude hilang, bilang:
 | Apa | Cara |
 |---|---|
 | Main bosnya | Buka `bos1-fase1/BossArena.tscn` di Godot, tekan **F6** |
-| Tes otomatis (60 cek) | `godot --headless --path . res://bos1-fase1/tests/TestBoss.tscn` |
-| Foto layar 11 momen | `godot --path . res://bos1-fase1/tests/ShotBoss.tscn` → hasil di `bos1-fase1/tests/_shots/` |
+| Tes otomatis (86 cek) | `godot --headless --path . res://bos1-fase1/tests/TestBoss.tscn` |
+| Foto layar 14 momen | `godot --path . res://bos1-fase1/tests/ShotBoss.tscn` → hasil di `bos1-fase1/tests/_shots/` |
 
 Godot di laptop ini: `C:\Users\HP\OneDrive\Desktop\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe`
 
@@ -27,6 +27,7 @@ Godot di laptop ini: `C:\Users\HP\OneDrive\Desktop\Godot_v4.7.2-stable_win64.exe
 - **Hanya kepala senyum yang punya HP** (700). Memecah balok tidak mengurangi HP bos.
 - Bos **marah** di HP < 45%: jeda berpikir lebih pendek, ancang-ancang lebih cepat, balok tumbuh lebih cepat.
 - Masuk: **bentuk X goyang-goyang** (2.2 dtk, kebal) → **pecah** jadi kepala + 22 balok.
+- **Anak bos** (peledak berjalan, `BossChild.gd`): lahir di antara bos dan Bara, **menghadap Bara → berputar 4 detik → meluncur (175 px/dtk, auto-aim) → meledak** (18 damage, Bara HP 60). Maksimal **2 sekaligus**. Dipecah sebelum tiba = Bara aman + skor 60. Lahir tiap 5–8 dtk, tapi tiap **1.6–2.6 dtk saat bos LUMPUH**, supaya lumpuh tidak jadi hadiah gratis.
 
 ## Isi folder
 
@@ -35,6 +36,7 @@ Godot di laptop ini: `C:\Users\HP\OneDrive\Desktop\Godot_v4.7.2-stable_win64.exe
 | `BossArena.gd/.tscn` | Arena bos (turunan `BattleArena`). Sinyal `battle_finished` sama dengan arena biasa. |
 | `BossHead.gd` | Kepala: fase ENTER → SPLIT → FIGHT ⇄ PARALYZE → REBUILD → DEAD |
 | `BossBlock.gd` | Satu balok: HP, ikut formasi, terbang bebas (bumerang), terkapar saat lumpuh |
+| `BossChild.gd` | Anak bos (peledak berjalan): SPAWN → AIM → SPIN → DASH → BOOM |
 | `BossBrain.gd` | "Otak bot": menilai keadaan, belajar dari kreasi yang kena, memilih acak-berbobot, tidak mengulang |
 | `BossMove.gd` | Kelas dasar kreasi |
 | `moves/` | 6 kreasi: **Pedang** (tebasan busur), **Kapak** (hantaman + gelombang kejut), **Tameng** (blok damage dari depan), **Kurungan** (mengelilingi pemain), **Bumerang** (lempar & pulang), **Gasing** (gergaji + seruduk) |
@@ -50,7 +52,8 @@ Godot di laptop ini: `C:\Users\HP\OneDrive\Desktop\Godot_v4.7.2-stable_win64.exe
 **Sudah jadi & terverifikasi:**
 - Semua 6 kreasi jalan, otak memakai keenamnya (tes: ~31 kreasi dalam 70 dtk).
 - 2 kreasi sekaligus: 8 macam pasangan muncul dalam 60 dtk, tidak ada pasangan terlarang, dobel ~68% waktu.
-- Masuk X → pecah → bertarung → lumpuh → rakit ulang → menang. 60 cek otomatis lulus.
+- Anak bos jalan penuh: putar 4.1 dtk (nyaris tidak bergerak = mudah ditembak), meluncur 175 px/dtk, ledakan 18 damage; dipecah dulu = 0 damage + skor.
+- Masuk X → pecah → bertarung → lumpuh → rakit ulang → menang. 86 cek otomatis lulus.
 - Kamera saat bos masuk sekarang fokus ke bos supaya X utuh kelihatan (sebelumnya kepotong di atas).
 
 **Belum / bisa dilanjut:**
@@ -63,6 +66,6 @@ Godot di laptop ini: `C:\Users\HP\OneDrive\Desktop\Godot_v4.7.2-stable_win64.exe
 ## Aset yang mungkin perlu kamu gambar sendiri (opsional)
 
 Sekarang semuanya sudah jalan pakai aset yang ada. Kalau mau lebih bagus:
-- **SFX**: balok pecah, bos lumpuh, bos merakit ulang, tebasan pedang, hantaman kapak (sekarang pakai bunyi `ArenaSfx` lama).
+- **SFX**: balok pecah, bos lumpuh, bos merakit ulang, tebasan pedang, hantaman kapak, **anak bos berputar & meledak** (sekarang pakai bunyi `ArenaSfx` lama).
 - **Sprite**: kepala saat lumpuh/pusing (sekarang pakai frame "kena damage" + goyang).
 - Kalau kamu menambah file, taruh di `asset/FelixArea/` lalu ganti path-nya di `BossArt.gd` (untuk gambar).

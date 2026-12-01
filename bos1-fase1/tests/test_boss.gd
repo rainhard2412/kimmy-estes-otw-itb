@@ -8,6 +8,8 @@ extends Node
 ##   - otak memilih berbagai kreasi sendiri (bukan satu pola)
 ##   - memecah semua balok satu kreasi -> lumpuh 10 detik, damage kepala naik
 ##   - setelah lumpuh: rakit ulang semua balok
+##   - ANAK BOS: berputar 4 dtk lalu meluncur & meledak; maks 2 sekaligus;
+##     dipecah lebih dulu = Bara aman; lebih sering lahir saat bos lumpuh
 ##   - bos bisa memakai DUA kreasi sekaligus, tanpa pasangan terlarang,
 ##     dan selalu menyisakan cadangan balok
 ##   - tameng memotong damage dari depan, tidak dari belakang
@@ -42,6 +44,9 @@ func _ready() -> void:
 	print("\n=== Dua kreasi sekaligus ===")
 	await test_double_moves()
 	await test_double_paralyze()
+	print("\n=== Anak bos (peledak berjalan) ===")
+	await test_child()
+	await test_child_in_paralyze()
 	print("\n=== Lumpuh 10 detik ===")
 	await test_paralyze()
 	print("\n=== Tameng ===")
@@ -269,6 +274,132 @@ func test_double_paralyze() -> void:
 	await frames(3)
 	check(b.phase == BossHead.Phase.PARALYZE, "pecah pedang saja -> lumpuh walau bumerang masih jalan")
 	check(b.moves.is_empty(), "kreasi kedua ikut dibatalkan saat lumpuh")
+	await kill_arena(a)
+
+
+## Anak bos: aset 3 frame, alur putar->meluncur->meledak, maksimal 2, damage
+## besar kalau sampai, dan TIDAK melukai kalau dipecah lebih dulu.
+func test_child() -> void:
+	for which: StringName in [&"idle", &"dash", &"boom"]:
+		var f := BossArt.child_frame(which)
+		check(f["tex"] is Texture2D, "frame anak '%s' termuat" % which)
+	check(is_equal_approx(BossConfig.CHILD_SPIN_TIME, 4.0), "waktu memutar 4 detik (%.1f)" % BossConfig.CHILD_SPIN_TIME)
+	check(BossConfig.CHILD_MAX == 2, "maksimal %d anak bersamaan" % BossConfig.CHILD_MAX)
+
+	var a := await make_arena(2468)
+	await skip_intro(a)
+	var b := a.boss
+	var pl: ArenaPlayer = a.player_actor()
+	pl.max_hp = 99999
+	pl.hp = 99999
+	a.invincible = false
+
+	# --- satu anak, dari lahir sampai meledak
+	b._child_timer = 0.0
+	var guard := 0
+	while b.living_children().is_empty() and guard < 600:
+		guard += 1
+		pl.velocity = Vector2.ZERO
+		await get_tree().physics_frame
+	check(not b.living_children().is_empty(), "bos melahirkan anak")
+	var c: BossChild = b.living_children()[0]
+	check(c.is_invulnerable(), "anak kebal sesaat saat lahir")
+	var born_dist := c.global_position.distance_to(pl.center())
+	check(born_dist >= BossConfig.CHILD_MIN_PLAYER_DIST - 3.0 and born_dist <= BossConfig.CHILD_MAX_PLAYER_DIST + 3.0,
+		"anak lahir pada jarak aman & terlihat di layar (%.0f px)" % born_dist)
+
+	guard = 0
+	while c.step != BossChild.Step.SPIN and guard < 300:
+		guard += 1
+		pl.velocity = Vector2.ZERO
+		await get_tree().physics_frame
+	check(c.step == BossChild.Step.SPIN, "anak menghadap Bara lalu BERPUTAR")
+	check(not c.is_invulnerable(), "saat berputar anak bisa dilukai")
+	check(c in a.living_enemies(), "saat berputar anak jadi target auto-aim")
+	var spin_t := 0.0
+	var moved := 0.0
+	var start_pos := c.global_position
+	while c.step == BossChild.Step.SPIN and spin_t < 6.0:
+		pl.velocity = Vector2.ZERO
+		await get_tree().physics_frame
+		spin_t += get_physics_process_delta_time()
+		moved = maxf(moved, c.global_position.distance_to(start_pos))
+	check(absf(spin_t - BossConfig.CHILD_SPIN_TIME) < 0.4, "berputar %.1f detik" % spin_t)
+	check(moved < 12.0, "saat berputar anak hampir diam (%.0f px) -> mudah ditembak" % moved)
+	check(c.step == BossChild.Step.DASH, "selesai berputar -> MELUNCUR")
+
+	await frames(4)
+	check(c.velocity.length() > ArenaConfig.PLAYER_MAX_SPEED,
+		"meluncur (%.0f) lebih cepat dari Bara (%.0f)" % [c.velocity.length(), ArenaConfig.PLAYER_MAX_SPEED])
+	var hp_before := pl.hp
+	guard = 0
+	while c.step == BossChild.Step.DASH and guard < 400:
+		guard += 1
+		pl.velocity = Vector2.ZERO
+		await get_tree().physics_frame
+	check(c.step == BossChild.Step.BOOM, "anak meledak di akhir luncuran")
+	await frames(3)
+	var dealt: int = hp_before - pl.hp
+	check(dealt >= BossConfig.CHILD_BOOM_DAMAGE, "ledakan melukai Bara besar (%d)" % dealt)
+	check(dealt > ArenaConfig.ATTACK_DAMAGE * 2, "damage ledakan > 2x serangan dasar Bara")
+
+	# --- dipecah lebih dulu: Bara TIDAK kena damage
+	b._child_timer = 0.0
+	guard = 0
+	while b.living_children().is_empty() and guard < 600:
+		guard += 1
+		pl.velocity = Vector2.ZERO
+		await get_tree().physics_frame
+	var c2: BossChild = b.living_children()[0]
+	guard = 0
+	while c2.step == BossChild.Step.SPAWN and guard < 120:
+		guard += 1
+		await get_tree().physics_frame
+	var hp2 := pl.hp
+	var score_before: int = a.score
+	var boss_hp_before := b.hp
+	guard = 0
+	while c2.is_alive() and guard < 50:
+		guard += 1
+		hit(c2, 9)
+	await frames(6)
+	check(pl.hp == hp2, "anak dipecah sebelum tiba: Bara TIDAK kena damage")
+	check(a.score > score_before, "memecah anak memberi skor (+%d)" % (a.score - score_before))
+	check(b.hp == boss_hp_before, "memecah anak TIDAK mengurangi HP bos")
+
+	# --- batas 2 sekaligus
+	var max_seen := 0
+	for i in 60 * 30:
+		pl.velocity = Vector2.from_angle(i * 0.02) * 60.0
+		max_seen = maxi(max_seen, b.living_children().size())
+		await get_tree().physics_frame
+	check(max_seen <= BossConfig.CHILD_MAX, "tidak pernah lebih dari %d anak (maks %d)" % [BossConfig.CHILD_MAX, max_seen])
+	check(max_seen >= 1, "anak muncul berulang kali tanpa dipaksa")
+	check(BossConfig.CHILD_SPAWN_PARALYZED_MAX < BossConfig.CHILD_SPAWN_MIN,
+		"saat lumpuh anak lahir lebih sering (%.1f-%.1f vs %.1f-%.1f dtk)" % [
+			BossConfig.CHILD_SPAWN_PARALYZED_MIN, BossConfig.CHILD_SPAWN_PARALYZED_MAX,
+			BossConfig.CHILD_SPAWN_MIN, BossConfig.CHILD_SPAWN_MAX])
+	await kill_arena(a)
+
+
+## Saat bos LUMPUH, anak tetap lahir (dan lebih sering) supaya lumpuh tidak gratis.
+func test_child_in_paralyze() -> void:
+	var a := await make_arena(1357)
+	await skip_intro(a)
+	var b := a.boss
+	var pl: ArenaPlayer = a.player_actor()
+	pl.max_hp = 99999
+	pl.hp = 99999
+	var born := {"n": 0}
+	b.child_spawned.connect(func(_c: BossChild) -> void: born["n"] = int(born["n"]) + 1)
+	b._enter_paralyze()
+	check(b.phase == BossHead.Phase.PARALYZE, "bos dipaksa lumpuh")
+	var t := 0.0
+	while b.phase == BossHead.Phase.PARALYZE and t < 10.5:
+		pl.velocity = Vector2.ZERO
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	check(int(born["n"]) >= 2, "selama 10 dtk lumpuh, %d anak lahir (lumpuh tidak gratis)" % born["n"])
 	await kill_arena(a)
 
 
