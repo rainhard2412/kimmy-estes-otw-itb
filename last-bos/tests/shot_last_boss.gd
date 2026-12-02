@@ -1,0 +1,108 @@
+extends Node
+## Ambil foto layar Bos Terakhir pada momen-momen penting (untuk pemeriksaan
+## mata, bukan aset game).
+##   godot --path . res://last-bos/tests/ShotLastBoss.tscn
+## Hasil: last-bos/tests/_shots/*.png
+
+const ArenaScene := preload("res://last-bos/LastBossArena.tscn")
+
+var arena: LastBossArena = null
+var boss: LastBoss = null
+
+
+func _ready() -> void:
+	DisplayServer.window_set_size(Vector2i(1280, 720))
+	arena = ArenaScene.instantiate()
+	arena.rng_seed = 20261202
+	arena.invincible = true
+	add_child(arena)
+	await get_tree().physics_frame
+	boss = arena.boss
+
+	await shoot("1_masuk", 0.7)
+	await shoot("2_idle", 2.2)
+	# Batu planet sedang terbang.
+	boss._rock_left = 0.0
+	await shoot("3_batu_planet", 0.45)
+
+	# Skill MATA: bola merah menyembur, lalu mengejar.
+	await use(&"eye")
+	await shoot("4_mata_ancang", 0.5)
+	await shoot("5_mata_bola", 1.3)
+	await shoot("6_mata_mengejar", 1.4)
+	# Buta: paksa supaya terlihat di foto.
+	arena.blind_player(LastBossConfig.BLIND_TIME)
+	await shoot("7_buta", 0.5)
+	arena.clear_blind()
+	await wait(1.0)
+
+	# Skill PORTAL.
+	await use(&"portal")
+	arena.clear_blind()
+	await shoot("8_portal_muncul", 1.0)
+	arena.clear_blind()
+	await shoot("9_portal_aktif", 1.2)
+	# Tersedot: taruh Bara di portal terdekat.
+	var p := nearest_portal()
+	if p != null:
+		arena.clear_blind()
+		arena.capture_player(p.global_position, LastBossConfig.ROOT_TIME)
+		await shoot("10_tersedot", 0.4)
+		arena.release_player()
+	await wait(3.0)
+
+	# Skill PETIR: tanda, lalu sambaran.
+	arena.clear_blind()
+	await use(&"lightning")
+	arena.clear_blind()
+	await shoot("11_petir_tanda", LastBossConfig.SKILL_WINDUP + 0.6)
+	await shoot("12_petir_sambar", 0.45)
+	await shoot("13_petir_lagi", 1.0)
+
+	# Marah (HP < 40%).
+	boss.hp = int(boss.max_hp * 0.3)
+	await shoot("14_marah", 1.2)
+
+	# Tumbang.
+	boss.hurt(9999, Vector2.DOWN, 0.0)
+	await shoot("15_tumbang", 1.0)
+	print("selesai")
+	get_tree().quit()
+
+
+func wait(seconds: float) -> void:
+	var n := int(ceil(seconds * Engine.physics_ticks_per_second))
+	for i in n:
+		await get_tree().physics_frame
+
+
+## Paksa bos memakai skill `id` (tunggu sampai dia idle).
+func use(id: StringName) -> void:
+	for i in 1200:
+		if boss.use_skill(id):
+			return
+		await get_tree().physics_frame
+
+
+func nearest_portal() -> LastBossPortal:
+	var best: LastBossPortal = null
+	var bd := INF
+	var pl := arena.player_actor()
+	for c in arena.actors_layer().get_children():
+		var p := c as LastBossPortal
+		if p == null or not p.is_open():
+			continue
+		var d: float = p.global_position.distance_to(pl.center())
+		if d < bd:
+			bd = d
+			best = p
+	return best
+
+
+func shoot(shot_name: String, wait_seconds: float) -> void:
+	await wait(wait_seconds)
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("res://last-bos/tests/_shots/%s.png" % shot_name)
+	print("foto %s  fase=%s skill=%s hp=%d" % [shot_name,
+		boss.phase if boss else -1, boss.current_skill if boss else "-", boss.hp if boss else -1])
