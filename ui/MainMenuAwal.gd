@@ -8,7 +8,7 @@ extends Control
 ##   READY     "click / press SPACE to launch" — ESC goes back to the mode cards
 ##   LAUNCHING ship charges up, then jumps to hyperspace -> battle scene
 
-## Endless Mode: arena real-time tanpa akhir (lihat Chapter/Endless/).
+## Combat Mode: arena real-time tanpa akhir (lihat Chapter/Endless/).
 const BATTLE_SCENE := "res://Chapter/Endless/EndlessArena.tscn"
 ## Story Mode dimulai dari layar judul Bab 1 (alur Bab 1 ada di Chapter/Chapter1/Bab1.gd).
 const CHAPTER1_SCENE := "res://Chapter/Chapter1/JudulBab1.tscn"
@@ -18,7 +18,7 @@ const TIPS := [
 	"TIP: Dash (Spasi) membuat Bara kebal sesaat — pakai untuk menembus panah.",
 	"TIP: Mana penuh? Lepas ultimate, lalu pukul drum pas di lingkaran.",
 	"TIP: Di Story Mode kamu tidak akan game over. Haikal selalu siap membantu.",
-	"TIP: Di Endless Mode, bertahanlah selama mungkin dan cetak skor tertinggi!",
+	"TIP: Di Combat Mode, bertahanlah selama mungkin dan cetak skor tertinggi!",
 ]
 
 const CARD_IDLE := Color(0.72, 0.72, 0.8)
@@ -39,9 +39,9 @@ enum Phase { IDLE, MODE, SHIP_IN, READY, LAUNCHING }
 @export var story_button_texture: Texture2D
 ## Gambar Story Mode saat disorot mouse (opsional).
 @export var story_button_hover_texture: Texture2D
-## Gambar tombol Endless Mode. Kalau diisi, teks bawaan tombol disembunyikan.
+## Gambar tombol Combat Mode. Kalau diisi, teks bawaan tombol disembunyikan.
 @export var endless_button_texture: Texture2D
-## Gambar Endless Mode saat disorot mouse (opsional).
+## Gambar Combat Mode saat disorot mouse (opsional).
 @export var endless_button_hover_texture: Texture2D
 
 @export_group("Pesawat (opsional)")
@@ -134,6 +134,7 @@ func _ready() -> void:
 	_apply_art()
 	_skin_card(_story_button, story_button_texture, story_button_hover_texture)
 	_skin_card(_endless_button, endless_button_texture, endless_button_hover_texture)
+	_dress_cards()
 	_setup_start_click_mask()
 	if ship_texture:
 		_ship.texture = ship_texture
@@ -553,7 +554,7 @@ func _choose_mode(story: bool) -> void:
 	_mode_panel.hide()
 	await _ship_fly_in()
 
-	_launch_mode.text = "STORY MODE" if story else "ENDLESS MODE"
+	_launch_mode.text = "STORY MODE" if story else "COMBAT MODE"
 	_launch_tip.text = TIPS.pick_random()
 	_launch_ui.show()
 	_launch_ui.modulate.a = 0.0
@@ -889,3 +890,101 @@ func _tombol_simpanan(nama: String, teks: String, lanjut: bool) -> Button:
 	b.pressed.connect(_pilih_simpanan.bind(lanjut))
 	b.mouse_entered.connect(b.grab_focus)
 	return b
+
+
+# ------------------------------------------------------------------ kartu mode
+
+## Mempercantik kedua kartu mode lewat kode (tidak ada aset baru):
+## font Poppins, garis aksen tipis di bawah nama mode, dan satu lambang kecil
+## per mode yang digambar sendiri — buku terbuka untuk Story, pedang bersilang
+## untuk Combat. Panel judul "PILIH MODE" & tombol KEMBALI ikut Poppins.
+func _dress_cards() -> void:
+	var tebal := Bab1Font.font("bold")
+	var sedang := Bab1Font.font("medium")
+	var biasa := Bab1Font.font("regular")
+	if tebal == null:
+		return   # file Poppins belum ada: biarkan tampilan bawaan
+
+	# Judul panel & tombol kembali.
+	_mode_title.add_theme_font_override("font", _spaced(sedang, 4))
+	_mode_back_button.add_theme_font_override("font", sedang)
+
+	for data in [
+		{"card": _story_button, "icon": 0},
+		{"card": _endless_button, "icon": 1},
+	]:
+		var card: Button = data["card"]
+		if card.get_node_or_null("Name") == null:
+			continue   # kartu sedang memakai artwork dari Inspector
+		var nama: Label = card.get_node("Name")
+		var desc: Label = card.get_node("Desc")
+		nama.add_theme_font_override("font", _spaced(tebal, 2))
+		desc.add_theme_font_override("font", biasa)
+		# Deskripsi dua baris: rapatkan supaya tetap di dalam kartu.
+		desc.add_theme_constant_override("line_spacing", -1)
+
+		# Garis aksen tipis di bawah nama mode, melebar saat kartu disorot.
+		var garis := ColorRect.new()
+		garis.name = "Aksen"
+		garis.color = Color(0.6, 0.78, 1.0, 0.5)
+		garis.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		garis.anchor_left = 0.5
+		garis.anchor_right = 0.5
+		garis.offset_left = -13.0
+		garis.offset_right = 13.0
+		garis.offset_top = 25.0
+		garis.offset_bottom = 26.0
+		card.add_child(garis)
+
+		# Lambang mode: digambar lewat kode di pojok kiri atas kartu.
+		var lambang := Control.new()
+		lambang.name = "Lambang"
+		lambang.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lambang.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		lambang.size = Vector2(14, 14)
+		lambang.position = Vector2(8.0, 7.0)
+		var jenis: int = data["icon"]
+		lambang.draw.connect(_draw_card_icon.bind(lambang, jenis))
+		card.add_child(lambang)
+
+
+## Poppins dengan jarak antarhuruf (nama mode terasa lebih berkelas).
+func _spaced(font: Font, spacing: int) -> Font:
+	if font == null:
+		return null
+	var fv := FontVariation.new()
+	fv.base_font = font
+	fv.spacing_glyph = spacing
+	return fv
+
+
+## Lambang kartu: 0 = buku terbuka (Story), 1 = dua pedang bersilang (Combat).
+func _draw_card_icon(cv: Control, jenis: int) -> void:
+	var col := Color(0.72, 0.84, 1.0, 0.75)
+	var c := cv.size * 0.5
+	if jenis == 0:
+		# Buku terbuka: dua halaman miring + punggung di tengah.
+		var kiri := PackedVector2Array([
+			c + Vector2(-5.5, -3.5), c + Vector2(-0.5, -2.2),
+			c + Vector2(-0.5, 4.0), c + Vector2(-5.5, 2.6)])
+		var kanan := PackedVector2Array([
+			c + Vector2(5.5, -3.5), c + Vector2(0.5, -2.2),
+			c + Vector2(0.5, 4.0), c + Vector2(5.5, 2.6)])
+		cv.draw_colored_polygon(kiri, Color(col, 0.28))
+		cv.draw_colored_polygon(kanan, Color(col, 0.28))
+		for poly: PackedVector2Array in [kiri, kanan]:
+			var tepi: PackedVector2Array = poly.duplicate()
+			tepi.append(poly[0])
+			cv.draw_polyline(tepi, col, 1.0)
+		cv.draw_line(c + Vector2(0, -2.4), c + Vector2(0, 4.0), col, 1.0)
+	else:
+		# Dua pedang bersilang: bilah + gagang + pelindung tangan.
+		for arah: float in [-1.0, 1.0]:
+			var ujung := c + Vector2(arah * 5.0, -4.6)
+			var pangkal := c + Vector2(-arah * 3.6, 4.6)
+			cv.draw_line(pangkal, ujung, col, 1.6)
+			cv.draw_line(ujung, ujung - Vector2(arah * 1.6, -1.6), Color(col, 0.9), 1.0)
+			# Pelindung tangan, tegak lurus bilahnya.
+			var sisi := (ujung - pangkal).normalized().orthogonal() * 2.2
+			var guard := pangkal + (ujung - pangkal) * 0.2
+			cv.draw_line(guard - sisi, guard + sisi, col, 1.0)

@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+; Foto layar peringatan & studio intro (dev-only, cek tampilan).
+;   godot --path . --resolution 1280x720 res://Chapter/tests/TesIntro.tscn
+
+[ext_resource type="Script" path="res://Chapter/tests/tes_intro.gd" id="1"]
+
+[node name="TesIntro" type="Node"]
+script = ExtResource("1")
