@@ -309,6 +309,27 @@ static func make_tiang_rig() -> TiangRig:
 	return TIANG_MODEL.instantiate() as TiangRig
 
 
+## Rig A Cradle: kepala + tangan + lengan dari asset/a-cradle. Lihat ACradleRig.gd.
+const CRADLE_MODEL := preload("res://battle-new/enemies/ACradleModel.tscn")
+
+
+static func make_cradle_rig() -> ACradleRig:
+	return CRADLE_MODEL.instantiate() as ACradleRig
+
+
+## Bintang & ekornya untuk serangan proyektil A Cradle (attack_2 / attack_4).
+const CRADLE_STAR := preload("res://asset/a-cradle/cradle-star.png")
+const CRADLE_STAR_TRAIL := preload("res://asset/a-cradle/cradle-star-trail.png")
+
+
+static func cradle_star_texture() -> Texture2D:
+	return CRADLE_STAR
+
+
+static func cradle_star_trail_texture() -> Texture2D:
+	return CRADLE_STAR_TRAIL
+
+
 ## Satu pose Gundam sebagai frame PoseAnimator. Potongan AtlasTexture dibuat
 ## sekali lalu dipakai bersama (arena bisa dibuat ulang berkali-kali).
 static func _gundam(pose: StringName) -> Dictionary:

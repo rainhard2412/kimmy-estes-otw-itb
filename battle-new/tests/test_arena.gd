@@ -441,6 +441,7 @@ func test_projectile() -> void:
 	check(p != null, "peluru dibuat")
 	await frames(6)
 	check(pl.hp < hp_before, "peluru supercepat tetap kena (tidak menembus badan)")
+	await frames(10)   # tunggu fade 0.08 dtk (_vanish) — jalan di idle frame, bukan physics
 	check(not is_instance_valid(p) or p.is_queued_for_deletion(), "peluru hilang setelah kena")
 
 	# Peluru yang terbang ke luar arena harus hilang sendiri.

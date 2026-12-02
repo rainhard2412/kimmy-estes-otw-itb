@@ -114,7 +114,7 @@ func _ready() -> void:
 		_rng.randomize()
 	ArenaInput.install()
 	if waves.is_empty():
-		waves = ArenaWaves.standard()
+		waves = ArenaWaves.cradle_test()
 
 	_sfx = ArenaSfx.new()
 	add_child(_sfx)

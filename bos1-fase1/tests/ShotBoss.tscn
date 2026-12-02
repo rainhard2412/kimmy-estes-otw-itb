@@ -1,9 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://b76shecg3mlvw"]
 
-; Foto layar Bos 1 Fase 1 (pemeriksaan visual).
-;   godot --path . res://bos1-fase1/tests/ShotBoss.tscn
+[ext_resource type="Script" uid="uid://b4gw2tebxxs66" path="res://bos1-fase1/tests/shot_boss.gd" id="1"]
 
-[ext_resource type="Script" path="res://bos1-fase1/tests/shot_boss.gd" id="1"]
-
-[node name="ShotBoss" type="Node"]
+[node name="ShotBoss" type="Node" unique_id=1664793625]
 script = ExtResource("1")

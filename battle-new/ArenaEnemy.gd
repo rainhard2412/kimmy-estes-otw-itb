@@ -10,6 +10,11 @@ extends ArenaActor
 ##   MBAH (Mbah Bagas): menjaga jarak. Kalau tidak perlu bergerak cukup lama,
 ##                      mengisi bola api yang membesar, lalu melepaskannya.
 ##
+##   CRADLE (A Cradle, bos): melayang MENGELILINGI Bara, kedua tangan selalu
+##                      menghadapnya. Kepala tidak melukai, tangannya ya (sentuh =
+##                      kena). Serangan: angkat tangan -> mencakar sambil
+##                      melayang mengejar Bara sedikit lebih cepat dari Bara.
+##
 ##   TIANG (Tiang Dunia): hampir diam, model 3D. Berdengung (garis merah menunjuk
 ##                      Bara, terkunci di tengah ancang-ancang) -> menyodok
 ##                      sepanjang garis (bahaya hanya sebentar) -> pulih.
@@ -24,7 +29,7 @@ extends ArenaActor
 ## dasar membuat musuh tidak pernah menyerang). Pukulan hanya mendorong.
 ## Semua angka di ArenaConfig.gd; varian per musuh di ArenaEnemyData.gd.
 
-enum Kind { CHASER, ARCHER, TIANG, HEALER, TOMBAK, MBAH }
+enum Kind { CHASER, ARCHER, TIANG, HEALER, TOMBAK, MBAH, CRADLE }
 enum State { SPAWNING, MOVE, WINDUP, ATTACK, RECOVER, DEAD }
 
 const SPAWN_TIME := 0.6
@@ -61,7 +66,18 @@ var _rng := RandomNumberGenerator.new()
 var _tiang: TiangRig = null          ## rig 3D, hanya untuk Kind.TIANG
 var _aim_dist := 1000.0              ## jarak ke Bara saat bidikan terakhir diperbarui
 var _strike_hit := false
-var _current_attack := &"attack"   ## animasi serangan Tiang yang sedang dimainkan
+var _current_attack := &"attack"   ## animasi serangan Tiang/Cradle yang sedang dimainkan
+var _cradle: ACradleRig = null      ## rig tangan, hanya untuk Kind.CRADLE
+var _attack_cd := 0.0               ## Cradle: sisa jeda sebelum boleh menyerang lagi
+var _charge_star: CradleChargeStar = null   ## Cradle attack_2: bintang di sela telapak
+var _shots_done := 0                ## Cradle attack_2: sudah menembak berapa kali
+var _shot_fired := false            ## Cradle attack_2: tembakan siklus ini sudah lepas?
+var _beam_dir := Vector2.RIGHT      ## Cradle attack_2: arah sinar yang DIKUNCI saat tembak
+var _swarm_spawned := 0             ## Cradle attack_4: bintang yang sudah muncul
+var _swarm_total := 0               ## Cradle attack_4: target jumlah bintang serangan ini
+var _swarm_stars: Array[CradleStar] = []   ## Cradle attack_4: bintang yang masih hidup
+var _swarm_flew := false            ## Cradle attack_4: penanda star_fly_out sudah lewat?
+var _swarm_snap_from := Vector2.ZERO  ## Cradle attack_4: titik awal melesat ke atas Bara
 
 # --- angka per-musuh (diisi setup() dari ArenaConfig + penimpa ArenaEnemyData)
 var heal_radius := ArenaConfig.HEALER_HEAL_RADIUS
@@ -114,6 +130,7 @@ func setup(d: EnemyData) -> void:
 			ArenaEnemyData.Behavior.HEALER: kind = Kind.HEALER
 			ArenaEnemyData.Behavior.TOMBAK: kind = Kind.TOMBAK
 			ArenaEnemyData.Behavior.MBAH: kind = Kind.MBAH
+			ArenaEnemyData.Behavior.CRADLE: kind = Kind.CRADLE
 		size_scale = maxf(ad.size_scale, 0.3)
 		_knock_taken = maxf(ad.knockback_taken, 0.0)
 		_arrows = maxi(ad.arrows_per_shot, 1)
@@ -164,6 +181,14 @@ func setup(d: EnemyData) -> void:
 		_windup = fireball_charge_time * windup_mult
 		radius = ArenaConfig.MBAH_RADIUS * size_scale
 		ArenaArt.apply_mbah_poses(rig)
+	elif kind == Kind.CRADLE:
+		_speed = ArenaConfig.CRADLE_SPEED * speed_mult
+		_accel = ArenaConfig.CRADLE_ACCEL
+		# Lama mengangkat tangan = lama animasi `windup` (diatur di editor).
+		_cradle_rig().body_scale = ArenaConfig.CRADLE_BODY_SCALE
+		_windup = maxf(_cradle.pose_length(&"windup"), 0.2) * ArenaConfig.CRADLE_WINDUP_MULT * windup_mult
+		radius = ArenaConfig.CRADLE_RADIUS * ArenaConfig.CRADLE_BODY_SCALE * size_scale
+		_attack_cd = 1.0   # jangan langsung menyerang saat muncul
 	elif kind == Kind.TIANG:
 		_speed = ArenaConfig.TIANG_SPEED * speed_mult
 		_accel = ArenaConfig.TIANG_ACCEL
@@ -195,6 +220,17 @@ func _tiang_rig() -> TiangRig:
 	return _tiang
 
 
+## Rig A Cradle (scene ACradleModel.tscn), menggantikan PoseAnimator bawaan.
+func _cradle_rig() -> ACradleRig:
+	if _cradle == null:
+		_cradle = ArenaArt.make_cradle_rig()
+		remove_child(rig)
+		rig.queue_free()
+		rig = _cradle
+		add_child(rig)
+	return _cradle
+
+
 func _init() -> void:
 	super._init()
 	collision_layer = LAYER_ENEMY
@@ -208,6 +244,10 @@ func _ready() -> void:
 	_rng.randomize()
 	rig.scale = Vector2(size_scale, size_scale)
 	_make_body_shape(radius, -9.0 * size_scale)
+	# A Cradle melayang menembus asteroid (badannya besar; terjepit asteroid
+	# membuat pola serangnya rusak). Musuh lain tetap menabrak dinding/asteroid.
+	if kind == Kind.CRADLE:
+		collision_mask = 0
 	_strafe_sign = 1.0 if _rng.randf() < 0.5 else -1.0
 	# Tembakan pertama pemanah diacak supaya tidak semua menembak bersamaan.
 	_shoot_timer = _rng.randf_range(0.8, ArenaConfig.ARCHER_SHOOT_INTERVAL)
@@ -237,7 +277,7 @@ func _physics_process(delta: float) -> void:
 	if pl != null:
 		var to := pl.center() - center()
 		# Tiang tidak menoleh kiri-kanan: seluruh modelnya diputar membidik.
-		if absf(to.x) > 2.0 and state != State.ATTACK and kind != Kind.TIANG:
+		if absf(to.x) > 2.0 and state != State.ATTACK and kind != Kind.TIANG and kind != Kind.CRADLE:
 			rig.facing_right = to.x > 0.0
 
 	match state:
@@ -250,6 +290,8 @@ func _physics_process(delta: float) -> void:
 		State.MOVE:
 			if kind == Kind.TIANG:
 				_drift_tiang(dt, pl)
+			elif kind == Kind.CRADLE:
+				_orbit_cradle(dt, pl)
 			elif kind == Kind.HEALER:
 				_move_healer(dt, pl)
 			elif kind == Kind.TOMBAK:
@@ -265,6 +307,8 @@ func _physics_process(delta: float) -> void:
 				_process_heal_cast(dt)
 			elif kind == Kind.MBAH:
 				_process_fireball_charge(dt, pl)
+			elif kind == Kind.CRADLE:
+				_process_cradle_windup(dt, pl)
 			else:
 				_process_windup(dt, pl)
 		State.ATTACK:
@@ -280,8 +324,13 @@ func _physics_process(delta: float) -> void:
 				recover = ArenaConfig.MBAH_RECOVER
 			elif kind == Kind.HEALER:
 				recover = 0.35   # pose menyebar selesai, lalu bebas lagi
+			elif kind == Kind.CRADLE:
+				recover = 0.3    # jeda sebenarnya = _attack_cd, sambil berputar lagi
+				_aim_cradle(dt, pl)
 			if _state_time >= recover:
 				_enter(State.MOVE)
+	if kind == Kind.CRADLE and state != State.SPAWNING:
+		_cradle_contact(pl)
 	step_motion(dt, 6.0)
 	_overlay.queue_redraw()
 
@@ -297,7 +346,18 @@ func _enter(s: State) -> void:
 			_aim_locked = false
 			if kind == Kind.TIANG:
 				_current_attack = _pick_tiang_attack()   # dipilih sekarang supaya peringatan cocok
-			rig.play(&"windup")
+			if kind == Kind.CRADLE:
+				# Serangan dipilih SEBELUM ancang-ancang: tiap serangan punya
+				# animasi ancang-ancangnya sendiri (attack_2 memakai
+				# attack_2_windup; attack_4 tidak pakai, 1,6 detik pertamanya
+				# sudah jadi ancang-ancang).
+				_current_attack = _pick_cradle_attack()
+				_reset_cradle_attack()
+				rig.play(_cradle_windup_pose())
+				_windup = maxf(rig.pose_length(_cradle_windup_pose()), 0.2) \
+					* ArenaConfig.CRADLE_WINDUP_MULT
+			else:
+				rig.play(&"windup")
 		State.ATTACK:
 			rig.tint(Color.WHITE)
 			_lunge_hit = false
@@ -370,6 +430,12 @@ func _process_windup(dt: float, pl: ArenaActor) -> void:
 
 
 func _process_attack(_dt: float, pl: ArenaActor) -> void:
+	if kind == Kind.CRADLE:
+		match _current_attack:
+			&"attack_2": _process_cradle_beams(_dt, pl)
+			&"attack_4": _process_cradle_swarm(_dt, pl)
+			_: _process_claw(_dt, pl)
+		return
 	if kind == Kind.TIANG:
 		_process_strike(pl)
 		return
@@ -391,6 +457,299 @@ func _process_attack(_dt: float, pl: ArenaActor) -> void:
 	if _state_time >= ArenaConfig.CHASER_LUNGE_TIME:
 		velocity *= 0.3
 		_enter(State.RECOVER)
+
+
+# ------------------------------------------------------------------ A Cradle
+
+## Melayang mengelilingi Bara pada jarak CRADLE_ORBIT_RANGE (arah putar sesekali
+## berganti), tangannya terus menghadap Bara. Menyerang kalau jedanya habis dan
+## Bara cukup dekat.
+func _orbit_cradle(dt: float, pl: ArenaActor) -> void:
+	if pl == null or not pl.is_alive():
+		_drift(dt)
+		return
+	_attack_cd -= dt
+	_strafe_timer -= dt
+	if _strafe_timer <= 0.0:
+		_strafe_timer = _rng.randf_range(ArenaConfig.CRADLE_TURN_EVERY.x, ArenaConfig.CRADLE_TURN_EVERY.y)
+		_strafe_sign = -_strafe_sign
+	var to := pl.center() - center()
+	var dist := to.length()
+	var dir := to / maxf(dist, 0.001)
+	# Menyamping (mengitari) + koreksi jarak supaya tetap di lingkaran.
+	# Koreksi jarak dibuat lebih kuat dari gerak menyamping, supaya setelah
+	# mencakar (yang membuatnya menempel) ia benar-benar menjauh lagi.
+	var radial := clampf((dist - ArenaConfig.CRADLE_ORBIT_RANGE) / 40.0, -1.0, 1.0)
+	var want := dir.orthogonal() * _strafe_sign + dir * radial * 2.0
+	# Tanpa _avoid_obstacles: Cradle menembus asteroid, jadi tidak perlu memutar.
+	want = (want.normalized() + _separation()).limit_length(1.0)
+	_steer(dt, want * _speed)
+	_aim_cradle(dt, pl)
+	# Mencakar hanya dari jarak yang pantas: tidak boleh langsung mencakar lagi
+	# dari posisi menempel sehabis cakaran sebelumnya.
+	if _attack_cd <= 0.0 and dist <= ArenaConfig.CRADLE_TRIGGER_RANGE \
+			and dist >= ArenaConfig.CRADLE_ORBIT_RANGE * ArenaConfig.CRADLE_ATTACK_MIN_RANGE:
+		_enter(State.WINDUP)
+
+
+## Ancang-ancang: melambat, tangan tetap membidik Bara. Serangan sudah dipilih
+## di _enter(WINDUP), jadi animasi yang jalan sudah milik serangan itu.
+func _process_cradle_windup(dt: float, pl: ArenaActor) -> void:
+	velocity = velocity.lerp(Vector2.ZERO, 1.0 - exp(-5.0 * dt))
+	_aim_cradle(dt, pl)
+	if _cradle_windup_pose() == &"" or _state_time >= _windup:
+		_enter(State.ATTACK)
+		rig.play(_cradle_attack_pose(), _cradle_attack_speed())
+		if _current_attack == &"attack_4":
+			_swarm_snap_from = center()   # titik awal melesat ke atas Bara
+
+
+## Kecepatan putar animasi serangan. attack_2: satu siklus `attack_2_shoot`
+## = satu tembakan, jadi dipercepat/diperlambat supaya siklusnya sama dengan
+## CRADLE_BEAM_SHOT_INTERVAL (0 = kecepatan asli animasinya).
+func _cradle_attack_speed() -> float:
+	if _current_attack == &"attack_2" and ArenaConfig.CRADLE_BEAM_SHOT_INTERVAL > 0.0:
+		var cycle := _cradle.pose_length(&"attack_2_shoot")
+		if cycle > 0.0:
+			return cycle / ArenaConfig.CRADLE_BEAM_SHOT_INTERVAL
+	return 1.0
+
+
+## Animasi ancang-ancang untuk serangan yang dipilih. &"" = tanpa ancang-ancang
+## (attack_4: awal animasinya sendiri sudah jadi ancang-ancang).
+func _cradle_windup_pose() -> StringName:
+	match _current_attack:
+		&"attack_2":
+			return &"attack_2_windup" if _cradle.has_pose(&"attack_2_windup") else &"windup"
+		&"attack_4":
+			return &""
+		_:
+			return &"windup"
+
+
+## Animasi yang dimainkan saat SERANGAN berjalan. Nama serangan di
+## CRADLE_ATTACKS tidak selalu sama dengan nama animasinya: attack_2 menembak
+## dengan animasi berulang `attack_2_shoot` (satu siklus = satu tembakan).
+func _cradle_attack_pose() -> StringName:
+	return _cradle_pose_for(_current_attack)
+
+
+static func _cradle_pose_for(attack: StringName) -> StringName:
+	return &"attack_2_shoot" if attack == &"attack_2" else attack
+
+
+## Bersihkan sisa-sisa serangan sebelumnya sebelum serangan baru dimulai.
+func _reset_cradle_attack() -> void:
+	_shots_done = 0
+	_shot_fired = false
+	_swarm_spawned = 0
+	_swarm_flew = false
+	_swarm_total = _rng.randi_range(ArenaConfig.CRADLE_SWARM_COUNT.x, ArenaConfig.CRADLE_SWARM_COUNT.y)
+	_drop_charge_star()
+
+
+func _drop_charge_star() -> void:
+	if _charge_star != null and is_instance_valid(_charge_star):
+		_charge_star.queue_free()
+	_charge_star = null
+
+
+# --- attack_2: empat sinar bintang (hitscan) ---
+
+## Satu siklus `attack_2_shoot` = satu tembakan. Bintang terbentuk di sela
+## telapak sampai penanda `fire_star` lewat, lalu ditembak sebagai sinar lurus.
+## Bidikan MENEMPEL pada Bara sampai detik tembak, lalu dikunci untuk tembakan itu.
+func _process_cradle_beams(dt: float, pl: ArenaActor) -> void:
+	velocity = velocity.lerp(Vector2.ZERO, 1.0 - exp(-6.0 * dt))   # berhenti di tempat
+	var fire_at := _cradle.marker_time(&"attack_2_shoot", &"fire_star")
+	var cycle := maxf(_cradle.pose_length(&"attack_2_shoot"), 0.01)
+	if fire_at < 0.0:
+		fire_at = cycle * 0.5   # animasi belum punya penanda: tembak di tengah siklus
+	var at := _cradle.anim_position()
+	if at < 0.0:
+		at = 0.0
+
+	# Sebelum tembak: terus membidik Bara (bidikan baru dikunci saat lepas).
+	if not _shot_fired:
+		_aim_cradle(dt, pl)
+		if _charge_star == null or not is_instance_valid(_charge_star):
+			_charge_star = CradleChargeStar.new()
+			var layer: Node = arena.fx_layer() if arena != null and is_instance_valid(arena) else self
+			layer.add_child(_charge_star)
+		_charge_star.global_position = _cradle.palms_midpoint()
+		_charge_star.advance(dt, at / maxf(fire_at, 0.01))
+		if at >= fire_at:
+			_fire_cradle_beam(pl)
+	# Siklus animasi berulang (loop): begitu waktunya kembali ke awal, siapkan
+	# tembakan berikutnya.
+	elif at < fire_at:
+		_shot_fired = false
+
+	if _shots_done >= ArenaConfig.CRADLE_BEAM_SHOTS:
+		_attack_cd = ArenaConfig.CRADLE_COOLDOWN
+		_drop_charge_star()
+		_enter(State.RECOVER)
+		rig.play(&"idle")
+
+
+## Lepas satu sinar: arah dikunci sekarang, kena-tidaknya dihitung SEKALI.
+func _fire_cradle_beam(pl: ArenaActor) -> void:
+	_shot_fired = true
+	_shots_done += 1
+	_drop_charge_star()
+	var from := _cradle.fingertip(false)
+	var dir := Vector2.from_angle(_cradle.get_node("%Aim").global_rotation + PI * 0.5)
+	if pl != null and pl.is_alive():
+		var to_pl := pl.center() - from
+		if to_pl.length_squared() > 0.0001:
+			dir = to_pl.normalized()
+	_beam_dir = dir
+	if arena == null or not is_instance_valid(arena):
+		return
+	CradleBeam.spawn(arena.projectile_layer(), from, dir,
+		ArenaConfig.CRADLE_BEAM_HALF_WIDTH, ArenaConfig.CRADLE_BEAM_LINGER)
+	ArenaFx.spawn(arena.fx_layer(), ArenaFx.Kind.SHOT, from, dir, 1.2)
+	arena.on_enemy_shot(self)
+	# Hitscan: satu uji garis, saat ini saja. Asteroid tidak menghalangi.
+	if pl != null and pl.is_alive() and not pl.is_invulnerable() \
+			and CradleBeam.hits(from, dir, ArenaConfig.CRADLE_BEAM_HALF_WIDTH,
+				pl.center(), pl.radius, ArenaConfig.CRADLE_HIT_GRACE):
+		arena.on_enemy_melee_hit(self, ArenaConfig.CRADLE_BEAM_DAMAGE, dir, ArenaConfig.CRADLE_BEAM_KNOCKBACK)
+
+
+# --- attack_4: gerombolan bintang ---
+
+## Cradle mengunci posisi di ATAS Bara dan mengikutinya sampai animasi selesai.
+## Bintang muncul di ujung jari antara penanda star_start_spawn dan star_fly_out,
+## lalu semuanya menyebar ke samping Cradle.
+func _process_cradle_swarm(dt: float, pl: ArenaActor) -> void:
+	_hover_above(dt, pl)
+	_aim_cradle(dt, pl)
+	var t0 := _cradle.marker_time(&"attack_4", &"star_start_spawn")
+	var t1 := _cradle.marker_time(&"attack_4", &"star_fly_out")
+	var total_len := maxf(_cradle.pose_length(&"attack_4"), 0.01)
+	if t0 < 0.0 or t1 < 0.0 or t1 <= t0:
+		t0 = total_len * 0.8                     # animasi belum punya penanda
+		t1 = total_len * 0.95
+	var at := _cradle.anim_position()
+	if at < 0.0:
+		at = _state_time
+
+	# Muncul bertahap: jumlahnya dibagi rata sepanjang jendela penanda, jadi
+	# memindahkan penanda di editor otomatis mengubah lajunya.
+	if at >= t0 and _swarm_spawned < _swarm_total:
+		var frac := clampf((at - t0) / maxf(t1 - t0, 0.001), 0.0, 1.0)
+		var want := int(ceil(frac * float(_swarm_total)))
+		while _swarm_spawned < want and _swarm_spawned < _swarm_total:
+			_spawn_swarm_star()
+
+	if not _swarm_flew and at >= t1:
+		_swarm_flew = true
+		while _swarm_spawned < _swarm_total:   # sisa yang belum muncul: keluar sekarang
+			_spawn_swarm_star()
+		_release_swarm()
+
+	if at >= total_len or _state_time >= total_len:
+		if not _swarm_flew:
+			_swarm_flew = true
+			_release_swarm()
+		_attack_cd = ArenaConfig.CRADLE_COOLDOWN
+		_enter(State.RECOVER)
+		rig.play(&"idle")
+
+
+## Cradle SELALU di atas Bara selama attack_4: titik tujuannya = X Bara, dan
+## CRADLE_SWARM_HOVER_ABOVE px di atasnya. Begitu serangan mulai ia melesat ke
+## sana dalam CRADLE_SWARM_HOVER_SNAP_TIME detik (dari _swarm_snap_from), lalu
+## posisinya DIKUNCI langsung ke titik itu tiap frame — tanpa percepatan, jadi
+## tidak pernah tertinggal walau Bara bergerak cepat atau dash.
+func _hover_above(_dt: float, pl: ArenaActor) -> void:
+	velocity = Vector2.ZERO
+	knock = Vector2.ZERO   # dorongan pukulan tidak boleh menggesernya dari atas Bara
+	if pl == null or not pl.is_alive():
+		return
+	var goal := pl.center() - Vector2(0.0, ArenaConfig.CRADLE_SWARM_HOVER_ABOVE)
+	goal.y = maxf(goal.y, radius + 24.0)   # jangan menembus dinding atas arena
+	var snap := ArenaConfig.CRADLE_SWARM_HOVER_SNAP_TIME
+	var k := 1.0 if snap <= 0.0 else clampf(_state_time / snap, 0.0, 1.0)
+	var at := _swarm_snap_from.lerp(goal, k)
+	# center() = global_position + offset badan; kunci lewat global_position.
+	global_position = at - (center() - global_position)
+
+
+## Satu bintang muncul di ujung jari telunjuk kanan, menempel dulu (diam).
+## Arah terbangnya: KIPAS RADIAL ke kiri & kanan Cradle (tegak lurus arah
+## bidiknya), menyebar CRADLE_SWARM_SPREAD_DEGREES ke depan/belakang. Bintang
+## bergantian sisi, dan sudutnya dibagi rata sepanjang kipas supaya gerombolan
+## tampak merekah rapi, bukan menumpuk di satu garis.
+func _spawn_swarm_star() -> void:
+	_swarm_spawned += 1
+	if arena == null or not is_instance_valid(arena):
+		return
+	var aim_dir := Vector2.from_angle(_cradle.get_node("%Aim").global_rotation + PI * 0.5)
+	var side := 1.0 if _swarm_spawned % 2 == 0 else -1.0
+	var base := aim_dir.orthogonal() * side          # lurus ke samping
+	# Urutan di sisinya (0,1,2,...) -> posisi di kipas, -1 .. +1.
+	var per_side := maxi(int(ceil(float(_swarm_total) / 2.0)), 1)
+	var idx := (_swarm_spawned - 1) / 2
+	var t := 0.0 if per_side <= 1 else (float(idx) / float(per_side - 1)) * 2.0 - 1.0
+	var spread := deg_to_rad(ArenaConfig.CRADLE_SWARM_SPREAD_DEGREES)
+	var out := base.rotated(t * spread)
+	var speed := _rng.randf_range(ArenaConfig.CRADLE_SWARM_OUT_SPEED.x, ArenaConfig.CRADLE_SWARM_OUT_SPEED.y)
+	var st := CradleStar.fire(arena.projectile_layer(), arena, _cradle.fingertip(false), out, speed)
+	st.hold()    # diam di ujung jari sampai star_fly_out
+	_swarm_stars.append(st)
+
+
+## Penanda star_fly_out lewat: semua bintang mulai terbang. Daftarnya TIDAK
+## dikosongkan: bintang yang sudah terbang tetap tercatat supaya ikut lenyap
+## kalau Cradle mati (sesuai desain), meski serangannya sudah selesai.
+func _release_swarm() -> void:
+	for st in _swarm_stars:
+		if st != null and is_instance_valid(st):
+			st.release()
+	if arena != null and is_instance_valid(arena):
+		arena.on_enemy_shot(self)
+
+
+## Mencakar sambil melayang MENGEJAR Bara, sedikit lebih cepat dari Bara.
+func _process_claw(dt: float, pl: ArenaActor) -> void:
+	if pl != null and pl.is_alive():
+		var dir := (pl.center() - center()).normalized()
+		_steer(dt * 4.0, dir * ArenaConfig.PLAYER_MAX_SPEED * ArenaConfig.CRADLE_CLAW_SPEED_MULT)
+		_aim_cradle(dt, pl)
+	if _state_time >= ArenaConfig.CRADLE_CLAW_TIME:
+		_attack_cd = ArenaConfig.CRADLE_COOLDOWN
+		_enter(State.RECOVER)
+		rig.play(&"idle")
+
+
+## Tangan melukai kapan saja disentuh (kepala tidak). Bara kebal sesaat setelah
+## kena, jadi satu sentuhan tidak menguras HP tiap frame.
+func _cradle_contact(pl: ArenaActor) -> void:
+	if pl == null or not pl.is_alive() or pl.is_invulnerable() or _cradle == null:
+		return
+	# attack_4: Cradle terkunci di atas Bara, jadi tangannya tidak melukai selama serangan.
+	if _current_attack == &"attack_4" and (state == State.WINDUP or state == State.ATTACK):
+		return
+	if _cradle.hands_touch(pl.center(), pl.radius) and arena != null and is_instance_valid(arena):
+		arena.on_enemy_melee_hit(self, damage, (pl.center() - center()).normalized(), ArenaConfig.CRADLE_KNOCKBACK)
+
+
+func _aim_cradle(dt: float, pl: ArenaActor) -> void:
+	if _cradle != null and pl != null and pl.is_alive():
+		_cradle.aim(pl.center() - _cradle.global_position, dt)
+
+
+func _pick_cradle_attack() -> StringName:
+	var list: Array = ArenaConfig.CRADLE_ATTACKS
+	var pick := &"attack"
+	if not list.is_empty():
+		pick = StringName(list[_rng.randi() % list.size()])
+	# Dicek lewat nama ANIMASI-nya: serangan yang animasinya belum dibuat
+	# otomatis jatuh ke cakaran, jadi menulis nama baru di CRADLE_ATTACKS tidak
+	# pernah membuat bos macet.
+	return pick if _cradle.has_pose(_cradle_pose_for(pick)) else &"attack"
 
 
 # ------------------------------------------------------------------ Tiang Dunia
@@ -907,6 +1266,11 @@ func _on_hurt(_dealt: int, _from_dir: Vector2, _knockback: float) -> void:
 
 func _die() -> void:
 	_drop_fireball()
+	_drop_charge_star()
+	for st in _swarm_stars:   # bintang yang belum lepas ikut hilang bersama Cradle
+		if st != null and is_instance_valid(st):
+			st.queue_free()
+	_swarm_stars.clear()
 	state = State.DEAD
 	velocity = Vector2.ZERO
 	rig.tint(Color.WHITE)
@@ -930,8 +1294,8 @@ func _draw_overlay() -> void:
 		_draw_tiang_warning()
 	elif kind == Kind.HEALER:
 		_draw_heal_circle()
-	elif state == State.WINDUP and kind == Kind.MBAH:
-		pass   # bola apinya sendiri sudah jadi tanda
+	elif state == State.WINDUP and (kind == Kind.MBAH or kind == Kind.CRADLE):
+		pass   # bola api / tangan terangkat sudah jadi tanda
 	elif state == State.WINDUP:
 		var t := clampf(_state_time / maxf(_windup, 0.01), 0.0, 1.0)
 		var col := COLOR_WINDUP_ARCHER if kind == Kind.ARCHER else COLOR_WINDUP_CHASER

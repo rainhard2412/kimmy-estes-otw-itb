@@ -13,7 +13,7 @@ const ArenaScene := preload("res://battle-new/BattleArena.tscn")
 var failures := 0
 var checks := 0
 var sections_done := 0
-const EXPECTED_SECTIONS := 7
+const EXPECTED_SECTIONS := 9
 
 
 func check(cond: bool, msg: String) -> void:
@@ -46,6 +46,12 @@ func _ready() -> void:
 	await test_overrides(); sections_done += 1
 	print("\n=== Gelombang ===")
 	await test_waves(); sections_done += 1
+	print("
+=== A Cradle ===")
+	await test_cradle(); sections_done += 1
+	print("
+=== A Cradle: serangan proyektil ===")
+	await test_cradle_attacks(); sections_done += 1
 	check(sections_done == EXPECTED_SECTIONS, "setiap bagian tes selesai sampai akhir")
 	print("\n%d pemeriksaan, %s" % [checks, "SEMUA LULUS" if failures == 0 else "%d GAGAL" % failures])
 	get_tree().quit(1 if failures else 0)
@@ -633,3 +639,261 @@ func test_waves() -> void:
 	check(not done.is_empty() and bool(done.get("won", false)), "setelah dukun mati, gelombang menang")
 	check(int(done.get("enemies_killed", 0)) == 4, "4 musuh terbunuh (%s)" % str(done.get("enemies_killed")))
 	await kill_arena(a)
+
+
+# ------------------------------------------------------------------ A Cradle
+
+func test_cradle() -> void:
+	var r := await arena_with([ArenaWaves.cradle()])
+	var a: BattleArena = r[0]
+	var pl: ArenaActor = r[1]
+	var c: ArenaEnemy = r[2]
+	check(c.kind == ArenaEnemy.Kind.CRADLE and c.rig is ACradleRig and c.is_boss, "A Cradle = Kind.CRADLE, rig tangan, bos")
+	for pose in [&"idle", &"move", &"windup", &"attack", &"die"]:
+		check(c.rig.has_pose(pose), "Cradle punya pose %s" % pose)
+	var rig: ACradleRig = c.rig
+
+	# Hitbox: kepala aman, tangan melukai.
+	place(c, Vector2(480, 270))
+	park(c)
+	await frames(2)
+	var head: Vector2 = rig.get_node("%Head").global_position
+	pl.global_position = head - ArenaActor.CENTER_OFFSET
+	pl._invuln = 0.0
+	var hp0 := pl.hp
+	await frames(3)
+	check(pl.hp == hp0, "menyentuh KEPALA tidak melukai")
+	pl.global_position = rig.hand_center(true) - ArenaActor.CENTER_OFFSET
+	pl._invuln = 0.0
+	await frames(2)
+	check(pl.hp < hp0, "menyentuh TANGAN melukai (%d -> %d)" % [hp0, pl.hp])
+
+	# Lengan tidak pernah melar.
+	var arm: Node2D = rig.get_node("%ArmL")
+	var s0 := arm.scale
+	rig.play(&"windup")
+	await frames(20)
+	check(arm.scale.is_equal_approx(s0), "lengan tetap ukuran aslinya saat tangan bergerak")
+
+	# Lengan bawah: pangkalnya SELALU tepat di ujung lengan atas (siku) dan
+	# ukurannya tidak pernah berubah. Ujungnya mengenai pergelangan HANYA kalau
+	# tangan masih dalam jangkauan dua ruas (tidak melar); kalau tangan lebih
+	# jauh, lengan lurus menunjuk ke tangan (lihat cek "menjangkau" di bawah).
+	var fore: Node2D = rig.get_node("%ForearmL")
+	var fs0 := fore.scale
+	var par := arm.get_parent() as Node2D
+	var seg := ACradleRig.ARM_SEGMENT
+	var worst_elbow := 0.0
+	var worst_wrist_in_reach := 0.0
+	var worst_straight := 0.0
+	for pose in [&"idle", &"windup", &"attack", &"attack_4"]:
+		rig.play(pose)
+		for i in 12:
+			await get_tree().physics_frame
+			var sh: Vector2 = (rig.get_node("%ShoulderL") as Node2D).position
+			var upper_end := arm.position + Vector2.from_angle(arm.rotation) * seg * absf(arm.scale.x)
+			var fore_end := fore.position + Vector2.from_angle(fore.rotation) * seg * absf(fore.scale.x)
+			var wrist: Vector2 = par.to_local(rig.get_node("%WristL").global_position)
+			worst_elbow = maxf(worst_elbow, upper_end.distance_to(fore.position))
+			var reach := seg * absf(arm.scale.x) + seg * absf(fore.scale.x)
+			if sh.distance_to(wrist) <= reach - 1.0:
+				# Dalam jangkauan: ujung lengan bawah harus menyentuh pergelangan.
+				worst_wrist_in_reach = maxf(worst_wrist_in_reach, fore_end.distance_to(wrist))
+			else:
+				# Di luar jangkauan: lengan LURUS (siku di garis pundak->tangan),
+				# jadi sudut lengan atas = sudut lengan bawah.
+				worst_straight = maxf(worst_straight, absf(angle_difference(arm.rotation, fore.rotation)))
+	check(fore.scale.is_equal_approx(fs0), "lengan bawah tetap ukuran aslinya")
+	check(worst_elbow < 0.5, "lengan bawah selalu tersambung di siku (meleset %.2f px)" % worst_elbow)
+	check(worst_wrist_in_reach < 1.0,
+		"ujung lengan bawah di pergelangan saat tangan terjangkau (meleset %.2f px)" % worst_wrist_in_reach)
+	check(worst_straight < 0.02,
+		"saat tangan di luar jangkauan, lengan lurus menunjuk ke tangan (bengkok %.3f rad)" % worst_straight)
+
+	# Siklus: mengitari -> angkat tangan -> mencakar mengejar sedikit lebih cepat dari Bara.
+	pl.global_position = Vector2(480, 270)
+	pl.hp = pl.max_hp
+	a.invincible = true
+	place(c, Vector2(480 + ArenaConfig.CRADLE_ORBIT_RANGE, 270 - ArenaActor.CENTER_OFFSET.y))
+	force_cradle_attack(c, &"attack")   # paksa CAKARAN (pool acak kalau tidak)
+	var seen := {}
+	var top_speed := 0.0
+	for i in 400:
+		await get_tree().physics_frame
+		seen[c.state] = true
+		if c.state == ArenaEnemy.State.ATTACK:
+			top_speed = maxf(top_speed, c.velocity.length())
+		if seen.has(ArenaEnemy.State.RECOVER):
+			break
+	check(seen.has(ArenaEnemy.State.ATTACK), "Cradle mencakar")
+	var want := ArenaConfig.PLAYER_MAX_SPEED * ArenaConfig.CRADLE_CLAW_SPEED_MULT
+	check(top_speed > ArenaConfig.PLAYER_MAX_SPEED and top_speed <= want + 1.0,
+		"saat mencakar ia mengejar sedikit lebih cepat dari Bara (%.0f, Bara %.0f)" % [top_speed, ArenaConfig.PLAYER_MAX_SPEED])
+
+	# Tangan menghadap Bara.
+	place(c, Vector2(380, 270))
+	c._attack_cd = 99.0
+	await frames(90)
+	var to_pl := (pl.center() - rig.global_position).angle()
+	var hands_dir: float = rig.get_node("%Aim").global_rotation + PI * 0.5
+	check(absf(angle_difference(to_pl, hands_dir)) < 0.25, "tangannya menghadap Bara saat mengitari")
+	await kill_arena(a)
+
+
+## Paksa A Cradle melakukan serangan `atk`: masuk WINDUP, timpa pilihan acak,
+## lalu mainkan ulang pose & hitung ulang _windup (seperti _enter(WINDUP) tapi
+## dengan serangan yang kita tentukan). Dipakai tes attack_2 / attack_4 / claw.
+func force_cradle_attack(c: ArenaEnemy, atk: StringName) -> void:
+	c._attack_cd = 0.0
+	c._enter(ArenaEnemy.State.WINDUP)
+	c._current_attack = atk
+	c._reset_cradle_attack()
+	var wp: StringName = c._cradle_windup_pose()
+	c.rig.play(wp if wp != &"" else atk)
+	c._windup = maxf(c.rig.pose_length(wp), 0.2) if wp != &"" else 0.0
+
+
+func count_cradle_stars(a: BattleArena) -> int:
+	var n := 0
+	for x in a.get_node("%World/Projectiles").get_children():
+		if x is CradleStar:
+			n += 1
+	return n
+
+
+## attack_2 (sinar hitscan) & attack_4 (gerombolan bintang).
+func test_cradle_attacks() -> void:
+	# --- Uji murni garis sinar (tanpa arena): kena di garis, meleset di luar,
+	# tidak kena di belakang pangkal.
+	check(CradleBeam.hits(Vector2(0, 0), Vector2(1, 0), 10.0, Vector2(200, 4), 3.0, 2.0),
+		"sinar: titik di garis kena")
+	check(not CradleBeam.hits(Vector2(0, 0), Vector2(1, 0), 10.0, Vector2(200, 40), 3.0, 2.0),
+		"sinar: titik jauh dari garis meleset")
+	check(not CradleBeam.hits(Vector2(0, 0), Vector2(1, 0), 10.0, Vector2(-50, 0), 3.0, 2.0),
+		"sinar: titik di belakang pangkal tidak kena")
+	# Grace menguntungkan pemain: serempet tepat di tepi pita meleset.
+	var edge := ArenaConfig.CRADLE_BEAM_HALF_WIDTH
+	check(not CradleBeam.hits(Vector2(0, 0), Vector2(1, 0), edge, Vector2(100, edge), 0.0, ArenaConfig.CRADLE_HIT_GRACE),
+		"sinar: grace mengurangi jangkauan (serempet tepi tidak kena)")
+
+	var r := await arena_with([ArenaWaves.cradle()], true)
+	var a: BattleArena = r[0]
+	var pl: ArenaActor = r[1]
+	var c: ArenaEnemy = r[2]
+	var rig: ACradleRig = c.rig
+
+	# --- attack_2: menembak PERSIS CRADLE_BEAM_SHOTS kali, bidikan baru dikunci
+	# tiap tembakan (tangan terus menghadap Bara selama mengisi).
+	pl.global_position = Vector2(480, 320)
+	place(c, Vector2(480 + ArenaConfig.CRADLE_ORBIT_RANGE, 300))
+	force_cradle_attack(c, &"attack_2")
+	var max_shots := 0
+	var saw_attack := false
+	for i in 400:
+		await get_tree().physics_frame
+		max_shots = maxi(max_shots, c._shots_done)
+		if c.state == ArenaEnemy.State.ATTACK:
+			saw_attack = true
+		if saw_attack and c.state == ArenaEnemy.State.RECOVER:
+			break
+	check(c._current_attack == &"attack_2", "attack_2 terpilih & tidak jatuh ke cakaran")
+	check(max_shots == ArenaConfig.CRADLE_BEAM_SHOTS,
+		"attack_2 menembak %d kali (dapat %d)" % [ArenaConfig.CRADLE_BEAM_SHOTS, max_shots])
+
+	# Sinar mengikuti Bara: tembak dari satu posisi, lalu dari posisi lain,
+	# arah terkunci (_beam_dir) harus ikut berubah.
+	place(c, Vector2(300, 200))
+	pl.global_position = Vector2(500, 200)
+	force_cradle_attack(c, &"attack_2")
+	while c._shots_done < 1:
+		await get_tree().physics_frame
+	var dir1 := c._beam_dir
+	pl.global_position = Vector2(300, 480)   # pindah jauh
+	while c._shots_done < 2:
+		await get_tree().physics_frame
+	var dir2 := c._beam_dir
+	check(dir1.distance_to(dir2) > 0.1, "sinar membidik ulang posisi Bara tiap tembakan")
+
+	# --- attack_4: jumlah bintang dalam rentang, terbelah kiri & kanan,
+	# bertahan setelah serangan selesai, dan lenyap kalau Cradle mati.
+	place(c, Vector2(480, 320))
+	pl.global_position = Vector2(480, 360)
+	force_cradle_attack(c, &"attack_4")
+	var peak := 0
+	var dirs: Array[Vector2] = []
+	var hover_err := 0.0
+	var hover_samples := 0
+	var moved := false
+	for i in 400:
+		await get_tree().physics_frame
+		peak = maxi(peak, count_cradle_stars(a))
+		# Setelah melesat (SNAP_TIME), Cradle HARUS persis di atas Bara, juga
+		# setelah Bara pindah di tengah serangan (tanpa percepatan bertahap).
+		if c.state == ArenaEnemy.State.ATTACK and c._state_time > ArenaConfig.CRADLE_SWARM_HOVER_SNAP_TIME + 0.02:
+			var want := pl.center() - Vector2(0.0, ArenaConfig.CRADLE_SWARM_HOVER_ABOVE)
+			hover_err = maxf(hover_err, c.center().distance_to(want))
+			hover_samples += 1
+			if not moved and c._state_time > 0.6:
+				moved = true
+				pl.global_position += Vector2(-120.0, 40.0)
+		if c.state != ArenaEnemy.State.ATTACK and c._swarm_flew:
+			break
+	# Kumpulkan arah terbang bintang sesaat setelah lepas.
+	for x in a.get_node("%World/Projectiles").get_children():
+		if x is CradleStar:
+			dirs.append((x as CradleStar).velocity.normalized())
+	check(peak >= ArenaConfig.CRADLE_SWARM_COUNT.x and peak <= ArenaConfig.CRADLE_SWARM_COUNT.y,
+		"attack_4 memunculkan %d..%d bintang (puncak %d)" % [ArenaConfig.CRADLE_SWARM_COUNT.x, ArenaConfig.CRADLE_SWARM_COUNT.y, peak])
+	var aim_dir := Vector2.from_angle(rig.get_node("%Aim").global_rotation + PI * 0.5)
+	var left := 0
+	var right := 0
+	for d in dirs:
+		if d.cross(aim_dir) > 0.0: left += 1
+		else: right += 1
+	check(left > 0 and right > 0, "bintang terbelah ke kiri DAN kanan Cradle (kiri %d, kanan %d)" % [left, right])
+	check(hover_samples > 0 and hover_err < 3.0,
+		"attack_4: Cradle terkunci %d px di atas Bara, ikut pindah (meleset maks %.1f px)" % [int(ArenaConfig.CRADLE_SWARM_HOVER_ABOVE), hover_err])
+	# Kipas radial: tiap bintang paling jauh SPREAD derajat dari arah samping,
+	# dan satu sisi benar-benar melebar (bukan satu berkas lurus).
+	var side_dir := aim_dir.orthogonal()
+	var worst := 0.0
+	var lo := INF
+	var hi := -INF
+	for d in dirs:
+		var base := side_dir if d.dot(side_dir) > 0.0 else -side_dir
+		var ang := rad_to_deg(base.angle_to(d))
+		worst = maxf(worst, absf(ang))
+		if d.dot(side_dir) > 0.0:
+			lo = minf(lo, ang)
+			hi = maxf(hi, ang)
+	var spread := ArenaConfig.CRADLE_SWARM_SPREAD_DEGREES
+	check(worst <= spread + 8.0 and hi - lo >= spread,
+		"bintang menyebar radial dalam +/-%d derajat (maks %.0f, lebar satu sisi %.0f)" % [int(spread), worst, hi - lo])
+	check(c.collision_mask == 0, "A Cradle menembus asteroid (tidak ada collision mask)")
+	# Bintang bertahan setelah serangan selesai (Cradle sudah tidak menyerang).
+	check(count_cradle_stars(a) > 0 and c.state != ArenaEnemy.State.ATTACK,
+		"bintang tetap terbang setelah serangan selesai")
+	# Tangan tidak melukai selama attack_4 (Bara ditaruh tepat di telapak), tapi
+	# masih melukai saat cakaran (kontrol: tesnya bisa gagal).
+	a.invincible = false   # arena tes ini kebal; HP harus bisa turun di sini
+	for atk: StringName in [&"attack_4", &"attack"]:
+		place(c, Vector2(480, 320))
+		pl.global_position = Vector2(480, 360)
+		force_cradle_attack(c, atk)
+		await frames(2)
+		pl._invuln = 0.0
+		pl.global_position += c._cradle.hand_center(true) - pl.center()
+		var hp_before := pl.hp
+		c._cradle_contact(pl)
+		if atk == &"attack_4":
+			check(pl.hp == hp_before, "tangan tidak melukai selama attack_4 (hitbox mati)")
+		else:
+			check(pl.hp < hp_before, "tangan tetap melukai saat cakaran")
+	a.invincible = true
+	# Cradle mati -> semua bintangnya ikut hilang (maksimal setelah beberapa frame).
+	c._invuln = 0.0
+	c.hurt(99999, Vector2.LEFT, 0.0)
+	await frames(5)
+	check(count_cradle_stars(a) == 0, "semua bintang lenyap saat Cradle mati")
+	await kill_arena(a)
+
