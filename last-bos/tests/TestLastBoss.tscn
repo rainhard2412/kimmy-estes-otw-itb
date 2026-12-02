@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+; Tes otomatis Bos Terakhir. Scene (bukan cuma script) supaya autoload
+; GameState & SceneManager tersedia seperti saat game berjalan.
+;   godot --headless --path . res://last-bos/tests/TestLastBoss.tscn
+
+[ext_resource type="Script" path="res://last-bos/tests/test_last_boss.gd" id="1"]
+
+[node name="TestLastBoss" type="Node"]
+script = ExtResource("1")

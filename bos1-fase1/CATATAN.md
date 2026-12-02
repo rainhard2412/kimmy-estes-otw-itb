@@ -41,7 +41,7 @@ Godot di laptop ini: `C:\Users\HP\OneDrive\Desktop\Godot_v4.7.2-stable_win64.exe
 | `BossMove.gd` | Kelas dasar kreasi |
 | `moves/` | 6 kreasi: **Pedang** (tebasan busur), **Kapak** (hantaman + gelombang kejut), **Tameng** (blok damage dari depan), **Kurungan** (mengelilingi pemain), **Bumerang** (lempar & pulang), **Gasing** (gergaji + seruduk) |
 | `BossArt.gd` | Potongan sprite dari aset FelixArea (AtlasTexture, file aset tidak diubah) |
-| `BossHud.gd` | Bar HP besar, 1 kotak per balok, hitung mundur lumpuh, nama kreasi ("A + B" kalau dobel) |
+| `BossHud.gd` | HUD arena bos sesuai mockup (semua digambar kode): nama + bilah HP bos berduri di atas, teks HUD dibagi 3 peran dengan font tebal-miring dari font SISTEM (Impact/Bahnschrift/Arial Black, fallback font bawaan Godot — bukan file aset baru): **sorotan** sesaat di tengah-bawah (banner arena / kreasi baru, ukuran 15→9 ikut panjang teks, pita gelap + garis kecepatan + animasi muncul), **chip status** menetap di bawah bar bos (kreasi aktif / LUMPUH + bar mundur), dan **petunjuk** tutorial satu baris di bawah sorotan, 2 tabung HP & mana + skor di kiri bawah, 4 slot skill + potret Bara di kanan bawah. HUD lama `ArenaHud` disembunyikan, datanya tetap dibaca. |
 | `BossFx.gd` | Efek garis tanda/gelombang (digambar kode) |
 | `BossConfig.gd` | **Semua angka** |
 | `BossData.gd` | Nama bos untuk HUD |

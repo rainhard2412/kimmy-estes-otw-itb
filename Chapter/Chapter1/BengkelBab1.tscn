@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+; BABAK 6 Bab 1 — Bengkel W.A.H.A.N.A. Scene TURUNAN dari
+; DalamKapal/BengkelWahana/BengkelWahana.tscn (file aslinya tidak diubah).
+; Hanya skrip root yang diganti: dua puzzle kabel + alarm darurat Bab 1.
+
+[ext_resource type="PackedScene" path="res://DalamKapal/BengkelWahana/BengkelWahana.tscn" id="1_bengkel"]
+[ext_resource type="Script" path="res://Chapter/Chapter1/BengkelBab1.gd" id="2_cerita"]
+
+[node name="BengkelBab1" instance=ExtResource("1_bengkel")]
+script = ExtResource("2_cerita")
+player = NodePath("Actors/Player")
+camera = NodePath("Camera2D")
+default_spawn = "DariLorong"

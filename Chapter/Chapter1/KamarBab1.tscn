@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+; BABAK 3 Bab 1 — Kamar Kru. Scene TURUNAN dari DalamKapal/KamarKru/KamarKru.tscn:
+; peta, perabot, dan pintunya sama persis (file aslinya tidak diubah). Hanya skrip
+; root yang diganti dengan cerita Bab 1. Mengubah peta kamar cukup di file aslinya,
+; scene ini otomatis ikut.
+
+[ext_resource type="PackedScene" path="res://DalamKapal/KamarKru/KamarKru.tscn" id="1_kamar"]
+[ext_resource type="Script" path="res://Chapter/Chapter1/KamarBab1.gd" id="2_cerita"]
+
+[node name="KamarBab1" instance=ExtResource("1_kamar")]
+script = ExtResource("2_cerita")
+player = NodePath("Actors/Player")
+camera = NodePath("Camera2D")
+default_spawn = "Kasur"

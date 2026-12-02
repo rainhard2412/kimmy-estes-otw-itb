@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+; BABAK 2 Bab 1 — mimpi pertarungan. Turunan dari battle-new/BattleArena.tscn
+; (kerangka arena sama persis); hanya skrip root yang diganti.
+
+[ext_resource type="PackedScene" path="res://battle-new/BattleArena.tscn" id="1_arena"]
+[ext_resource type="Script" path="res://Chapter/Chapter1/MimpiBab1.gd" id="2_mimpi"]
+
+[node name="MimpiBab1" instance=ExtResource("1_arena")]
+script = ExtResource("2_mimpi")

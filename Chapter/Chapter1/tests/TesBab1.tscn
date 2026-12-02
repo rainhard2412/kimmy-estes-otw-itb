@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+; Tes alur Bab 1 (scene, bukan cuma skrip, supaya autoload tersedia).
+;   godot --headless --path . res://Chapter/Chapter1/tests/TesBab1.tscn
+
+[ext_resource type="Script" path="res://Chapter/Chapter1/tests/tes_bab1.gd" id="1"]
+
+[node name="TesBab1" type="Node"]
+script = ExtResource("1")
