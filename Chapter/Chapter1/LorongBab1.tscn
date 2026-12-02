@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+; BABAK 5 Bab 1 — Lorong Kapal. Scene TURUNAN dari
+; DalamKapal/LorongKapal/LorongKapal.tscn (file aslinya tidak diubah). Hanya
+; skrip root yang diganti dengan cerita Bab 1.
+
+[ext_resource type="PackedScene" path="res://DalamKapal/LorongKapal/LorongKapal.tscn" id="1_lorong"]
+[ext_resource type="Script" path="res://Chapter/Chapter1/LorongBab1.gd" id="2_cerita"]
+
+[node name="LorongBab1" instance=ExtResource("1_lorong")]
+script = ExtResource("2_cerita")
+player = NodePath("Actors/Player")
+camera = NodePath("Camera2D")
+default_spawn = "DariKamar"

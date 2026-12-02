@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+; BABAK 4 Bab 1 — Ruang Ventilasi. Scene TURUNAN dari
+; DalamKapal/RuangVentilasi/RuangVentilasi.tscn: peta, kipas, dan debunya sama
+; persis (file aslinya tidak diubah). Hanya skrip root yang diganti, supaya
+; minigame bar hijau versi naskah Bab 1 dipakai di sini.
+
+[ext_resource type="PackedScene" path="res://DalamKapal/RuangVentilasi/RuangVentilasi.tscn" id="1_vent"]
+[ext_resource type="Script" path="res://Chapter/Chapter1/VentilasiBab1.gd" id="2_cerita"]
+
+[node name="VentilasiBab1" instance=ExtResource("1_vent")]
+script = ExtResource("2_cerita")
+player = NodePath("Actors/Player")
+camera = NodePath("Camera2D")
+default_spawn = "DariLorong"
