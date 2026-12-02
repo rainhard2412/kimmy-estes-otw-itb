@@ -824,9 +824,11 @@ func test_cradle_attacks() -> void:
 	var hover_err := 0.0
 	var hover_samples := 0
 	var moved := false
+	var burst_n := ArenaConfig.CRADLE_HEAD_BURST_COUNT
 	for i in 400:
 		await get_tree().physics_frame
-		peak = maxi(peak, count_cradle_stars(a))
+		# Sebelum lepas = gerombolan saja; sesudahnya ledakan kepala ikut dihitung.
+		peak = maxi(peak, count_cradle_stars(a) - (burst_n if c._swarm_flew else 0))
 		# Setelah melesat (SNAP_TIME), Cradle HARUS persis di atas Bara, juga
 		# setelah Bara pindah di tengah serangan (tanpa percepatan bertahap).
 		if c.state == ArenaEnemy.State.ATTACK and c._state_time > ArenaConfig.CRADLE_SWARM_HOVER_SNAP_TIME + 0.02:
@@ -839,9 +841,19 @@ func test_cradle_attacks() -> void:
 		if c.state != ArenaEnemy.State.ATTACK and c._swarm_flew:
 			break
 	# Kumpulkan arah terbang bintang sesaat setelah lepas.
+	var burst: Array[CradleStar] = []
 	for x in a.get_node("%World/Projectiles").get_children():
 		if x is CradleStar:
-			dirs.append((x as CradleStar).velocity.normalized())
+			if (x as CradleStar)._phase == CradleStar.Phase.STRAIGHT and (x as CradleStar)._life < 0.5:
+				burst.append(x)   # ledakan kepala: langsung lurus
+			else:
+				dirs.append((x as CradleStar).velocity.normalized())
+	check(burst.size() == burst_n, "ledakan kepala: %d bintang lurus (dapat %d)" % [burst_n, burst.size()])
+	var burst_ok := true
+	for st in burst:
+		# Laju tetap = config (bintang yang mengejar akan melambat dulu).
+		burst_ok = burst_ok and absf(st.velocity.length() - ArenaConfig.CRADLE_HEAD_BURST_SPEED) < 1.0
+	check(burst_ok, "ledakan kepala: laju = CRADLE_HEAD_BURST_SPEED, tanpa homing")
 	check(peak >= ArenaConfig.CRADLE_SWARM_COUNT.x and peak <= ArenaConfig.CRADLE_SWARM_COUNT.y,
 		"attack_4 memunculkan %d..%d bintang (puncak %d)" % [ArenaConfig.CRADLE_SWARM_COUNT.x, ArenaConfig.CRADLE_SWARM_COUNT.y, peak])
 	var aim_dir := Vector2.from_angle(rig.get_node("%Aim").global_rotation + PI * 0.5)
@@ -876,6 +888,15 @@ func test_cradle_attacks() -> void:
 	# Tangan tidak melukai selama attack_4 (Bara ditaruh tepat di telapak), tapi
 	# masih melukai saat cakaran (kontrol: tesnya bisa gagal).
 	a.invincible = false   # arena tes ini kebal; HP harus bisa turun di sini
+	# Kepala memakai sheet "menyerang" hanya selama pose serangan.
+	var head: Sprite2D = rig.get_node("%Head")
+	rig.play(&"attack_2_windup")
+	var t_windup := head.texture
+	rig.play(&"attack_4")
+	var t_atk := head.texture
+	rig.play(&"idle")
+	check(t_atk == ArenaArt.cradle_head_attack_texture() and t_windup != t_atk
+		and head.texture == t_windup, "kepala ganti ke sheet menyerang saat menyerang saja")
 	for atk: StringName in [&"attack_4", &"attack"]:
 		place(c, Vector2(480, 320))
 		pl.global_position = Vector2(480, 360)

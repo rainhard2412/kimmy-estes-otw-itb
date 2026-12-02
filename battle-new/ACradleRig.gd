@@ -40,6 +40,10 @@ const POSE_TO_ANIM := {
 	&"idle": &"idle", &"move": &"idle",
 	&"windup": &"windup", &"attack": &"attack",
 }
+## Pose yang memakai kepala "menyerang" (gambar mulut menyala): semua yang
+## namanya mulai dengan ini (attack, attack_2_shoot, attack_4), KECUALI
+## ancang-ancang (nama berisi "windup", mis. attack_2_windup).
+const ATTACK_POSE_PREFIX := "attack"
 const DIE_TIME := 0.45
 ## Kecepatan tukar frame sheet (frame per detik). Kecil = goyangan lambat.
 const FRAME_FPS := 8.0
@@ -65,6 +69,7 @@ var _dying := false
 var _frame_time := 0.0
 var _base_scale := Vector2.ONE
 var _parts: Array[Sprite2D] = []
+var _head_normal: Texture2D = null   ## kepala biasa (dari scene), dipulihkan setelah menyerang
 
 ## Besar seluruh bos. 1.0 = ukuran %Body di scene. Diisi ArenaEnemy dari
 ## ArenaConfig.CRADLE_BODY_SCALE.
@@ -157,6 +162,17 @@ func is_busy() -> bool:
 	return a != null and a.loop_mode == Animation.LOOP_NONE
 
 
+## Tukar gambar kepala: sheet menyerang saat menyerang, kepala biasa selain itu.
+## Kedua sheet sama ukurannya (2 frame), jadi frame & posisi tidak berubah.
+func _set_attack_head(on: bool) -> void:
+	var h := get_node_or_null("%Head") as Sprite2D
+	if h == null:
+		return
+	if _head_normal == null:
+		_head_normal = h.texture
+	h.texture = ArenaArt.cradle_head_attack_texture() if on else _head_normal
+
+
 func play(pose: StringName, speed := 1.0) -> float:
 	if _anim == null or _dying:
 		return 0.0
@@ -173,6 +189,7 @@ func play(pose: StringName, speed := 1.0) -> float:
 		_anim.speed_scale = _speed * time_scale
 		return 0.0
 	current_pose = pose
+	_set_attack_head(String(a).begins_with(ATTACK_POSE_PREFIX) and not String(a).contains("windup"))
 	_anim.speed_scale = _speed * time_scale
 	_anim.play(a)
 	return _anim.get_animation(a).length / _speed
@@ -232,6 +249,13 @@ func marker_time(pose: StringName, marker: StringName) -> float:
 
 
 # ------------------------------------------------------------------ titik tembak
+
+## Titik pada kepala (dunia). `local` = pixel gambar kepala dari pusatnya
+## (frame 256x256, -y = atas), jadi ikut skala & posisi kepala di editor.
+func head_point(local: Vector2) -> Vector2:
+	var h := get_node_or_null("%Head") as Node2D
+	return h.to_global(local) if h != null else global_position
+
 
 ## Titik di SELA kedua telapak (dunia) — tempat bintang attack_2 terbentuk.
 func palms_midpoint() -> Vector2:

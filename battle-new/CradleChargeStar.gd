@@ -27,7 +27,7 @@ func advance(dt: float, p: float) -> void:
 	var tex := _sprite.texture
 	var side := minf(tex.get_width(), tex.get_height())
 	var r := ArenaConfig.CRADLE_BEAM_STAR_RADIUS * ease(progress, 0.7)
-	var k := (r * 2.0) / maxf(side, 1.0)
+	var k := (r * 10.0) / maxf(side, 1.0)
 	_sprite.scale = Vector2(k, k)
 	# Makin terang menjelang tembak: tanda "sebentar lagi".
 	var glow := 1.0 + 0.8 * progress

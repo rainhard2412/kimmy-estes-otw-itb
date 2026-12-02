@@ -28,7 +28,6 @@ var _phase := Phase.OUT
 var _life := 0.0
 var _dead := false
 var _held := true    ## true = masih menempel di ujung jari (belum dilepas)
-var _spin := 0.0
 var _sprite := Sprite2D.new()
 var _trail_sprite := Sprite2D.new()
 
@@ -60,11 +59,12 @@ func hold() -> void:
 	_held = true
 
 
-## Mulai terbang menyebar.
-func release() -> void:
+## Mulai terbang menyebar. `straight` = langsung fase LURUS: terbang lurus
+## dengan laju tetap, tanpa melambat & tanpa mengejar (ledakan kepala attack_4).
+func release(straight := false) -> void:
 	_held = false
 	_life = 0.0
-	_phase = Phase.OUT
+	_phase = Phase.STRAIGHT if straight else Phase.OUT
 
 
 func _ready() -> void:
@@ -79,7 +79,8 @@ func _ready() -> void:
 	_trail_sprite.scale = Vector2(tk, tk)
 	# Ekornya kira-kira simetris, jadi dipusatkan di bintang lalu diputar searah
 	# gerak: terbaca sebagai garis cahaya yang menembus bintang.
-	_trail_sprite.z_index = -1              # di bawah bintang
+	_trail_sprite.z_index = -2              # di bawah bintang
+	_trail_sprite.modulate.a = 0.3
 	add_child(_trail_sprite)
 
 	_sprite.texture = ArenaArt.cradle_star_texture()
@@ -99,10 +100,8 @@ func _physics_process(delta: float) -> void:
 	var dt := delta * ts
 	if dt <= 0.0:
 		return
-	# Masih menempel di ujung jari: hanya berputar, tidak terbang & tidak melukai.
+	# Masih menempel di ujung jari: diam, tidak terbang & tidak melukai.
 	if _held:
-		_spin += dt * 6.0
-		_sprite.rotation = _spin
 		_trail_sprite.visible = false
 		return
 	_trail_sprite.visible = true
@@ -119,10 +118,8 @@ func _physics_process(delta: float) -> void:
 		return
 	global_position = to
 
-	# Bintang berputar pelan; ekornya selalu lurus di belakang arah gerak.
-	_spin += dt * 6.0
-	_sprite.rotation = _spin
-	_trail_sprite.rotation = velocity.angle()
+	# Bintang tidak berputar; ekornya selalu lurus di belakang arah gerak.
+	_trail_sprite.rotation = velocity.angle() + PI   # dibalik: tanpa ini ekornya di DEPAN bintang
 
 	var size := ArenaConfig.ARENA_SIZE
 	var pad := 24.0

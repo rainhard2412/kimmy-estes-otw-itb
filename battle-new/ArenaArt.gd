@@ -317,6 +317,15 @@ static func make_cradle_rig() -> ACradleRig:
 	return CRADLE_MODEL.instantiate() as ACradleRig
 
 
+## Kepala A Cradle saat MENYERANG (mulut menyala). Sheet 2 frame seperti kepala
+## biasa; dipakai ACradleRig selama pose serangan apa pun.
+const CRADLE_HEAD_ATTACK := preload("res://asset/a-cradle/a-cradle-charlotte-attack.png")
+
+
+static func cradle_head_attack_texture() -> Texture2D:
+	return CRADLE_HEAD_ATTACK
+
+
 ## Bintang & ekornya untuk serangan proyektil A Cradle (attack_2 / attack_4).
 const CRADLE_STAR := preload("res://asset/a-cradle/cradle-star.png")
 const CRADLE_STAR_TRAIL := preload("res://asset/a-cradle/cradle-star-trail.png")

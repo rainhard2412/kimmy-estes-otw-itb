@@ -545,6 +545,7 @@ func _reset_cradle_attack() -> void:
 	_swarm_spawned = 0
 	_swarm_flew = false
 	_swarm_total = _rng.randi_range(ArenaConfig.CRADLE_SWARM_COUNT.x, ArenaConfig.CRADLE_SWARM_COUNT.y)
+	_swarm_stars.assign(_swarm_stars.filter(func(st): return is_instance_valid(st)))   # buang bintang yang sudah lenyap
 	_drop_charge_star()
 
 
@@ -710,6 +711,22 @@ func _release_swarm() -> void:
 			st.release()
 	if arena != null and is_instance_valid(arena):
 		arena.on_enemy_shot(self)
+		_head_burst()
+
+
+## Ledakan kedua attack_4: lingkaran penuh bintang dari atas kepala, terbang
+## bersamaan dengan gerombolan pertama. Terbang LURUS (tidak melambat/mengejar).
+func _head_burst() -> void:
+	var n := ArenaConfig.CRADLE_HEAD_BURST_COUNT
+	if n <= 0 or _cradle == null:
+		return
+	var from := _cradle.head_point(ArenaConfig.CRADLE_HEAD_BURST_CENTER)
+	var turn := _rng.randf() * TAU   # tiap ledakan diputar acak supaya celahnya pindah
+	for i in n:
+		var dir := Vector2.from_angle(turn + TAU * float(i) / float(n))
+		var st := CradleStar.fire(arena.projectile_layer(), arena, from, dir, ArenaConfig.CRADLE_HEAD_BURST_SPEED)
+		st.release(true)   # lurus, tidak mengejar
+		_swarm_stars.append(st)
 
 
 ## Mencakar sambil melayang MENGEJAR Bara, sedikit lebih cepat dari Bara.
@@ -730,7 +747,7 @@ func _cradle_contact(pl: ArenaActor) -> void:
 	if pl == null or not pl.is_alive() or pl.is_invulnerable() or _cradle == null:
 		return
 	# attack_4: Cradle terkunci di atas Bara, jadi tangannya tidak melukai selama serangan.
-	if _current_attack == &"attack_4" and (state == State.WINDUP or state == State.ATTACK):
+	if _current_attack == &"attack_4" and (state == State.WINDUP or state == State.ATTACK or state == State.RECOVER):
 		return
 	if _cradle.hands_touch(pl.center(), pl.radius) and arena != null and is_instance_valid(arena):
 		arena.on_enemy_melee_hit(self, damage, (pl.center() - center()).normalized(), ArenaConfig.CRADLE_KNOCKBACK)

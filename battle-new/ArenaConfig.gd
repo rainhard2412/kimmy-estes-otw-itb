@@ -256,10 +256,21 @@ const CRADLE_SWARM_MAX_LIFE := 5.0
 ## melebar ke depan/belakang. Setengah-sudut tiap kipas, dalam DERAJAT.
 const CRADLE_SWARM_SPREAD_DEGREES := 20.0
 
+# --- A Cradle: attack_4 ledakan kedua (dari atas kepala) ---
+## Saat gerombolan pertama terbang (penanda star_fly_out), sekian bintang
+## meledak MELINGKAR penuh dari satu titik di kepala. 0 = matikan ledakan ini.
+## Ukuran & damage sama dengan gerombolan, tapi terbang LURUS (tidak mengejar).
+const CRADLE_HEAD_BURST_COUNT := 32
+## Laju awal bintang ledakan (px/detik). ANGKA SEMENTARA, belum disetel.
+const CRADLE_HEAD_BURST_SPEED := 50.0
+## Pusat ledakan, dalam PIXEL GAMBAR KEPALA dari pusatnya (frame 256x256,
+## -y = atas). (0, -110) = dekat ubun-ubun. Ikut skala Cradle otomatis.
+const CRADLE_HEAD_BURST_CENTER := Vector2(0.0, -110.0)
+
 # --- A Cradle: attack_4 posisi ---
 ## Saat attack_4, Cradle melesat ke ATAS Bara dan TETAP di atasnya selama
 ## serangan: mengikuti posisi X Bara persis, sekian px di atasnya.
-const CRADLE_SWARM_HOVER_ABOVE := 100.0
+const CRADLE_SWARM_HOVER_ABOVE := 70.0
 ## Lama melesat ke posisi itu saat serangan dimulai (detik). Sangat pendek =
 ## praktis langsung di atas Bara, tanpa percepatan bertahap.
 const CRADLE_SWARM_HOVER_SNAP_TIME := 0.3
