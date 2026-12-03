@@ -71,7 +71,7 @@ static func tombak_test() -> Array[WaveData]:
 static func cradle_test() -> Array[WaveData]:
 	var out: Array[WaveData] = [
 		_wave([cradle()], "A CRADLE",
-			"kepalanya aman, TANGANNYA yang melukai. Tangan terangkat = cakaran datang"),
+			"Siapkan dashmu..."),
 	]
 	return out
 

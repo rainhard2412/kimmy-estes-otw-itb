@@ -32,10 +32,15 @@ var glow_color := Color(1.0, 0.78, 0.35)
 var core_color := Color(1.0, 0.98, 0.9)
 
 ## Kedipan telegraf: frekuensi (Hz) saat tell mulai -> saat tepat sebelum tembak.
-var blink_hz_min := 6.0
-var blink_hz_max := 24.0
-## Kecerahan fase "mati" kedipan (x kecerahan normal).
-var blink_dim := 0.15
+## Tell cuma ~0.2 dtk, jadi frekuensinya dibuat rendah supaya kedipnya terbaca
+## (2-3 kedip jelas), bukan getaran cepat yang tampak sebagai garis redup.
+var blink_hz_min := 9.0
+var blink_hz_max := 13.0
+## Kecerahan fase "mati" kedipan (x kecerahan normal). 0 = padam total.
+var blink_dim := 0.0
+## Kecerahan fase "nyala" kedipan selama tell (x kecerahan normal): lebih terang
+## dari garis istirahat supaya kontrasnya tajam.
+var blink_boost := 1.8
 
 var _blink_phase := 0.0
 var _rect := ColorRect.new()
@@ -113,7 +118,7 @@ func _current_intensity() -> float:
 	# Selama tell garis berkedip; makin dekat tembakan makin rapat. Mulai dari menyala.
 	if _tell > 0.0 and fposmod(_blink_phase, 1.0) >= 0.5:
 		return base * blink_dim
-	return base
+	return base * (blink_boost if _tell > 0.0 else 1.0)
 
 
 func _apply() -> void:
