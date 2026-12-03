@@ -27,12 +27,18 @@ const STATUS_Y := 30.0
 const SKILL_LABEL := {
 	&"eye": "JURUS MATA",
 	&"portal": "PORTAL HITAM",
-	&"lightning": "PILAR PETIR",
+	&"lightning": "JARING PETIR",
+	&"sweep": "SINAR PENYAPU",
+	&"bigeye": "MATA RAKSASA",
+	&"shrink": "KEGELAPAN MENYEMPIT",
 }
 const SKILL_COLOR := {
 	&"eye": Color(1.0, 0.3, 0.3),
 	&"portal": Color(0.7, 0.45, 1.0),
 	&"lightning": Color(0.5, 1.0, 1.0),
+	&"sweep": Color(0.8, 0.6, 1.0),
+	&"bigeye": Color(1.0, 0.35, 0.45),
+	&"shrink": Color(0.6, 0.3, 0.95),
 }
 
 var arena: LastBossArena = null

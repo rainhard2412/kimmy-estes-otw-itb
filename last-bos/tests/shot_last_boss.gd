@@ -59,6 +59,27 @@ func _ready() -> void:
 	await shoot("12_petir_sambar", 0.45)
 	await shoot("13_petir_lagi", 1.0)
 
+	# Skill baru: SINAR MENYAPU.
+	await use(&"sweep")
+	await shoot("16_sinar_tanda", LastBossConfig.SKILL_WINDUP + 0.3)
+	await shoot("17_sinar_sapu", LastBossConfig.SWEEP_TELEGRAPH + 0.6)
+
+	# Skill baru: MATA RAKSASA.
+	await use(&"bigeye")
+	await shoot("18_mata_raksasa", LastBossConfig.SKILL_WINDUP + LastBossConfig.BIGEYE_OPEN + 0.3)
+	await shoot("19_mata_kunci", LastBossConfig.BIGEYE_TRACK + 0.2)
+
+	# Skill baru: ARENA MENYEMPIT.
+	await use(&"shrink")
+	await shoot("20_sempit", LastBossConfig.SKILL_WINDUP + LastBossConfig.TELEPORT_VANISH
+		+ LastBossConfig.TELEPORT_GONE + LastBossConfig.TELEPORT_APPEAR + LastBossConfig.SHRINK_CLOSE_TIME + 0.4)
+
+	# Teleport: tangkap momen lenyap & muncul.
+	await wait_idle()
+	boss.teleport_to(Vector2(480.0, 140.0))
+	await shoot("21_teleport_lenyap", LastBossConfig.TELEPORT_VANISH * 0.6)
+	await shoot("22_teleport_muncul", LastBossConfig.TELEPORT_GONE + LastBossConfig.TELEPORT_APPEAR * 0.4)
+
 	# Marah (HP < 40%).
 	boss.hp = int(boss.max_hp * 0.3)
 	await shoot("14_marah", 1.2)
@@ -80,6 +101,14 @@ func wait(seconds: float) -> void:
 func use(id: StringName) -> void:
 	for i in 1200:
 		if boss.use_skill(id):
+			return
+		await get_tree().physics_frame
+
+
+## Tunggu sampai bos idle dan tidak sedang teleport.
+func wait_idle() -> void:
+	for i in 1200:
+		if boss.phase == LastBoss.Phase.IDLE and not boss.is_teleporting():
 			return
 		await get_tree().physics_frame
 

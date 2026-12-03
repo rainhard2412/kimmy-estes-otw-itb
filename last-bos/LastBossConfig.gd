@@ -60,6 +60,9 @@ const SKILL_WEIGHTS := {
 	&"eye": 1.0,
 	&"portal": 1.0,
 	&"lightning": 1.0,
+	&"sweep": 1.0,
+	&"bigeye": 0.9,
+	&"shrink": 0.8,
 }
 
 # ------------------------------------------------------------------ skill: MATA (bola merah pengejar -> BUTA)
@@ -122,24 +125,126 @@ const ROOT_TIME := 2.0
 ## Setelah lepas, kebal sedotan sebentar (tidak langsung tersedot lagi).
 const ROOT_IMMUNE := 1.2
 
-# ------------------------------------------------------------------ skill: PETIR (pilar horizontal & vertikal beruntun)
+# ------------------------------------------------------------------ skill: PETIR (sinar diagonal menyilang beruntun)
+# Gaya video referensi: garis tanda TIPIS dulu (banyak, membentuk jaring),
+# lalu tiap garis menyala jadi pita lebar berinti putih + glow biru + percikan
+# bintang. Arah bebas (miring segala sudut), bukan cuma horizontal/vertikal.
 
 const LIGHTNING_WAVES := 6
 const LIGHTNING_WAVES_ENRAGED := 8
 const LIGHTNING_WAVE_GAP := 0.85
 const LIGHTNING_WAVE_GAP_ENRAGED := 0.7
-## Pilar per gelombang (satu selalu mengarah ke posisi Bara sekarang).
+## Sinar per gelombang (satu selalu lewat posisi Bara sekarang).
 const LIGHTNING_PER_WAVE := 3
 const LIGHTNING_PER_WAVE_ENRAGED := 4
+## Sinar dalam satu gelombang menyambar beruntun, bukan serentak (lebih hidup).
+const LIGHTNING_STAGGER := 0.09
+## Sinar acak lewat titik sejauh paling banyak segini dari Bara (supaya terlihat
+## di layar 320x180, bukan di ujung arena yang tidak kelihatan).
+const LIGHTNING_SCATTER := 95.0
 ## Garis tanda sebelum petir menyambar. Cukup untuk lari ~90 px.
 const LIGHTNING_TELEGRAPH := 0.95
 ## Lama petir aktif (berbahaya).
 const LIGHTNING_STRIKE := 0.22
-const LIGHTNING_FADE := 0.3
-## Setengah lebar pilar.
+const LIGHTNING_FADE := 0.35
+## Setengah lebar sinar.
 const LIGHTNING_HALF_WIDTH := 9.0
-## Jarak minimal antar pilar searah dalam satu gelombang: selalu ada celah aman.
-const LIGHTNING_MIN_GAP := 30.0
+## Pola "berani": sinar boleh menyilang bebas, tapi tiap gelombang DIJAMIN ada
+## titik aman dalam jarak segini dari Bara (bisa dicapai selama tanda).
+const LIGHTNING_SAFE_RADIUS := 70.0
 ## Damage BESAR (Bara HP 60 -> 3 kali kena = kalah).
 const LIGHTNING_DAMAGE := 22
 const LIGHTNING_KNOCKBACK := 140.0
+## Jumlah percikan bintang saat menyambar.
+const LIGHTNING_SPARKS := 9
+
+# ------------------------------------------------------------------ TELEPORT (gerak idle + menghindar)
+# Gaya video RISE ASPIRANT: badan melar ke samping + bayangan merah/biru
+# (blur), hilang sebentar, lalu muncul dengan ledakan bintang + bola cahaya
+# putih yang memudar jadi badan.
+
+## Badan melar & memudar.
+const TELEPORT_VANISH := 0.2
+## Kosong (bos tidak ada, kebal). Titik tujuan sudah ditandai kilauan.
+const TELEPORT_GONE := 0.38
+## Bola cahaya -> badan terbentuk.
+const TELEPORT_APPEAR := 0.3
+## Saat idle bos tidak lagi melayang pelan: berpindah tiap sekian detik.
+const TELEPORT_IDLE_MIN := 1.7
+const TELEPORT_IDLE_MAX := 2.6
+const TELEPORT_IDLE_ENRAGED_MULT := 0.7
+## Jarak lompatan minimal dari posisi lama.
+const TELEPORT_MIN_HOP := 60.0
+## Jarak tujuan ke Bara (bos selalu muncul di atas Bara, tidak menindih).
+const TELEPORT_NEAR := 70.0
+const TELEPORT_FAR := 100.0
+## MENGHINDAR: peluru Bara mendekat / Bara menerjang -> bos teleport.
+## Paling sering sekali tiap sekian detik (supaya bos tetap bisa dilukai).
+const DODGE_COOLDOWN := 4.0
+## Peluru Bara sedekat ini dan mengarah ke bos -> menghindar.
+const DODGE_SENSE := 34.0
+
+# ------------------------------------------------------------------ skill: SINAR MENYAPU (laser ungu berkilau)
+# Video RISE ASPIRANT 3:08: sinar tebal berkilau dari tangan bos, menyapu
+# perlahan. Kabur ke sisi yang SUDAH dilewati, atau dash menembus sinar.
+
+## Tanda: garis tipis + busur jangkauan sapuan + panah arah.
+const SWEEP_TELEGRAPH := 0.75
+## Lama menyapu dari ujung ke ujung.
+const SWEEP_TIME := 1.9
+## Lebar sudut sapuan (radian, ~126 derajat).
+const SWEEP_ARC := 2.2
+const SWEEP_HALF_WIDTH := 7.0
+const SWEEP_LENGTH := 700.0
+const SWEEP_DAMAGE := 16
+const SWEEP_KNOCKBACK := 120.0
+## Marah: menyapu balik sekali lagi.
+const SWEEP_PASSES := 1
+const SWEEP_PASSES_ENRAGED := 2
+const SWEEP_AFTER := 0.5
+
+# ------------------------------------------------------------------ skill: MATA RAKSASA (menatap -> sorot)
+# Video RISE ASPIRANT 5:02: mata raksasa memenuhi layar, pupil spiral. Pupil
+# mengikuti Bara, lingkaran bidik membuntuti, lalu TERKUNCI dan sorot meledak.
+
+## Kelopak membuka / menutup.
+const BIGEYE_OPEN := 0.7
+const BIGEYE_CLOSE := 0.45
+## Ukuran mata (px dunia; layar 320x180, jadi hampir penuh layar).
+const BIGEYE_SIZE := Vector2(300.0, 150.0)
+## Jumlah tatapan.
+const BIGEYE_STARES := 3
+const BIGEYE_STARES_ENRAGED := 4
+## Lingkaran bidik membuntuti Bara selama ini (sedikit tertinggal).
+const BIGEYE_TRACK := 1.05
+const BIGEYE_TRACK_ENRAGED := 0.85
+## Kecepatan bidik mengejar (lebih lambat dari Bara 95).
+const BIGEYE_TRACK_SPEED := 80.0
+## Terkunci (berhenti mengikuti, berkedip) sebelum meledak. Lari keluar sekarang!
+const BIGEYE_LOCK := 0.4
+const BIGEYE_BLAST_RADIUS := 24.0
+const BIGEYE_DAMAGE := 16
+const BIGEYE_KNOCKBACK := 150.0
+## Tiap ledakan memercikkan serpihan merah ke segala arah.
+const BIGEYE_SHARDS := 8
+const BIGEYE_SHARD_SPEED := 70.0
+const BIGEYE_SHARD_DAMAGE := 4
+const BIGEYE_GAP := 0.25
+
+# ------------------------------------------------------------------ skill: ARENA MENYEMPIT (kegelapan berduri)
+# Video RISE ASPIRANT 3:24: tepi layar tertutup kegelapan berduri. Lorong
+# menyempit di sekitar Bara, lalu bos melempar batu ke lorong itu.
+
+## Lebar lorong awal -> akhir (px).
+const SHRINK_FROM := 300.0
+const SHRINK_TO := 76.0
+const SHRINK_CLOSE_TIME := 1.4
+const SHRINK_HOLD := 3.4
+const SHRINK_OPEN_TIME := 0.6
+## Menyentuh kegelapan: damage tiap sekian detik + didorong masuk lorong.
+const SHRINK_DAMAGE := 6
+const SHRINK_TICK := 0.6
+const SHRINK_PUSH := 120.0
+## Selama lorong sempit, bos melempar batu beruntun.
+const SHRINK_ROCK_EVERY := 0.9
+const SHRINK_ROCK_EVERY_ENRAGED := 0.65
