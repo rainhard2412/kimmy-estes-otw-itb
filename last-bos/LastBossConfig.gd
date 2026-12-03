@@ -60,6 +60,9 @@ const SKILL_WEIGHTS := {
 	&"eye": 1.0,
 	&"portal": 1.0,
 	&"lightning": 1.0,
+	&"sweep": 0.9,
+	&"bigeye": 0.9,
+	&"blackhole": 1.0,
 }
 
 # ------------------------------------------------------------------ skill: MATA (bola merah pengejar -> BUTA)
@@ -122,24 +125,166 @@ const ROOT_TIME := 2.0
 ## Setelah lepas, kebal sedotan sebentar (tidak langsung tersedot lagi).
 const ROOT_IMMUNE := 1.2
 
-# ------------------------------------------------------------------ skill: PETIR (pilar horizontal & vertikal beruntun)
+# ------------------------------------------------------------------ skill: PETIR (sinar diagonal menyilang beruntun)
+# Gaya video referensi: garis tanda TIPIS dulu (banyak, membentuk jaring),
+# lalu tiap garis menyala jadi pita lebar berinti putih + glow biru + percikan
+# bintang. Arah bebas (miring segala sudut), bukan cuma horizontal/vertikal.
 
 const LIGHTNING_WAVES := 6
 const LIGHTNING_WAVES_ENRAGED := 8
 const LIGHTNING_WAVE_GAP := 0.85
 const LIGHTNING_WAVE_GAP_ENRAGED := 0.7
-## Pilar per gelombang (satu selalu mengarah ke posisi Bara sekarang).
+## Sinar per gelombang (satu selalu lewat posisi Bara sekarang).
 const LIGHTNING_PER_WAVE := 3
 const LIGHTNING_PER_WAVE_ENRAGED := 4
+## Sinar dalam satu gelombang menyambar beruntun, bukan serentak (lebih hidup).
+const LIGHTNING_STAGGER := 0.09
+## Sinar acak lewat titik sejauh paling banyak segini dari Bara (supaya terlihat
+## di layar 320x180, bukan di ujung arena yang tidak kelihatan).
+const LIGHTNING_SCATTER := 95.0
 ## Garis tanda sebelum petir menyambar. Cukup untuk lari ~90 px.
 const LIGHTNING_TELEGRAPH := 0.95
 ## Lama petir aktif (berbahaya).
 const LIGHTNING_STRIKE := 0.22
-const LIGHTNING_FADE := 0.3
-## Setengah lebar pilar.
+const LIGHTNING_FADE := 0.35
+## Setengah lebar sinar.
 const LIGHTNING_HALF_WIDTH := 9.0
-## Jarak minimal antar pilar searah dalam satu gelombang: selalu ada celah aman.
-const LIGHTNING_MIN_GAP := 30.0
+## Pola "berani": sinar boleh menyilang bebas, tapi tiap gelombang DIJAMIN ada
+## titik aman dalam jarak segini dari Bara (bisa dicapai selama tanda).
+const LIGHTNING_SAFE_RADIUS := 70.0
 ## Damage BESAR (Bara HP 60 -> 3 kali kena = kalah).
 const LIGHTNING_DAMAGE := 22
 const LIGHTNING_KNOCKBACK := 140.0
+## Jumlah percikan bintang saat menyambar.
+const LIGHTNING_SPARKS := 9
+
+# ------------------------------------------------------------------ TELEPORT (gerak idle + menghindar)
+# Gaya video RISE ASPIRANT: badan melar ke samping + bayangan merah/biru
+# (blur), hilang sebentar, lalu muncul dengan ledakan bintang + bola cahaya
+# putih yang memudar jadi badan.
+
+## Badan melar & memudar.
+const TELEPORT_VANISH := 0.2
+## Kosong (bos tidak ada, kebal). Titik tujuan sudah ditandai kilauan.
+const TELEPORT_GONE := 0.38
+## Bola cahaya -> badan terbentuk.
+const TELEPORT_APPEAR := 0.3
+## Saat idle bos tidak lagi melayang pelan: berpindah tiap sekian detik.
+const TELEPORT_IDLE_MIN := 1.7
+const TELEPORT_IDLE_MAX := 2.6
+const TELEPORT_IDLE_ENRAGED_MULT := 0.7
+## Jarak lompatan minimal dari posisi lama.
+const TELEPORT_MIN_HOP := 60.0
+## Jarak tujuan ke Bara (bos selalu muncul di atas Bara, tidak menindih).
+const TELEPORT_NEAR := 70.0
+const TELEPORT_FAR := 100.0
+## MENGHINDAR: peluru Bara mendekat / Bara menerjang -> bos teleport.
+## Paling sering sekali tiap sekian detik (supaya bos tetap bisa dilukai).
+const DODGE_COOLDOWN := 4.0
+## Peluru Bara sedekat ini dan mengarah ke bos -> menghindar.
+const DODGE_SENSE := 34.0
+
+# ------------------------------------------------------------------ skill: LASER PAMUNGKAS (sinar raksasa berputar)
+# Seperti ultimate: bos teleport ke dekat Bara, mengumpulkan tenaga, lalu
+# menembakkan sinar RAKSASA yang BERPUTAR mengelilingi dirinya. Bara harus
+# berlari MEMUTARI bos searah putaran (panah di tanda menunjukkan arahnya).
+# Marah: dua sinar berlawanan arah (180 derajat).
+#
+# Hitungan adil: Bara (95 px/dtk) di jarak r dari bos berputar 95/r rad/dtk.
+# Sinar berputar ULT_OMEGA rad/dtk, jadi Bara selalu menang selama
+# r < 95 / ULT_OMEGA (~86 px saat marah). Bos muncul ULT_BOSS_DIST dari Bara.
+
+## Mengumpulkan tenaga (tanda: garis awal + panah arah putaran).
+const ULT_CHARGE := 1.3
+## Setengah lebar sinar (besar, seperti ultimate).
+const ULT_HALF_WIDTH := 16.0
+const ULT_LENGTH := 900.0
+## Kecepatan putar (radian/detik).
+const ULT_OMEGA := 0.95
+const ULT_OMEGA_ENRAGED := 1.1
+## Total putaran (radian). Normal: satu putaran penuh. Marah: 2 sinar x 3/4.
+const ULT_TURN := TAU
+const ULT_TURN_ENRAGED := TAU * 0.75
+const ULT_BEAMS := 1
+const ULT_BEAMS_ENRAGED := 2
+## Sinar mulai sedikit DI BELAKANG Bara (searah putaran) -> Bara harus segera
+## mulai berlari. Dalam radian.
+const ULT_START_LEAD := 0.9
+## Inti cahaya di badan bos juga berbahaya (tidak bisa "menempel" di bos).
+const ULT_CORE_RADIUS := 22.0
+const ULT_DAMAGE := 14
+## Kena lagi paling cepat tiap sekian detik.
+const ULT_HIT_CD := 0.55
+const ULT_KNOCKBACK := 160.0
+## Bos teleport sejauh ini di atas Bara sebelum menembak.
+const ULT_BOSS_DIST := 75.0
+## Bos menjauhi tepi arena sejauh ini (Bara butuh ruang untuk memutar).
+const ULT_EDGE_MARGIN := 110.0
+const SWEEP_AFTER := 0.5
+
+# ------------------------------------------------------------------ skill: MATA RAKSASA (menatap -> sorot)
+# Video RISE ASPIRANT 5:02: mata raksasa memenuhi layar, pupil spiral. Pupil
+# mengikuti Bara, lingkaran bidik membuntuti, lalu TERKUNCI dan sorot meledak.
+
+## Kelopak membuka / menutup.
+const BIGEYE_OPEN := 0.7
+const BIGEYE_CLOSE := 0.45
+## Ukuran mata (px dunia; layar 320x180, jadi hampir penuh layar).
+const BIGEYE_SIZE := Vector2(300.0, 150.0)
+## Jumlah tatapan.
+const BIGEYE_STARES := 3
+const BIGEYE_STARES_ENRAGED := 4
+## Lingkaran bidik membuntuti Bara selama ini. Cincin hitung mundur menyempit
+## ke lingkaran bidik -> saat bertemu, bidik TERKUNCI: itu tanda untuk DASH.
+const BIGEYE_TRACK := 1.0
+const BIGEYE_TRACK_ENRAGED := 0.8
+## Kecepatan bidik LEBIH CEPAT dari Bara (95): jalan biasa tidak bisa lepas.
+const BIGEYE_TRACK_SPEED := 110.0
+## Terkunci sebentar saja sebelum meledak. Jalan 0.22 dtk = 21 px (tidak cukup
+## keluar dari 34+9 px), dash = ~54 px (cukup) -> HARUS dash.
+const BIGEYE_LOCK := 0.22
+const BIGEYE_BLAST_RADIUS := 34.0
+const BIGEYE_DAMAGE := 16
+const BIGEYE_KNOCKBACK := 150.0
+## Tiap ledakan memercikkan serpihan merah ke segala arah.
+const BIGEYE_SHARDS := 8
+const BIGEYE_SHARD_SPEED := 70.0
+const BIGEYE_SHARD_DAMAGE := 4
+const BIGEYE_GAP := 0.25
+
+# ------------------------------------------------------------------ skill: LUBANG HITAM (laser pink)
+# Video referensi (Lunar Veil 0:20-0:30): lubang hitam berkorona ungu-biru,
+# pilar putih tipis menembusnya, menembakkan LASER PINK tebal bergantian ke
+# arah Bara. Di akhir runtuh lalu MELEDAK putih.
+#
+#   membuka  -> menembak laser beberapa kali (garis bidik dulu) -> runtuh
+#   (cincin ledakan berkedip) -> ledakan putih
+
+const BH_COUNT := 2
+const BH_COUNT_ENRAGED := 3
+const BH_SPAWN_GAP := 0.35
+## Jarak lubang dari Bara saat muncul.
+const BH_DIST_MIN := 90.0
+const BH_DIST_MAX := 135.0
+const BH_MIN_GAP := 80.0
+const BH_RADIUS := 11.0
+const BH_OPEN := 0.7
+## Laser per lubang.
+const BH_SHOTS := 3
+const BH_SHOTS_ENRAGED := 4
+## Garis bidik: mengikuti Bara sebagian waktu, lalu terkunci & berkedip.
+const BH_AIM := 0.7
+const BH_AIM_LOCK := 0.3
+const BH_FIRE := 0.32
+const BH_SHOT_GAP := 0.25
+const BH_LASER_HALF_WIDTH := 7.0
+const BH_LASER_LENGTH := 900.0
+const BH_LASER_DAMAGE := 12
+const BH_LASER_KNOCKBACK := 110.0
+## Tarikan pelan (lebih lemah dari Bara 95) selama lubang aktif.
+const BH_PULL_RADIUS := 110.0
+const BH_PULL_SPEED := 32.0
+## Runtuh: cincin jangkauan ledakan berkedip, lalu meledak.
+const BH_COLLAPSE := 0.7
+const BH_BLAST_RADIUS := 46.0
+const BH_BLAST_DAMAGE := 14
