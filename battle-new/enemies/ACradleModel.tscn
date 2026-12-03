@@ -4,6 +4,9 @@
 [ext_resource type="Texture2D" uid="uid://dlw3w8p16pirn" path="res://asset/a-cradle/a-cradle-charlotte 256.png" id="2"]
 [ext_resource type="Texture2D" uid="uid://bhr5h63iq70q1" path="res://asset/a-cradle/a-cradle-hand.png" id="3"]
 [ext_resource type="Texture2D" uid="uid://db8li1trvmv1o" path="res://asset/a-cradle/a-cradle-arm.png" id="4"]
+[ext_resource type="AudioStream" uid="uid://drh4di6xoo8yo" path="res://asset/a-cradle/sfx/cradle-claw-slash.ogg" id="5_cut2v"]
+[ext_resource type="AudioStream" uid="uid://dt53vkn4ve61k" path="res://asset/a-cradle/sfx/attack-2-laser.ogg" id="6_gwt81"]
+[ext_resource type="AudioStream" uid="uid://bvqkfr8fcn3ko" path="res://asset/a-cradle/sfx/attack-6-laser.ogg" id="7_k3qfs"]
 
 [sub_resource type="Animation" id="Anim_RESET"]
 resource_name = "RESET"
@@ -181,6 +184,36 @@ tracks/3/keys = {
 "update": 0,
 "values": [3.6460187, 2.0124135, 2.4262257]
 }
+tracks/4/type = "audio"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("../../slashPlayer")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"clips": [{
+"end_offset": 0.0,
+"start_offset": 0.12000003,
+"stream": ExtResource("5_cut2v")
+}],
+"times": PackedFloat32Array(0)
+}
+tracks/4/use_blend = true
+tracks/5/type = "audio"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("../../slashPlayer")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"clips": [{
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("5_cut2v")
+}],
+"times": PackedFloat32Array(0.13333334)
+}
+tracks/5/use_blend = true
 
 [sub_resource type="Animation" id="Animation_ld6qk"]
 resource_name = "attack_2_shoot"
@@ -239,6 +272,21 @@ tracks/3/keys = {
 "update": 0,
 "values": [2.949411]
 }
+tracks/4/type = "audio"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("%Body/../laser2Player")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"clips": [{
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("6_gwt81")
+}],
+"times": PackedFloat32Array(0.3)
+}
+tracks/4/use_blend = true
 
 [sub_resource type="Animation" id="Animation_gwt81"]
 resource_name = "attack_2"
@@ -355,7 +403,7 @@ markers = [{
 }, {
 "color": Color(1, 1, 1, 1),
 "name": &"star_start_spawn",
-"time": 1.5333333
+"time": 1.3666667
 }]
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -477,12 +525,12 @@ tracks/3/keys = {
 
 [sub_resource type="Animation" id="Animation_ltq66"]
 resource_name = "attack_6_shoot"
-length = 0.76666665
+length = 0.8
 loop_mode = 1
 markers = [{
 "color": Color(1, 1, 1, 1),
 "name": &"start_shoot",
-"time": 0.4566594
+"time": 0.46666667
 }]
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -491,7 +539,7 @@ tracks/0/path = NodePath("%HandL:position")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.46666667),
+"times": PackedFloat32Array(0, 0.5),
 "transitions": PackedFloat32Array(16.564213, 1),
 "update": 0,
 "values": [Vector2(-15.244904, 397.59045), Vector2(-67.87134, 364.0994)]
@@ -503,7 +551,7 @@ tracks/1/path = NodePath("%HandL:rotation")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.46666667),
+"times": PackedFloat32Array(0, 0.5),
 "transitions": PackedFloat32Array(16.564213, 1),
 "update": 0,
 "values": [-3.2070112, -2.8539126]
@@ -515,7 +563,7 @@ tracks/2/path = NodePath("%HandR:position")
 tracks/2/interp = 1
 tracks/2/loop_wrap = true
 tracks/2/keys = {
-"times": PackedFloat32Array(-0.0075153112, 0.46666667),
+"times": PackedFloat32Array(-0.0075153112, 0.5),
 "transitions": PackedFloat32Array(16.564213, 1),
 "update": 0,
 "values": [Vector2(-18.630909, 575.2344), Vector2(42.194763, 486.6155)]
@@ -527,11 +575,26 @@ tracks/3/path = NodePath("%HandR:rotation")
 tracks/3/interp = 1
 tracks/3/loop_wrap = true
 tracks/3/keys = {
-"times": PackedFloat32Array(-0.0075153112, 0.46666667),
+"times": PackedFloat32Array(-0.0075153112, 0.5),
 "transitions": PackedFloat32Array(16.564213, 1),
 "update": 0,
 "values": [3.1732044, 2.8482676]
 }
+tracks/4/type = "audio"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("%Body/../laser6Player")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"clips": [{
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("7_k3qfs")
+}],
+"times": PackedFloat32Array(0.4)
+}
+tracks/4/use_blend = true
 
 [sub_resource type="Animation" id="Animation_hpkt7"]
 resource_name = "attack_6"
@@ -836,3 +899,15 @@ position = Vector2(-3.6641216, -11.2977085)
 rotation = -0.0034346068
 scale = Vector2(0.10999999, 0.10999999)
 zoom = Vector2(0.365, 0.365)
+
+[node name="slashPlayer" type="AudioStreamPlayer2D" parent="." unique_id=1500454713]
+volume_db = -5.368
+pitch_scale = 1.37
+max_polyphony = 3
+panning_strength = 0.0
+
+[node name="laser2Player" type="AudioStreamPlayer2D" parent="." unique_id=37631389]
+
+[node name="laser6Player" type="AudioStreamPlayer2D" parent="." unique_id=108318774]
+volume_db = -0.798
+pitch_scale = 0.91
