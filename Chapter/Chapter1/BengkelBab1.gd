@@ -1,0 +1,223 @@
+extends ShipRoom
+## BABAK 6 — BENGKEL W.A.H.A.N.A.
+##
+## Peta & perabotnya diwarisi dari DalamKapal/BengkelWahana (tidak diubah).
+##
+## Jalannya (naskah):
+##   1. Bara bicara ke Felix -> Felix minta perbaiki sistem listrik tangan
+##      WAHANA dan kabel kakinya yang konslet.
+##   2. Dua puzzle terbuka:
+##      - PUZZLE 1 "tangan nyetrum": 3 kabel (merah, biru, hijau) dicocokkan ke
+##        soket berwarna sama.
+##      - PUZZLE 2 "kaki ketuker": kabel ketuker antar soket; cabut dulu lalu
+##        sambungkan ke soket kaki yang benar (juga cocok warna).
+##   3. Dua-duanya beres -> ALARM DARURAT merah, pengumuman Reyhan, Haikal
+##      menugaskan Bara -> masuk pertarungan (babak PERANG).
+
+@onready var _felix: Interactable = $Interaksi/Felix
+@onready var _tangan: Interactable = $Interaksi/PerbaikiTangan
+@onready var _kaki: Interactable = $Interaksi/PerbaikiKaki
+@onready var _pintu_lorong: ExitDoor = $Exits/KeLorong
+
+var _sibuk := false
+var _nav: Bab1Navigator
+
+
+func _ready() -> void:
+	super()
+	_nav = Bab1Navigator.new()
+	add_child(_nav)
+	_nav.ikuti(player)
+	# Selama cerita bengkel belum tuntas, pintu keluar hanya mengembalikan ke
+	# lorong (lewat titik simpan). Setelah alarm, pintu dimatikan: jalan cerita
+	# satu-satunya adalah pertarungan.
+	Bab1Nav.alihkan(_pintu_lorong, Bab1.LORONG)
+	_felix.interacted.connect(_on_felix)
+	_tangan.interacted.connect(_on_tangan)
+	_kaki.interacted.connect(_on_kaki)
+	_perbarui()
+	_perbarui_navigasi()
+	Bab1Tujuan.perbarui(self)
+
+
+## Penanda cahaya di titik yang harus dikerjakan pemain sekarang: Felix dulu,
+## lalu titik perbaikan tangan & kaki WAHANA (dua-duanya ditandai sekaligus,
+## biar pemain bebas pilih mana dulu).
+func _perbarui_navigasi() -> void:
+	if not is_instance_valid(_nav):
+		return
+	_nav.bersihkan()
+	if not ShipStory.felix_sudah_bicara:
+		_nav.tandai(_felix.global_position)
+		_nav.jejak_ke(_felix.global_position)
+		return
+	var titik: Array[Vector2] = []
+	if not ShipStory.tangan_wahana_beres:
+		titik.append(_tangan.global_position)
+	if not ShipStory.kaki_wahana_beres:
+		titik.append(_kaki.global_position)
+	for t in titik:
+		_nav.tandai(t)
+	# Jejak ke titik terdekat dari Bara, supaya tidak ada dua jejak bersilang.
+	if not titik.is_empty() and is_instance_valid(player):
+		var dekat := titik[0]
+		for t in titik:
+			if t.distance_to(player.global_position) < dekat.distance_to(player.global_position):
+				dekat = t
+		_nav.jejak_ke(dekat)
+
+
+func _on_felix(_pemain: Node2D) -> void:
+	if _sibuk or ShipStory.felix_sudah_bicara:
+		return
+	_sibuk = true
+	var bara: ShipPlayer = player
+	bara.can_move = false
+	bara.velocity = Vector2.ZERO
+
+	var dialog := Bab1Fx.dialog(self)
+	await dialog.play([
+		ShipChars.line(ShipChars.FELIX,
+			"Bar, tolong ya. Sistem listrik di tangan WAHANA kita agak bermasalah, tolong diperbaiki."),
+		ShipChars.line(ShipChars.FELIX,
+			"Sekalian juga sirkuit kabel kakinya, ada yang konslet."),
+		ShipChars.line(ShipChars.BARA, "Oke, aku periksa dan perbaiki ini."),
+		ShipChars.line(ShipChars.FELIX, "Oke, tenkyu Bar!"),
+	])
+	dialog.queue_free()
+
+	ShipStory.felix_sudah_bicara = true
+	Bab1.simpan(Bab1.BENGKEL)   # titik simpan: sudah dapat tugas
+	bara.can_move = true
+	_sibuk = false
+	_perbarui()
+	_perbarui_navigasi()
+	Bab1Tujuan.perbarui(self)
+
+
+## PUZZLE 1 — tangan nyetrum: cocokkan 3 kabel ke soket sewarna.
+func _on_tangan(_pemain: Node2D) -> void:
+	if _sibuk or ShipStory.tangan_wahana_beres:
+		return
+	await _jalankan_puzzle(
+		PuzzleKabel.Mode.COCOK,
+		"Perbaiki tangan WAHANA: cocokkan warna kabel")
+	if not is_inside_tree():
+		return
+	ShipStory.tangan_wahana_beres = true
+	Bab1Fx.teks_tengah(self, "Tangan WAHANA beres!", Color(0.6, 1.0, 0.7), 12)
+	_perbarui()
+	_perbarui_navigasi()
+	Bab1Tujuan.perbarui(self)
+	_cek_selesai()
+
+
+## PUZZLE 2 — kaki ketuker: cabut kabel yang salah soket, pasang ke soket benar.
+func _on_kaki(_pemain: Node2D) -> void:
+	if _sibuk or ShipStory.kaki_wahana_beres:
+		return
+	await _jalankan_puzzle(
+		PuzzleKabel.Mode.TUKER,
+		"Perbaiki kaki WAHANA: kabelnya ketuker")
+	if not is_inside_tree():
+		return
+	ShipStory.kaki_wahana_beres = true
+	Bab1Fx.teks_tengah(self, "Kaki WAHANA beres!", Color(0.6, 1.0, 0.7), 12)
+	_perbarui()
+	_perbarui_navigasi()
+	Bab1Tujuan.perbarui(self)
+	_cek_selesai()
+
+
+## Buka minigame kabel di atas layar, tunggu sampai selesai.
+func _jalankan_puzzle(mode: int, judul: String) -> void:
+	_sibuk = true
+	var bara: ShipPlayer = player
+	bara.can_move = false
+	bara.velocity = Vector2.ZERO
+	ShipCutscene.set_objective(self, "")
+	if is_instance_valid(_nav):
+		_nav.bersihkan()
+
+	var layer := CanvasLayer.new()
+	layer.layer = 10
+	add_child(layer)
+	var mg := PuzzleKabel.new()
+	mg.mode = mode
+	mg.judul = judul
+	mg.font = Bab1Font.font("regular")
+	Bab1Font.pasang(mg)
+	layer.add_child(mg)
+	mg.start()
+	await mg.selesai
+	await get_tree().create_timer(0.3).timeout
+	layer.queue_free()
+
+	if is_inside_tree() and is_instance_valid(bara):
+		bara.can_move = true
+	_sibuk = false
+
+
+func _cek_selesai() -> void:
+	if _sibuk or not (ShipStory.tangan_wahana_beres and ShipStory.kaki_wahana_beres):
+		return
+	if ShipStory.perang_bab1_mulai:
+		return
+	ShipStory.perang_bab1_mulai = true
+	_alarm_darurat()
+
+
+## Alarm merah, pengumuman Reyhan, Haikal menugaskan Bara, lalu pertarungan.
+func _alarm_darurat() -> void:
+	_sibuk = true
+	var bara: ShipPlayer = player
+	bara.can_move = false
+	bara.velocity = Vector2.ZERO
+	ShipCutscene.set_objective(self, "")
+	if is_instance_valid(_nav):
+		_nav.bersihkan()
+	_tangan.enabled = false
+	_kaki.enabled = false
+	Bab1Nav.kunci(_pintu_lorong)
+
+	var alarm := ShipCutscene.alarm_merah(self)
+	var sirine := Bab1Fx.putar(self, Bab1Fx.BUNYI_ALARM, -8.0, true)
+	ShipCutscene.shake(self, camera, 2.5, 0.6)
+	await Bab1Fx.wait(self, 0.8)
+
+	var dialog := Bab1Fx.dialog(self)
+	dialog.layer = 25
+	await dialog.play([
+		{"name": "PENGUMUMAN", "color": Color(1.0, 0.35, 0.35),
+			"text": "Perhatian seluruh anggota WIJAYAKUSUMA. Waspada! Kawanan Batara Kala telah masuk ke area kita. Waspada!"},
+	])
+
+	# Haikal menghubungi Bara (muncul di sampingnya).
+	var tempat := bara.global_position + Vector2(36, 0)
+	var haikal := ShipCutscene.make_char(self, ShipChars.HAIKAL, tempat)
+	await ShipCutscene.appear(self, haikal, 0.3)
+	ShipCutscene.mark(self, haikal, "!", 0.6)
+	await Bab1Fx.wait(self, 0.25)
+
+	await dialog.play([
+		ShipChars.line(ShipChars.HAIKAL,
+			"Bara, Felix lagi bersihin Batara Kala di tempat lain yang lebih ramai. Tolong kamu bersihkan yang di sekitar kapal perang kita. Ini darurat! Segera laksanakan!"),
+		ShipChars.line(ShipChars.BARA,
+			"Tapi capt, aku hanya menguasai dasarnya. Aku masih belum mahir."),
+		ShipChars.line(ShipChars.HAIKAL,
+			"Aku percaya padamu, Bara! Kamu pasti bisa. Aku akan membantu dengan Reyhan menggunakan kapal perang. Cukup lawan yang susah dijangkau saja!"),
+		ShipChars.line(ShipChars.BARA, "Siap, dimengerti kapten!"),
+	])
+	dialog.queue_free()
+	await Bab1Fx.redam(self, sirine, 0.5)
+	alarm.queue_free()
+
+	await Bab1.lanjut(Bab1.PERANG)
+
+
+## Titik perbaikan hanya menampilkan "E"-nya selama masih ada kerjaan.
+func _perbarui() -> void:
+	var dapat_tugas := ShipStory.felix_sudah_bicara
+	_felix.enabled = not ShipStory.felix_sudah_bicara
+	_tangan.enabled = dapat_tugas and not ShipStory.tangan_wahana_beres
+	_kaki.enabled = dapat_tugas and not ShipStory.kaki_wahana_beres

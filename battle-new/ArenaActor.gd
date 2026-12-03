@@ -29,6 +29,8 @@ var hp := 10
 var radius := 10.0
 var dead := false
 ## Kecepatan dorongan karena kena serangan. Meluruh sendiri.
+## true = tidak dijepit dinding arena (lihat _keep_inside_arena).
+var free_of_walls := false
 var knock := Vector2.ZERO
 var rig: PoseAnimator
 
@@ -133,8 +135,20 @@ func step_motion(dt: float, knock_drag := 7.0) -> void:
 	_keep_inside_arena()
 
 
+## Sudah berada di dalam arena (dengan kelonggaran radius)?
+func is_inside_arena() -> bool:
+	var size := ArenaConfig.ARENA_SIZE
+	var m := radius + 2.0
+	var p := global_position
+	return p.x >= m and p.x <= size.x - m and p.y >= m + 22.0 and p.y <= size.y - m
+
+
 ## Arena berdinding: aktor tidak bisa keluar, kecepatan ke arah dinding dibuang.
+## Kecuali kalau `free_of_walls` true (A Cradle saat attack_6: sengaja boleh
+## keluar layar supaya posisinya selalu tepat di samping Bara).
 func _keep_inside_arena() -> void:
+	if free_of_walls:
+		return
 	var size := ArenaConfig.ARENA_SIZE
 	var m := radius + 2.0
 	var p := global_position

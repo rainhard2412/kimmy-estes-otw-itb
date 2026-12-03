@@ -4,13 +4,14 @@ extends Node
 ##   battle-new/TombakTest.tscn   serudukan prediktif
 ##   battle-new/MbahTest.tscn     bola api membesar
 ##   battle-new/TrioTest.tscn     ketiganya sekaligus
+##   battle-new/CradleTest.tscn   A Cradle (bos tangan)
 ## Kontrol: lihat battle-new/README.md (F1 untuk ganti tombol).
 ##
 ## Pilih gelombangnya lewat `which` di Inspector masing-masing scene.
 
 const ArenaScene := preload("res://battle-new/BattleArena.tscn")
 
-enum Which { HEALER, TOMBAK, MBAH, TRIO }
+enum Which { HEALER, TOMBAK, MBAH, TRIO, CRADLE }
 
 @export var which := Which.TOMBAK
 @export var obstacle_count := 4
@@ -25,6 +26,7 @@ func _ready() -> void:
 		Which.TOMBAK: arena.waves = ArenaWaves.tombak_test()
 		Which.MBAH: arena.waves = ArenaWaves.mbah_test()
 		Which.TRIO: arena.waves = ArenaWaves.trio_test()
+		Which.CRADLE: arena.waves = ArenaWaves.cradle_test()
 	arena.obstacle_count = obstacle_count
 	arena.invincible = invincible
 	add_child(arena)

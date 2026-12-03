@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+; Foto layar Bos Terakhir.
+;   godot --path . res://last-bos/tests/ShotLastBoss.tscn
+
+[ext_resource type="Script" path="res://last-bos/tests/shot_last_boss.gd" id="1"]
+
+[node name="ShotLastBoss" type="Node"]
+script = ExtResource("1")

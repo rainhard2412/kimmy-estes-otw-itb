@@ -2,7 +2,7 @@ extends Control
 ## Intro sebelum main menu.
 ##
 ##   1. PERINGATAN — disclaimer cerita fiktif (+ peringatan cahaya berkedip)
-##   2. STUDIO     — "sebuah game oleh KIMMY ESTES"
+##   2. STUDIO     — "TEAM" + nama studio "KIMMY ESTES"
 ##   3. CAT        — latar putih, cat warna-warni tumpah ke mana-mana
 ##   4. CAT HITAM  — tiba-tiba cipratan cat hitam menelan seluruh layar
 ##   5. -> MainMenuAwal.tscn (judul muncul dulu di layar hitam, lalu sisanya)
@@ -57,7 +57,7 @@ func _full_rect(c: Control) -> Control:
 	return c
 
 
-func _label(text: String, font_size: int, color := Color.WHITE) -> Label:
+func _label(text: String, font_size: int, color := Color.WHITE, font: Font = null) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -65,16 +65,32 @@ func _label(text: String, font_size: int, color := Color.WHITE) -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
+	if font != null:
+		l.add_theme_font_override("font", font)
 	return l
 
 
-func _centered_box(sep: int) -> VBoxContainer:
+## Poppins dengan jarak antarhuruf opsional (untuk judul yang lebih berwibawa).
+## null kalau file fontnya belum ada — label jatuh ke font bawaan.
+func _poppins(berat := "regular", spacing := 0) -> Font:
+	var f := Bab1Font.font(berat)
+	if f == null:
+		return null
+	if spacing == 0:
+		return f
+	var fv := FontVariation.new()
+	fv.base_font = f
+	fv.spacing_glyph = spacing
+	return fv
+
+
+func _centered_box(sep: int, margin := 28.0) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", sep)
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	box.offset_left = 28
-	box.offset_right = -28
+	box.offset_left = margin
+	box.offset_right = -margin
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.modulate.a = 0.0
 	add_child(box)
@@ -103,33 +119,54 @@ func _build() -> void:
 		_players.append(p)
 
 	# --- 1. Peringatan
-	_warn_box = _centered_box(6)
-	_warn_box.add_child(_label("PERINGATAN", 11, Color(1.0, 0.82, 0.35)))
+	# Poppins: judul tebal berjarak, isi medium, catatan epilepsi regular redup.
+	# Sedikit di atas tengah: petunjuk "klik untuk lanjut" mengisi bagian bawah,
+	# jadi blok yang pas di tengah justru terlihat turun.
+	_warn_box = _centered_box(9, 40.0)
+	_warn_box.offset_bottom = -14
+	_warn_box.add_child(_label("PERINGATAN", 13, Color(1.0, 0.78, 0.3),
+		_poppins("bold", 3)))
 	var line := ColorRect.new()
-	line.custom_minimum_size = Vector2(60, 1)
+	line.custom_minimum_size = Vector2(54, 1)
 	line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	line.color = Color(1, 1, 1, 0.35)
+	line.color = Color(1, 0.82, 0.4, 0.4)
 	_warn_box.add_child(line)
-	_warn_box.add_child(_label(
+	var fiksi := _label(
 		"Game ini adalah karya fiksi. Seluruh tokoh, nama, tempat, organisasi, "
 		+ "dan peristiwa di dalamnya hanyalah rekaan semata. Kesamaan dengan "
 		+ "orang, tempat, atau kejadian nyata hanyalah kebetulan belaka.",
-		7, Color(0.88, 0.88, 0.92)))
-	_warn_box.add_child(_label(
+		7, Color(0.9, 0.9, 0.94), _poppins("medium"))
+	# Rata kanan-kiri (justify): tepi kiri & kanan blok lurus, lebih rapi.
+	fiksi.horizontal_alignment = HORIZONTAL_ALIGNMENT_FILL
+	# Poppins sudah punya jarak baris lega; dirapatkan agar paragraf menyatu.
+	fiksi.add_theme_constant_override("line_spacing", -1)
+	_warn_box.add_child(fiksi)
+	# Catatan epilepsi berdiri agak jauh dari paragraf utama: nadanya berbeda
+	# (informasi kesehatan, bukan disclaimer cerita).
+	var jeda := Control.new()
+	jeda.custom_minimum_size = Vector2(0, 7)
+	jeda.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_warn_box.add_child(jeda)
+	var epilepsi := _label(
 		"Game ini mengandung cahaya berkedip yang dapat memicu reaksi "
 		+ "bagi pemain dengan epilepsi fotosensitif.",
-		6, Color(0.6, 0.6, 0.66)))
+		6, Color(0.62, 0.62, 0.68), _poppins("regular"))
+	epilepsi.horizontal_alignment = HORIZONTAL_ALIGNMENT_FILL
+	epilepsi.add_theme_constant_override("line_spacing", -1)
+	_warn_box.add_child(epilepsi)
 
-	# --- 2. Studio
-	_studio_box = _centered_box(3)
-	_studio_box.add_child(_label("sebuah game oleh", 7, Color(0.7, 0.7, 0.76)))
-	_studio_box.add_child(_label("KIMMY ESTES", 16))
-	_studio_box.add_child(_label("— OTW ITB —", 6, Color(0.55, 0.55, 0.62)))
+	# --- 2. Studio: "TEAM" kecil di atas, lalu nama KIMMY ESTES.
+	_studio_box = _centered_box(2)
+	_studio_box.add_child(_label("TEAM", 8, Color(0.62, 0.62, 0.7),
+		_poppins("medium", 6)))
+	_studio_box.add_child(_label("KIMMY ESTES", 18, Color.WHITE,
+		_poppins("bold", 4)))
 
 	_fade = _full_rect(ColorRect.new()) as ColorRect
 	_fade.color = Color(0, 0, 0, 0)
 
-	_skip_hint = _label("klik / tekan tombol apa saja untuk lanjut", 5, Color(1, 1, 1, 0.35))
+	_skip_hint = _label("Klik / tekan tombol apa saja untuk lanjut", 5,
+		Color(1, 1, 1, 0.38), _poppins("regular"))
 	_skip_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_skip_hint.offset_top = -12
 	_skip_hint.offset_bottom = -3
