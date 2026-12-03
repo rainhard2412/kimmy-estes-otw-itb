@@ -262,6 +262,7 @@ func _physics_process(_delta: float) -> void:
 			_hud.pulse(0)
 			_sfx.shot()
 	_player.set_guarding(Input.is_action_pressed(ArenaInput.GUARD))
+	_player.sprinting = Input.is_action_pressed(ArenaInput.SPRINT)
 
 
 func _use_skill1() -> void:
@@ -398,7 +399,13 @@ func on_enemy_shot(_e: ArenaEnemy) -> void:
 	_sfx.shot()
 
 
-func _hurt_player(damage: int, dir: Vector2, knockback: float) -> void:
+## Serangan musuh yang MENEMBUS dodge (laser attack_6 A Cradle): dash & skill
+## tidak membuat Bara kebal terhadapnya. Kebal setelah kena pukul tetap berlaku.
+func on_enemy_piercing_hit(_from: ArenaEnemy, damage: int, dir: Vector2, knockback: float) -> void:
+	_hurt_player(damage, dir, knockback, true)
+
+
+func _hurt_player(damage: int, dir: Vector2, knockback: float, pierce := false) -> void:
 	if _over or _player == null or not is_instance_valid(_player) or not _player.is_alive():
 		return   # setelah menang/kalah tidak ada damage lagi
 	if invincible:
@@ -406,7 +413,7 @@ func _hurt_player(damage: int, dir: Vector2, knockback: float) -> void:
 		ArenaFx.spawn(_fx_layer, ArenaFx.Kind.GUARD, _player.center(), -dir)
 		return
 	var guarded := _player.guarding
-	var dealt := _player.hurt(damage, dir, knockback)
+	var dealt := _player.hurt_through_dodge(damage, dir, knockback) if pierce else _player.hurt(damage, dir, knockback)
 	if dealt <= 0:
 		return
 	ArenaFx.number(_fx_layer, _player.center() + Vector2(0.0, -12.0), "-%d" % dealt,
@@ -579,6 +586,7 @@ func _end(won: bool) -> void:
 	_controls.close_panel()
 	_hud.show_hint("")
 	_player.set_guarding(false)
+	_player.sprinting = false
 	_player.cancel_cast()
 	if _rhythm != null and is_instance_valid(_rhythm):
 		_rhythm.cancel()

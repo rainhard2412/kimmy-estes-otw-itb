@@ -38,6 +38,7 @@ func _ready() -> void:
 	await test_rhythm_live()
 	print("\n=== Proyektil ===")
 	await test_projectile()
+	await test_sprint()
 	print("\n=== Arena: gerak & serang ===")
 	await test_player_basics()
 	print("\n=== Arena: skill & ultimate ===")
@@ -429,6 +430,30 @@ func test_rhythm_live() -> void:
 
 
 # ------------------------------------------------------------------ proyektil
+
+## Sprint: tahan = laju puncak lebih tinggi, tanpa batas waktu; guard menang.
+func test_sprint() -> void:
+	var a := await make_arena(one_kapak(), 0)
+	var pl: ArenaPlayer = a.player_actor()
+	check(InputMap.has_action(ArenaInput.SPRINT), "action rt_sprint terdaftar")
+	pl.global_position = Vector2(40.0, ArenaConfig.ARENA_SIZE.y * 0.5)
+	Input.action_press(ArenaInput.RIGHT)
+	Input.action_press(ArenaInput.SPRINT)
+	var fast := 0.0
+	for i in 240:   # 4 detik: kalau ada stamina, sudah habis
+		await frames(1)
+		pl._invuln = 1.0   # Kapak tidak boleh mengganggu pengukuran
+		if pl.global_position.x > ArenaConfig.ARENA_SIZE.x - 60.0:
+			pl.global_position.x = 40.0   # jangan sampai mentok dinding
+		if i > 30: fast = maxf(fast, pl.velocity.length()) if i == 31 else minf(fast, pl.velocity.length())
+	check(absf(fast - ArenaConfig.PLAYER_MAX_SPEED * ArenaConfig.SPRINT_SPEED_MULT) < 1.0,
+		"sprint 4 detik tetap di laju sprint (laju %.0f)" % fast)
+	Input.action_release(ArenaInput.SPRINT)
+	await frames(30)
+	check(pl.velocity.length() <= ArenaConfig.PLAYER_MAX_SPEED + 0.5, "lepas sprint -> kembali ke laju biasa")
+	Input.action_release(ArenaInput.RIGHT)
+	await kill_arena(a)
+
 
 func test_projectile() -> void:
 	var a := await make_arena(one_kapak(), 0)

@@ -418,6 +418,173 @@ tracks/4/keys = {
 "values": [Vector2(274.8058, -16.086472), Vector2(274.8058, -16.086472), Vector2(274.52563, 65.48179)]
 }
 
+[sub_resource type="Animation" id="Animation_fpg54"]
+resource_name = "attack_5"
+length = 0.73333335
+markers = [{
+"color": Color(1, 1, 1, 1),
+"name": &"start_shoot",
+"time": 0.505
+}]
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("%HandL:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.52),
+"transitions": PackedFloat32Array(0.574349, 1),
+"update": 0,
+"values": [Vector2(-245.88698, 468.97092), Vector2(22.27103, -18.660606)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("%HandR:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.52),
+"transitions": PackedFloat32Array(0.574349, 1),
+"update": 0,
+"values": [Vector2(247.94, 467.1), Vector2(-11.019918, -24.32669)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("%HandL:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.52),
+"transitions": PackedFloat32Array(0.574349, 1),
+"update": 0,
+"values": [-2.7144737, -5.3722534]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("%HandR:rotation")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.52),
+"transitions": PackedFloat32Array(0.574349, 1),
+"update": 0,
+"values": [2.70526, 5.5863004]
+}
+
+[sub_resource type="Animation" id="Animation_ltq66"]
+resource_name = "attack_6_shoot"
+length = 0.76666665
+loop_mode = 1
+markers = [{
+"color": Color(1, 1, 1, 1),
+"name": &"start_shoot",
+"time": 0.4566594
+}]
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("%HandL:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.46666667),
+"transitions": PackedFloat32Array(16.564213, 1),
+"update": 0,
+"values": [Vector2(-15.244904, 397.59045), Vector2(-67.87134, 364.0994)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("%HandL:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.46666667),
+"transitions": PackedFloat32Array(16.564213, 1),
+"update": 0,
+"values": [-3.2070112, -2.8539126]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("%HandR:position")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(-0.0075153112, 0.46666667),
+"transitions": PackedFloat32Array(16.564213, 1),
+"update": 0,
+"values": [Vector2(-18.630909, 575.2344), Vector2(42.194763, 486.6155)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("%HandR:rotation")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(-0.0075153112, 0.46666667),
+"transitions": PackedFloat32Array(16.564213, 1),
+"update": 0,
+"values": [3.1732044, 2.8482676]
+}
+
+[sub_resource type="Animation" id="Animation_hpkt7"]
+resource_name = "attack_6"
+length = 0.43333334
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("%HandL:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.43333334),
+"transitions": PackedFloat32Array(1.464086, 1),
+"update": 0,
+"values": [Vector2(-245.88698, 468.97092), Vector2(-15.244904, 397.59045)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("%HandL:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.43333334),
+"transitions": PackedFloat32Array(1.464086, 1),
+"update": 0,
+"values": [-2.7144737, -3.2070112]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("%HandR:position")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.35915136),
+"transitions": PackedFloat32Array(0.8122525, 1),
+"update": 0,
+"values": [Vector2(247.94, 467.1), Vector2(-18.630909, 575.2344)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("%HandR:rotation")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.35915136),
+"transitions": PackedFloat32Array(0.8122525, 1),
+"update": 0,
+"values": [2.70526, 3.1732044]
+}
+
 [sub_resource type="Animation" id="Anim_idle"]
 resource_name = "idle"
 length = 2.4
@@ -555,6 +722,9 @@ _data = {
 &"attack_2_windup": SubResource("Animation_gwt81"),
 &"attack_3": SubResource("Anim_attack"),
 &"attack_4": SubResource("Animation_k3qfs"),
+&"attack_5": SubResource("Animation_fpg54"),
+&"attack_6_shoot": SubResource("Animation_ltq66"),
+&"attack_6_windup": SubResource("Animation_hpkt7"),
 &"idle": SubResource("Anim_idle"),
 &"windup": SubResource("Animation_6wfdb")
 }

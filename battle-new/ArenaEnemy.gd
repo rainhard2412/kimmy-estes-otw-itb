@@ -78,6 +78,16 @@ var _swarm_total := 0               ## Cradle attack_4: target jumlah bintang se
 var _swarm_stars: Array[CradleStar] = []   ## Cradle attack_4: bintang yang masih hidup
 var _swarm_flew := false            ## Cradle attack_4: penanda star_fly_out sudah lewat?
 var _swarm_snap_from := Vector2.ZERO  ## Cradle attack_4: titik awal melesat ke atas Bara
+var _ring_turn := 0.0   ## Cradle attack_5: sudut ledakan pertama
+var _laser: CradleLaser = null      ## Cradle attack_6: garis bidik + laser (satu node)
+var _laser_side := -1.0             ## Cradle attack_6: +1 = kanan Bara, -1 = kiri. Dibalik tiap serangan, jadi yang pertama KANAN
+var _laser_start := -1.0            ## Cradle attack_6: _state_time saat penanda start_shoot lewat
+var _laser_snap_from := Vector2.ZERO
+var _laser_snap_t := 0.0           ## waktu sejak attack_6 mulai (lintas WINDUP -> ATTACK)
+var _laser_dir := Vector2.LEFT      ## arah bidik sekarang (juga arah hitscan)
+var _laser_locked := Vector2.INF    ## titik bidik beku selama tell (INF = belum terkunci, masih mengikuti Bara)
+var _laser_hold := false            ## true = baru menembak; tangan diam sampai jendela CHARGE_TIME berikutnya
+var _ring_start := -1.0  ## Cradle attack_5: _state_time saat penanda start_shoot lewat (-1 = belum)
 
 # --- angka per-musuh (diisi setup() dari ArenaConfig + penimpa ArenaEnemyData)
 var heal_radius := ArenaConfig.HEALER_HEAL_RADIUS
@@ -274,6 +284,8 @@ func _physics_process(delta: float) -> void:
 	var pl := _player()
 	if kind == Kind.TOMBAK:
 		_track_player_velocity(dt, pl)
+	elif kind == Kind.CRADLE:
+		_track_player_velocity(dt, pl, ArenaConfig.CRADLE_LASER_VELOCITY_WINDOW)
 	if pl != null:
 		var to := pl.center() - center()
 		# Tiang tidak menoleh kiri-kanan: seluruh modelnya diputar membidik.
@@ -331,6 +343,10 @@ func _physics_process(delta: float) -> void:
 				_enter(State.MOVE)
 	if kind == Kind.CRADLE and state != State.SPAWNING:
 		_cradle_contact(pl)
+		# attack_6 boleh keluar arena; dindingnya menyala lagi begitu Cradle
+		# sudah masuk sendiri (mengitari Bara), supaya tidak tersentak kembali.
+		if free_of_walls and state != State.WINDUP and state != State.ATTACK and is_inside_arena():
+			free_of_walls = false
 	step_motion(dt, 6.0)
 	_overlay.queue_redraw()
 
@@ -353,6 +369,8 @@ func _enter(s: State) -> void:
 				# sudah jadi ancang-ancang).
 				_current_attack = _pick_cradle_attack()
 				_reset_cradle_attack()
+				if _current_attack == &"attack_6":
+					_laser_side = -_laser_side   # bergantian sisi tiap attack_6 (yang batal pun dihitung)
 				rig.play(_cradle_windup_pose())
 				_windup = maxf(rig.pose_length(_cradle_windup_pose()), 0.2) \
 					* ArenaConfig.CRADLE_WINDUP_MULT
@@ -434,6 +452,8 @@ func _process_attack(_dt: float, pl: ArenaActor) -> void:
 		match _current_attack:
 			&"attack_2": _process_cradle_beams(_dt, pl)
 			&"attack_4": _process_cradle_swarm(_dt, pl)
+			&"attack_5": _process_cradle_rings(_dt, pl)
+			&"attack_6": _process_cradle_lasers(_dt, pl)
 			_: _process_claw(_dt, pl)
 		return
 	if kind == Kind.TIANG:
@@ -495,8 +515,13 @@ func _orbit_cradle(dt: float, pl: ArenaActor) -> void:
 ## Ancang-ancang: melambat, tangan tetap membidik Bara. Serangan sudah dipilih
 ## di _enter(WINDUP), jadi animasi yang jalan sudah milik serangan itu.
 func _process_cradle_windup(dt: float, pl: ArenaActor) -> void:
-	velocity = velocity.lerp(Vector2.ZERO, 1.0 - exp(-5.0 * dt))
-	_aim_cradle(dt, pl)
+	if _current_attack == &"attack_6":
+		_laser_track(dt, pl)   # kunci posisi & garis bidik sejak awal ancang-ancang
+		_laser.tell(0.0)
+		_laser.advance(dt)
+	else:
+		velocity = velocity.lerp(Vector2.ZERO, 1.0 - exp(-5.0 * dt))
+		_aim_cradle(dt, pl)
 	if _cradle_windup_pose() == &"" or _state_time >= _windup:
 		_enter(State.ATTACK)
 		rig.play(_cradle_attack_pose(), _cradle_attack_speed())
@@ -521,8 +546,10 @@ func _cradle_windup_pose() -> StringName:
 	match _current_attack:
 		&"attack_2":
 			return &"attack_2_windup" if _cradle.has_pose(&"attack_2_windup") else &"windup"
-		&"attack_4":
-			return &""
+		&"attack_6":
+			return &"attack_6_windup" if _cradle.has_pose(&"attack_6_windup") else &"windup"
+		&"attack_4", &"attack_5":
+			return &""   # ancang-ancangnya sudah ada di awal animasinya sendiri
 		_:
 			return &"windup"
 
@@ -535,7 +562,13 @@ func _cradle_attack_pose() -> StringName:
 
 
 static func _cradle_pose_for(attack: StringName) -> StringName:
-	return &"attack_2_shoot" if attack == &"attack_2" else attack
+	match attack:
+		&"attack_2":
+			return &"attack_2_shoot"
+		&"attack_6":
+			return &"attack_6_shoot"
+		_:
+			return attack
 
 
 ## Bersihkan sisa-sisa serangan sebelumnya sebelum serangan baru dimulai.
@@ -544,6 +577,13 @@ func _reset_cradle_attack() -> void:
 	_shot_fired = false
 	_swarm_spawned = 0
 	_swarm_flew = false
+	_ring_start = -1.0
+	_laser_start = -1.0
+	_laser_locked = Vector2.INF
+	_laser_hold = false
+	_laser_snap_t = 0.0
+	_laser_snap_from = center()
+	_drop_laser()
 	_swarm_total = _rng.randi_range(ArenaConfig.CRADLE_SWARM_COUNT.x, ArenaConfig.CRADLE_SWARM_COUNT.y)
 	_swarm_stars.assign(_swarm_stars.filter(func(st): return is_instance_valid(st)))   # buang bintang yang sudah lenyap
 	_drop_charge_star()
@@ -707,7 +747,9 @@ func _spawn_swarm_star() -> void:
 ## kalau Cradle mati (sesuai desain), meski serangannya sudah selesai.
 func _release_swarm() -> void:
 	for st in _swarm_stars:
-		if st != null and is_instance_valid(st):
+		# Hanya yang masih menempel di jari: bintang lama yang sudah terbang
+		# (mis. ledakan lurus) jangan diulang ke fase mengejar.
+		if st != null and is_instance_valid(st) and st.is_held():
 			st.release()
 	if arena != null and is_instance_valid(arena):
 		arena.on_enemy_shot(self)
@@ -720,13 +762,213 @@ func _head_burst() -> void:
 	var n := ArenaConfig.CRADLE_HEAD_BURST_COUNT
 	if n <= 0 or _cradle == null:
 		return
-	var from := _cradle.head_point(ArenaConfig.CRADLE_HEAD_BURST_CENTER)
-	var turn := _rng.randf() * TAU   # tiap ledakan diputar acak supaya celahnya pindah
+	# tiap ledakan diputar acak supaya celahnya pindah
+	_star_ring(_cradle.head_point(ArenaConfig.CRADLE_HEAD_BURST_CENTER), n,
+		ArenaConfig.CRADLE_HEAD_BURST_SPEED, _rng.randf() * TAU)
+
+
+## Satu lingkaran penuh `n` bintang lurus (tidak mengejar) dari `from`, bintang
+## pertama di sudut `turn`. Dipakai ledakan kepala attack_4 & rentetan attack_5.
+func _star_ring(from: Vector2, n: int, speed: float, turn: float) -> void:
 	for i in n:
 		var dir := Vector2.from_angle(turn + TAU * float(i) / float(n))
-		var st := CradleStar.fire(arena.projectile_layer(), arena, from, dir, ArenaConfig.CRADLE_HEAD_BURST_SPEED)
-		st.release(true)   # lurus, tidak mengejar
+		var st := CradleStar.fire(arena.projectile_layer(), arena, from, dir, speed)
+		st.release(true)
 		_swarm_stars.append(st)
+
+
+# --- attack_6: empat laser dengan bidikan prediktif ---
+
+## Buang garis bidik/laser kalau masih ada.
+func _drop_laser() -> void:
+	if _laser != null and is_instance_valid(_laser):
+		_laser.queue_free()
+	_laser = null
+
+
+## Titik bidik: Bara + tebakan gerak VERTIKALNYA (kecepatan rata-rata x
+## LEAD_TIME). Cradle sejajar tinggi Bara, jadi tebakan mendatar hampir tidak
+## mengubah sudut — cukup yang vertikal, sesuai desain.
+func _laser_aim_point(pl: ArenaActor) -> Vector2:
+	# Terkunci selama tell: titik beku dipakai sampai tembakan lepas.
+	if _laser_locked != Vector2.INF:
+		return _laser_locked
+	return _laser_predict(pl)
+
+
+## Tebakan posisi Bara saat tembakan: posisi + kecepatan x TELL_TIME. Garis
+## bidik SELALU menunjuk ke sini (jadi ia ikut miring saat Bara bergerak), lalu
+## membeku di titik ini saat tell mulai. Bara yang lurus terus -> kena; yang
+## belok setelah garis membeku -> lolos.
+func _laser_predict(pl: ArenaActor) -> Vector2:
+	if pl == null or not pl.is_alive():
+		return center() + Vector2(-_laser_side, 0.0) * 100.0
+	var lead := ArenaConfig.CRADLE_LASER_TELL_TIME * ArenaConfig.CRADLE_LASER_LEAD_SCALE
+	return pl.center() + _vel_avg * lead
+
+
+## Mengunci posisi di SAMPING Bara (setinggi Bara), sisinya sudah dipilih saat
+## serangan dimulai. Sengaja TIDAK dijepit ke dalam arena: boleh keluar layar.
+func _hover_beside(dt: float, pl: ArenaActor) -> void:
+	velocity = Vector2.ZERO
+	knock = Vector2.ZERO
+	free_of_walls = true   # boleh keluar layar: posisi di samping Bara yang utama
+	_laser_snap_t += dt
+	if pl == null or not pl.is_alive():
+		return
+	var goal := pl.center() + Vector2(_laser_side * ArenaConfig.CRADLE_LASER_SIDE_DISTANCE, 0.0)
+	var snap := ArenaConfig.CRADLE_LASER_SNAP_TIME
+	var k := 1.0 if snap <= 0.0 else clampf(_laser_snap_t / snap, 0.0, 1.0)
+	var at := _laser_snap_from.lerp(goal, k)
+	global_position = at - (center() - global_position)
+
+
+## Tiap frame attack_6 (ancang-ancang DAN menembak): kunci posisi di samping
+## Bara, bidik titik tebakan, dan taruh garis bidik di ujung jari. Kembalikan
+## pangkal sinar (ujung jari kanan, dunia).
+func _laser_track(dt: float, pl: ArenaActor) -> Vector2:
+	if _laser_locked != Vector2.INF:
+		# Selama tell Cradle DIAM: kalau ia tetap mengikuti tinggi Bara, garis
+		# yang "beku" ikut terbawa Bara dan tebakannya tidak pernah kena.
+		velocity = Vector2.ZERO
+		knock = Vector2.ZERO
+	else:
+		_hover_beside(dt, pl)
+	var aim_pt := _laser_aim_point(pl)
+	var origin := _cradle.aim_pivot()
+	var ray := aim_pt - origin
+	# Tangan BERPUTAR HALUS ke titik bidik (CRADLE_LASER_TURN_SPEED), lalu garis
+	# laser dibaca DARI tangan itu. Jadi garis & cakar selalu searah persis dan
+	# sama-sama berbelok perlahan, tidak pernah melompat. Selama tell (terkunci)
+	# tangan TIDAK diputar sama sekali: garis membeku persis di tempatnya saat
+	# itu — dan yang ditembak nanti persis garis itu.
+	# Tangan juga DIAM setelah menembak (_laser_hold) sampai mulai mengisi lagi:
+	# tangan yang bergerak membidik harus berarti "tembakan berikutnya datang".
+	if _laser_locked == Vector2.INF and not _laser_hold:
+		_cradle.aim(ray, dt, ArenaConfig.CRADLE_LASER_TURN_SPEED)
+	_laser_dir = _cradle.aim_direction()
+	# Lengan A Cradle lebih panjang dari jarak serangan ini, jadi kukunya bisa
+	# MELEWATI Bara. Kalau itu terjadi, pangkal sinar ditarik kembali ke sisi
+	# Cradle — kalau tidak, Bara berada di BELAKANG pangkal dan tidak pernah kena.
+	var along := (_cradle.fingertip(false) - origin).dot(_laser_dir)
+	var limit := maxf(ray.length() - radius - 24.0, 0.0)
+	var from := origin + _laser_dir * clampf(along, 0.0, limit)
+	if _laser == null or not is_instance_valid(_laser):
+		_laser = CradleLaser.new()
+		_laser.half_width = ArenaConfig.CRADLE_LASER_HALF_WIDTH
+		_laser.rest_half_width = ArenaConfig.CRADLE_LASER_REST_HALF_WIDTH
+		_laser.linger = ArenaConfig.CRADLE_LASER_LINGER
+		var layer: Node = arena.projectile_layer() if arena != null and is_instance_valid(arena) else self
+		layer.add_child(_laser)
+	_laser.aim_at(from, _laser_dir)
+	return from
+
+
+## attack_6: Cradle mengunci posisi di samping Bara, memegang garis bidik yang
+## terus menebak gerak Bara, lalu menembak CRADLE_LASER_SHOTS kali. Tembakan
+## pertama saat animasi melewati penanda `start_shoot`, sisanya tiap INTERVAL.
+func _process_cradle_lasers(dt: float, pl: ArenaActor) -> void:
+	# Mulai mengisi lagi (tangan membidik) CHARGE_TIME sebelum tembakan berikutnya.
+	if _laser_hold and _laser_start >= 0.0 and _shots_done < ArenaConfig.CRADLE_LASER_SHOTS:
+		var charge := maxf(ArenaConfig.CRADLE_LASER_CHARGE_TIME, ArenaConfig.CRADLE_LASER_TELL_TIME)
+		var due := ArenaConfig.CRADLE_LASER_TELL_TIME 			+ maxf(ArenaConfig.CRADLE_LASER_INTERVAL, 0.01) * float(_shots_done)
+		if _state_time - _laser_start >= due - charge:
+			_laser_hold = false
+	var from := _laser_track(dt, pl)
+
+	# Tembakan pertama TEPAT di penanda start_shoot, jadi tell-nya mulai
+	# TELL_TIME sebelum penanda (supaya tembakan pertama juga diperingatkan).
+	var tell := ArenaConfig.CRADLE_LASER_TELL_TIME
+	if _laser_start < 0.0:
+		var mark := _cradle.marker_time(&"attack_6_shoot", &"start_shoot")
+		if mark < 0.0 or _cradle.anim_position() >= mark - tell \
+				or _state_time >= _cradle.pose_length(&"attack_6_shoot"):
+			_laser_start = _state_time
+		else:
+			_laser.tell(0.0)
+			_laser.advance(dt)
+			return
+
+	var t := _state_time - _laser_start
+	var every := maxf(ArenaConfig.CRADLE_LASER_INTERVAL, 0.01)
+	if _shots_done < ArenaConfig.CRADLE_LASER_SHOTS:
+		var next_at := tell + every * float(_shots_done)
+		if t >= next_at:
+			_fire_cradle_laser(pl, from)
+		else:
+			# Melebar selama TELL_TIME terakhir; saat tell MULAI garisnya membeku
+			# di tebakan yang SUDAH ditunjuknya (tidak melompat).
+			var left := next_at - t
+			if left <= tell:
+				if _laser_locked == Vector2.INF:
+					# Beku di arah yang SEDANG ditunjuk (bukan melompat ke tebakan).
+					var pivot := _cradle.aim_pivot()
+					var reach := maxf((_laser_predict(pl) - pivot).length(), 1.0)
+					_laser_locked = pivot + _cradle.aim_direction() * reach
+				_laser.tell(1.0 - left / tell)
+			else:
+				_laser.tell(0.0)
+	_laser.advance(dt)
+
+	# Selesai setelah laser terakhir surut.
+	if _shots_done >= ArenaConfig.CRADLE_LASER_SHOTS \
+			and t >= tell + every * float(_shots_done - 1) + ArenaConfig.CRADLE_LASER_LINGER:
+		_attack_cd = ArenaConfig.CRADLE_COOLDOWN
+		_drop_laser()
+		_enter(State.RECOVER)
+		rig.play(&"idle")
+
+
+## Satu tembakan laser: hitscan, diuji SEKALI pada arah bidik saat ini.
+func _fire_cradle_laser(pl: ArenaActor, from: Vector2) -> void:
+	_shots_done += 1
+	_laser.fire()
+	if arena == null or not is_instance_valid(arena):
+		return
+	ArenaFx.spawn(arena.fx_layer(), ArenaFx.Kind.SHOT, from, _laser_dir, 1.2)
+	arena.on_enemy_shot(self)
+	# Menembus dodge: dash TIDAK menyelamatkan (hanya kebal setelah kena pukul).
+	if pl is ArenaPlayer and pl.is_alive() and not (pl as ArenaPlayer).is_hurt_invulnerable() \
+			and CradleBeam.hits(from, _laser_dir, ArenaConfig.CRADLE_LASER_HALF_WIDTH,
+				pl.center(), pl.radius, ArenaConfig.CRADLE_HIT_GRACE):
+		arena.on_enemy_piercing_hit(self, ArenaConfig.CRADLE_LASER_DAMAGE, _laser_dir,
+			ArenaConfig.CRADLE_LASER_KNOCKBACK)
+	_laser_locked = Vector2.INF   # buka kunci...
+	_laser_hold = true            # ...tapi tangan diam dulu sampai mulai mengisi lagi
+	# Cradle tadi diam; kembali ke tinggi Bara dengan melesat lagi (tidak teleport).
+	_laser_snap_from = center()
+	_laser_snap_t = 0.0
+
+
+## attack_5: RENTETAN ledakan melingkar dari kepala. Tiap ledakan diputar
+## setengah celah dari sebelumnya, jadi bintangnya menutup celah ledakan lalu
+## (berselang-seling). Cradle diam di tempat selama menembak.
+func _process_cradle_rings(dt: float, _pl: ArenaActor) -> void:
+	velocity = velocity.lerp(Vector2.ZERO, 1.0 - exp(-6.0 * dt))
+	var n := maxi(ArenaConfig.CRADLE_RING_COUNT, 1)
+	var every := maxf(ArenaConfig.CRADLE_RING_INTERVAL, 0.01)
+	# Mulai menembak saat animasi melewati penanda start_shoot (bagian sebelum
+	# penanda = ancang-ancang). Tanpa penanda: langsung menembak.
+	if _ring_start < 0.0:
+		var mark := _cradle.marker_time(&"attack_5", &"start_shoot")
+		if mark < 0.0 or _cradle.anim_position() >= mark or _state_time >= _cradle.pose_length(&"attack_5"):
+			_ring_start = _state_time
+		else:
+			return
+	var t := _state_time - _ring_start
+	while _shots_done < ArenaConfig.CRADLE_RING_BURSTS and t >= every * float(_shots_done):
+		if _shots_done == 0:
+			_ring_turn = _rng.randf() * TAU   # ledakan pertama acak, sisanya berselang
+		var step := deg_to_rad(ArenaConfig.CRADLE_RING_ROTATION) if ArenaConfig.CRADLE_RING_ROTATION >= 0.0 else PI / float(n)
+		var turn := _ring_turn + step * float(_shots_done)
+		_star_ring(_cradle.head_point(ArenaConfig.CRADLE_RING_CENTER), n, ArenaConfig.CRADLE_RING_SPEED, turn)
+		_shots_done += 1
+		if arena != null and is_instance_valid(arena):
+			arena.on_enemy_shot(self)
+	if _shots_done >= ArenaConfig.CRADLE_RING_BURSTS and t >= every * float(_shots_done):
+		_attack_cd = ArenaConfig.CRADLE_COOLDOWN
+		_enter(State.RECOVER)
+		rig.play(&"idle")
 
 
 ## Mencakar sambil melayang MENGEJAR Bara, sedikit lebih cepat dari Bara.
@@ -746,8 +988,10 @@ func _process_claw(dt: float, pl: ArenaActor) -> void:
 func _cradle_contact(pl: ArenaActor) -> void:
 	if pl == null or not pl.is_alive() or pl.is_invulnerable() or _cradle == null:
 		return
-	# attack_4: Cradle terkunci di atas Bara, jadi tangannya tidak melukai selama serangan.
-	if _current_attack == &"attack_4" and (state == State.WINDUP or state == State.ATTACK or state == State.RECOVER):
+	# attack_4 / attack_6: Cradle terkunci dekat Bara, jadi tangannya tidak melukai
+	# selama serangan (dan jeda sesudahnya, supaya tidak langsung mencakar).
+	if (_current_attack == &"attack_4" or _current_attack == &"attack_6") \
+			and (state == State.WINDUP or state == State.ATTACK or state == State.RECOVER):
 		return
 	if _cradle.hands_touch(pl.center(), pl.radius) and arena != null and is_instance_valid(arena):
 		arena.on_enemy_melee_hit(self, damage, (pl.center() - center()).normalized(), ArenaConfig.CRADLE_KNOCKBACK)
@@ -986,13 +1230,13 @@ static func predict_point(from: Vector2, target: Vector2, target_velocity: Vecto
 
 ## Kecepatan Bara dirata-rata (TOMBAK_VELOCITY_WINDOW) — dibaca dari perubahan
 ## posisinya, jadi dash, dorongan, dan geser semua ikut terhitung.
-func _track_player_velocity(dt: float, pl: ArenaActor) -> void:
+func _track_player_velocity(dt: float, pl: ArenaActor, window := ArenaConfig.TOMBAK_VELOCITY_WINDOW) -> void:
 	if pl == null or dt <= 0.0:
 		return
 	var p := pl.center()
 	if _last_player_pos != Vector2.INF:
 		var v := (p - _last_player_pos) / dt
-		var k := 1.0 - exp(-dt / maxf(ArenaConfig.TOMBAK_VELOCITY_WINDOW, 0.01))
+		var k := 1.0 - exp(-dt / maxf(window, 0.01))
 		_vel_avg = _vel_avg.lerp(v, k)
 	_last_player_pos = p
 
@@ -1284,6 +1528,7 @@ func _on_hurt(_dealt: int, _from_dir: Vector2, _knockback: float) -> void:
 func _die() -> void:
 	_drop_fireball()
 	_drop_charge_star()
+	_drop_laser()
 	for st in _swarm_stars:   # bintang yang belum lepas ikut hilang bersama Cradle
 		if st != null and is_instance_valid(st):
 			st.queue_free()

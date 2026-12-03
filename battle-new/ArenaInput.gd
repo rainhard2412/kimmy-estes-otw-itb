@@ -24,6 +24,7 @@ const SKILL1 := &"rt_skill1"
 const ULT := &"rt_ult"
 const DASH := &"rt_dash"
 const GUARD := &"rt_guard"
+const SPRINT := &"rt_sprint"
 const BEAT_LEFT := &"rt_beat_left"
 const BEAT_RIGHT := &"rt_beat_right"
 const RESTART := &"rt_restart"
@@ -44,7 +45,7 @@ enum Preset { MOUSE, KEYBOARD }
 
 ## Urutan action di panel kontrol, lengkap dengan nama Indonesianya.
 const ORDER: Array[StringName] = [
-	UP, DOWN, LEFT, RIGHT, ATTACK, SKILL1, ULT, DASH, GUARD,
+	UP, DOWN, LEFT, RIGHT, ATTACK, SKILL1, ULT, DASH, GUARD, SPRINT,
 	BEAT_LEFT, BEAT_RIGHT, RESTART, CONTROLS, PAUSE,
 ]
 
@@ -58,6 +59,7 @@ const LABELS := {
 	ULT: "Ultimate (drum)",
 	DASH: "Dash",
 	GUARD: "Tahan (guard)",
+	SPRINT: "Lari (sprint)",
 	BEAT_LEFT: "Drum kiri",
 	BEAT_RIGHT: "Drum kanan",
 	RESTART: "Ulang",
@@ -75,7 +77,8 @@ const DEFAULTS := {
 	SKILL1: [{"type": "mouse", "code": MOUSE_BUTTON_RIGHT}, {"type": "key", "code": KEY_K}],
 	ULT: [{"type": "key", "code": KEY_L}, {"type": "key", "code": KEY_2}],
 	DASH: [{"type": "key", "code": KEY_SPACE}, {"type": "mouse", "code": MOUSE_BUTTON_MIDDLE}],
-	GUARD: [{"type": "key", "code": KEY_SHIFT}, {"type": "key", "code": KEY_CTRL}],
+	GUARD: [{"type": "key", "code": KEY_F}, {"type": "key", "code": KEY_TAB}],
+	SPRINT: [{"type": "key", "code": KEY_SHIFT}, {"type": "key", "code": KEY_ALT}],
 	BEAT_LEFT: [{"type": "key", "code": KEY_A}, {"type": "key", "code": KEY_LEFT}],
 	BEAT_RIGHT: [{"type": "key", "code": KEY_D}, {"type": "key", "code": KEY_RIGHT}],
 	RESTART: [{"type": "key", "code": KEY_R}, null],

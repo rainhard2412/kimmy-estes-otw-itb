@@ -59,6 +59,11 @@ func hold() -> void:
 	_held = true
 
 
+## Masih menempel di ujung jari (belum terbang)?
+func is_held() -> bool:
+	return _held
+
+
 ## Mulai terbang menyebar. `straight` = langsung fase LURUS: terbang lurus
 ## dengan laju tetap, tanpa melambat & tanpa mengejar (ledakan kepala attack_4).
 func release(straight := false) -> void:

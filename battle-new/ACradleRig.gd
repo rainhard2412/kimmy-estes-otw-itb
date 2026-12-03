@@ -274,17 +274,31 @@ func fingertip(left: bool) -> Vector2:
 
 # ------------------------------------------------------------------ membidik
 
+## Titik poros putar tangan (%Aim, dunia). Sinar yang dibidik dari sini
+## sejajar dengan arah tangan.
+func aim_pivot() -> Vector2:
+	return _aim_node.global_position if _aim_node != null else global_position
+
+
 ## Putar %Aim supaya tangan menghadap `dir` (arah dunia). Kepala tidak ikut
 ## berputar: hanya tangan-tangannya yang menoleh. Tangan "istirahat" menunjuk ke
 ## BAWAH (+y), jadi sudut nolnya PI/2.
-func aim(dir: Vector2, dt := 0.0) -> void:
+func aim(dir: Vector2, dt := 0.0, follow := AIM_FOLLOW) -> void:
 	if _aim_node == null or dir.length_squared() < 0.0001 or _dying:
 		return
 	var target := dir.angle() - PI * 0.5
-	if dt <= 0.0:
+	if dt <= 0.0 or follow <= 0.0:
 		_aim_node.rotation = target
 	else:
-		_aim_node.rotation = lerp_angle(_aim_node.rotation, target, 1.0 - exp(-AIM_FOLLOW * dt))
+		_aim_node.rotation = lerp_angle(_aim_node.rotation, target, 1.0 - exp(-follow * dt))
+
+
+## Arah tangan SEKARANG (dunia), hasil aim() termasuk sisa smoothing-nya.
+## Dipakai attack_6 supaya garis laser persis searah cakar yang tampak.
+func aim_direction() -> Vector2:
+	if _aim_node == null:
+		return Vector2.DOWN
+	return Vector2.from_angle(_aim_node.global_rotation + PI * 0.5)
 
 
 # ------------------------------------------------------------------ hitbox tangan

@@ -28,6 +28,10 @@ const PLAYER_RADIUS := 9.0
 ## Kebal sebentar setelah kena serangan (biar tidak habis dalam sekejap).
 const PLAYER_HURT_INVULN := 0.55
 
+## SPRINT: tahan tombolnya untuk melaju lebih cepat, tanpa batas waktu (tidak
+## ada stamina). Hanya mengubah kecepatan puncak. Saat guard, guard yang menang.
+const SPRINT_SPEED_MULT := 1.6
+
 const DASH_SPEED := 300.0
 const DASH_TIME := 0.16
 const DASH_COOLDOWN := 0.85
@@ -176,13 +180,13 @@ const CRADLE_HAND_RADIUS := 95.0
 const CRADLE_ORBIT_RANGE := 130.0
 ## Kecepatan melayang mengelilingi Bara.
 const CRADLE_SPEED := 70.0
-const CRADLE_ACCEL := 180.0
+const CRADLE_ACCEL := 300.0
 ## Arah putar berganti setiap sekian detik (acak dalam rentang ini).
 const CRADLE_TURN_EVERY := Vector2(2.4, 4.5)
 ## Serangan hanya kalau Bara berada dalam jarak ini.
 const CRADLE_TRIGGER_RANGE := 200.0
 ## Jeda antar serangan (detik, setelah serangan selesai).
-const CRADLE_COOLDOWN := 1.8
+const CRADLE_COOLDOWN := 1.0
 ## Mencakar hanya kalau jaraknya minimal sebanyak ini x CRADLE_ORBIT_RANGE.
 ## Mencegah cakaran berantai dari posisi menempel (dia harus menjauh dulu).
 const CRADLE_ATTACK_MIN_RANGE := 0.7
@@ -191,9 +195,9 @@ const CRADLE_WINDUP_MULT := 1.0
 ## Saat mencakar ia melayang MENGEJAR Bara, sedikit lebih cepat dari Bara.
 ## 1.12 x PLAYER_MAX_SPEED: cukup untuk menyusul, tidak mustahil dihindari
 ## (Bara masih punya dash).
-const CRADLE_CLAW_SPEED_MULT := 2
+const CRADLE_CLAW_SPEED_MULT := 3.0
 ## Lama mencakar sambil mengejar (detik). Animasi `attack` di-loop selama ini.
-const CRADLE_CLAW_TIME := 1.5
+const CRADLE_CLAW_TIME := 1.0
 ## Dorongan saat cakaran kena.
 const CRADLE_KNOCKBACK := 150.0
 ## Daftar animasi serangan. Menambah serangan = buat animasi di
@@ -202,7 +206,9 @@ const CRADLE_KNOCKBACK := 150.0
 ##   "attack"   = cakaran (mengejar Bara)
 ##   "attack_2" = empat sinar bintang (hitscan) dari sela telapak
 ##   "attack_4" = segerombol bintang menyebar lalu sedikit mengejar Bara
-const CRADLE_ATTACKS: Array = ["attack", "attack_2", "attack_4"]
+##   "attack_5" = rentetan ledakan bintang melingkar, celahnya berselang-seling
+##   "attack_6" = empat laser dari samping Bara, bidikannya menebak gerak Bara
+const CRADLE_ATTACKS: Array = ["attack", "attack_2", "attack_4", "attack_5", "attack_6"]
 
 # --- A Cradle: attack_2 (sinar bintang / hitscan) ---
 ## Bintang terbentuk di sela telapak, membesar sampai sebesar ini (radius px
@@ -266,6 +272,67 @@ const CRADLE_HEAD_BURST_SPEED := 50.0
 ## Pusat ledakan, dalam PIXEL GAMBAR KEPALA dari pusatnya (frame 256x256,
 ## -y = atas). (0, -110) = dekat ubun-ubun. Ikut skala Cradle otomatis.
 const CRADLE_HEAD_BURST_CENTER := Vector2(0.0, -110.0)
+
+# --- A Cradle: attack_5 (rentetan ledakan melingkar) ---
+## Ancang-ancangnya ada di animasi `attack_5` sendiri: ledakan pertama keluar
+## saat animasi melewati penanda `start_shoot`, sisanya tiap RING_INTERVAL. Ledakan ke-2, ke-4, ... diputar setengah celah (180/COUNT derajat)
+## supaya bintangnya tepat di celah ledakan sebelumnya.
+## Jumlah ledakan dalam satu serangan.
+const CRADLE_RING_BURSTS := 12
+## Jeda antar ledakan (detik).
+const CRADLE_RING_INTERVAL := 0.15
+## Bintang per ledakan (satu lingkaran penuh).
+const CRADLE_RING_COUNT := 14
+## Putaran tiap ledakan dari ledakan sebelumnya (DERAJAT, menumpuk: ledakan
+## ke-k diputar k x ini). -1 = otomatis setengah celah (180/COUNT), jadi
+## bintangnya tepat menutup celah ledakan sebelumnya.
+const CRADLE_RING_ROTATION := 120.0
+## Laju bintang (px/detik). Terbang lurus, tidak mengejar.
+const CRADLE_RING_SPEED := 100.0
+## Pusat ledakan, PIXEL GAMBAR KEPALA dari pusatnya (sama seperti
+## CRADLE_HEAD_BURST_CENTER).
+const CRADLE_RING_CENTER := Vector2(0.0, 0.0)
+
+# --- A Cradle: attack_6 (empat laser, bidikan prediktif) ---
+## Cradle melesat ke sisi Bara (setinggi Bara, sekian px ke samping) lalu
+## MENGUNCI posisi di situ sampai serangan selesai. Sisinya BERGANTIAN tiap
+## serangan: kanan Bara, lalu kiri, lalu kanan, dst.
+const CRADLE_LASER_SIDE_DISTANCE := 200.0
+## Lama melesat ke posisi itu (detik), seperti attack_4.
+const CRADLE_LASER_SNAP_TIME := 0.4
+## BIDIKAN PREDIKTIF. Saat TELL mulai (CRADLE_LASER_TELL_TIME sebelum tembak),
+## bidikan DIKUNCI pada tebakan posisi Bara: Bara + kecepatannya x TELL_TIME x
+## ini. 1.0 = tebakan pas untuk Bara yang lurus terus (= kena kalau tidak belok
+## di saat terakhir). Bukan lagi "jauh menebak", tapi "seberapa percaya tebakan".
+const CRADLE_LASER_LEAD_SCALE := 1.5
+## Kepekaan bidikan: kecepatan Bara dirata-rata selama ini (detik) sebelum
+## dipakai menebak. Kecil = cepat bereaksi tapi gelisah; besar = tenang/lambat.
+const CRADLE_LASER_VELOCITY_WINDOW := 0.02
+## Kecepatan tangan (dan garis bidik) berbelok mengikuti Bara. Makin besar
+## makin lekat; kecil = garis tertinggal & menyapu pelan. 0 = seketika.
+const CRADLE_LASER_TURN_SPEED := 0.0
+## Setelah menembak, tangan DIAM (tidak membidik Bara) sampai sekian detik
+## sebelum tembakan berikutnya, lalu mulai membidik lagi ("mengisi"). Jadi
+## tangan yang bergerak membidik = tembakan sebentar lagi. Termasuk TELL_TIME
+## (yang bagian akhirnya beku), jadi minimal = TELL_TIME.
+const CRADLE_LASER_CHARGE_TIME := 0.5
+## Jumlah tembakan dalam satu serangan.
+const CRADLE_LASER_SHOTS := 4
+## Jeda antar tembakan (detik), dihitung dari penanda `start_shoot`.
+const CRADLE_LASER_INTERVAL := 1.0
+## Garis bidik membeku pada tebakan lalu MELEBAR selama sekian detik sebelum
+## tembakan (telegraf). Juga = seberapa jauh ke depan tebakannya. Dikecilkan =
+## lebih sedikit waktu untuk belok menghindar.
+const CRADLE_LASER_TELL_TIME := 0.2
+## Setengah lebar laser saat menyala (px) = setengah lebar hitbox-nya.
+const CRADLE_LASER_HALF_WIDTH := 12.0
+## Setengah lebar garis bidik saat istirahat (px). Tipis: hanya penunjuk arah.
+const CRADLE_LASER_REST_HALF_WIDTH := 1.5
+## Lama laser menyala setelah ditembak sebelum surut jadi garis bidik (detik).
+## Visual saja: yang melukai hanya satu uji garis saat ditembak.
+const CRADLE_LASER_LINGER := 0.45
+const CRADLE_LASER_DAMAGE := 8
+const CRADLE_LASER_KNOCKBACK := 140.0
 
 # --- A Cradle: attack_4 posisi ---
 ## Saat attack_4, Cradle melesat ke ATAS Bara dan TETAP di atasnya selama

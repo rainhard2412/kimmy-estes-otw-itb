@@ -30,6 +30,8 @@ var mana := ArenaConfig.MANA_MAX
 ## Arah hadap terakhir (untuk bidikan tanpa mouse). Selalu ternormalisasi.
 var facing := Vector2.RIGHT
 var guarding := false
+## Tahan tombol sprint = melaju lebih cepat, selama apa pun (tanpa stamina).
+var sprinting := false
 
 ## Cooldown sisa, dalam detik waktu dunia.
 var cd_attack := 0.0
@@ -49,6 +51,9 @@ var _afterimage_gap := 0.0
 ## Berapa lama sejak terakhir menyerang (untuk regen mana "tenang").
 var _calm := 0.0
 var _tick := 0.0
+## Sisa kebal KHUSUS setelah kena pukul (bukan dash/skill). Serangan yang
+## menembus dodge (laser attack_6) hanya dihalangi kebal jenis ini.
+var _hurt_invuln := 0.0
 
 
 func _init() -> void:
@@ -73,6 +78,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var dt := world_delta(delta)
 	_tick += dt
+	_hurt_invuln = maxf(_hurt_invuln - dt, 0.0)
 	_state_time += dt
 	_cool_down(dt)
 	_regen_mana(dt)
@@ -108,7 +114,12 @@ func _process_free(dt: float) -> void:
 	var input := _move_input()
 	if input != Vector2.ZERO:
 		facing = input
-		var top := ArenaConfig.PLAYER_MAX_SPEED * (ArenaConfig.GUARD_SPEED_MULT if guarding else 1.0)
+		var mult := 1.0
+		if guarding:
+			mult = ArenaConfig.GUARD_SPEED_MULT   # guard menang: sambil menahan tidak bisa lari
+		elif sprinting:
+			mult = ArenaConfig.SPRINT_SPEED_MULT
+		var top := ArenaConfig.PLAYER_MAX_SPEED * mult
 		velocity += input * ArenaConfig.PLAYER_ACCEL * dt
 		if velocity.length() > top:
 			velocity = velocity.normalized() * top
@@ -316,6 +327,7 @@ func begin_cast() -> void:
 	_state_time = 0.0
 	velocity = Vector2.ZERO
 	guarding = false   # kalau tidak, tombol guard yang ditahan terus mengisap mana
+	sprinting = false
 	rig.play(&"cast")
 	grant_invuln(0.2)   # sedikit, sisanya diurus arena selama slow-mo
 
@@ -389,6 +401,24 @@ func is_invulnerable() -> bool:
 	return state == State.CASTING or super.is_invulnerable()
 
 
+## Masih kebal terhadap serangan yang MENEMBUS dodge? Hanya kebal setelah kena
+## pukul yang dihitung; dash, Tendangan Bara, dan minigame drum tidak melindungi.
+func is_hurt_invulnerable() -> bool:
+	return _hurt_invuln > 0.0
+
+
+## Kena serangan yang menembus dodge (dash tidak menyelamatkan). Selain itu sama
+## dengan hurt(): guard tetap mengurangi damage.
+func hurt_through_dodge(amount: int, from_dir: Vector2, knockback: float) -> int:
+	if not is_alive() or is_hurt_invulnerable() or amount <= 0:
+		return 0
+	var saved := _invuln
+	_invuln = 0.0   # abaikan kebal dash/skill sesaat, lalu pulihkan
+	var dealt := hurt(amount, from_dir, knockback)
+	_invuln = maxf(_invuln, saved)
+	return dealt
+
+
 func _modify_damage(amount: int) -> int:
 	if guarding:
 		return maxi(int(round(amount * ArenaConfig.GUARD_DAMAGE_TAKEN)), 1)
@@ -402,6 +432,7 @@ func _modify_knockback(force: float) -> float:
 func _on_hurt(dealt: int, from_dir: Vector2, _knockback: float) -> void:
 	damage_taken += dealt
 	grant_invuln(ArenaConfig.PLAYER_HURT_INVULN)
+	_hurt_invuln = ArenaConfig.PLAYER_HURT_INVULN
 	hp_changed.emit(hp, max_hp)
 	if hp > 0:
 		rig.play(&"guard" if guarding else &"hurt", 1.3)
