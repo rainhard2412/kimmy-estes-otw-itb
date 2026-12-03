@@ -638,7 +638,7 @@ func _set_paused(on: bool) -> void:
 	if _rhythm != null and is_instance_valid(_rhythm):
 		_rhythm.set_frozen(on)   # minigame berhenti persis di tempatnya
 	if on:
-		_hud.show_hint("JEDA  -  %s: lanjut  -  %s: kontrol" % [
+		_hud.show_hint("JEDA  -  %s: lanjut  -  %s: kontrol & auto-aim" % [
 			ArenaInput.binding_text(ArenaInput.PAUSE), ArenaInput.binding_text(ArenaInput.CONTROLS)])
 	else:
 		_hud.show_hint("")

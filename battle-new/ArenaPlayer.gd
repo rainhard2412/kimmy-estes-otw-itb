@@ -228,7 +228,8 @@ func try_attack() -> bool:
 		return false
 	if state != State.FREE and state != State.DASH:
 		return false
-	var target := nearest_enemy(ArenaConfig.ATTACK_RANGE)
+	# Auto-aim mati: tembak lurus ke arah bidikan manual, tanpa peluru mengejar.
+	var target := nearest_enemy(ArenaConfig.ATTACK_RANGE) if ArenaInput.auto_aim else null
 	var dir := aim_direction()
 	if target != null:
 		dir = (target.center() - center()).normalized()

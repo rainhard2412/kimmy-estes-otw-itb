@@ -540,6 +540,20 @@ func test_player_basics() -> void:
 	if found != null:
 		check(found.velocity.x > 0.0, "auto-aim membidik ke musuh, bukan ke arah hadap")
 		check(found.homing_target == e, "peluru mengunci musuh terdekat")
+	# Auto-aim MATI: tembakan lurus ke arah bidikan, tidak mengunci musuh.
+	ArenaInput.set_auto_aim(false)
+	for child in a.projectile_layer().get_children():
+		child.free()
+	pl.cd_attack = 0.0
+	pl.facing = Vector2.UP
+	check(pl.try_attack(), "masih bisa menyerang saat auto-aim mati")
+	var manual: ArenaProjectile = null
+	for child in a.projectile_layer().get_children():
+		if child is ArenaProjectile:
+			manual = child
+	check(manual != null and manual.homing_target == null, "auto-aim mati: peluru tidak mengejar musuh")
+	check(manual != null and manual.velocity.y < 0.0, "auto-aim mati: peluru ke arah bidikan (atas)")
+	ArenaInput.set_auto_aim(true)
 	check(pl.cd_attack > 0.0, "serangan dasar punya cooldown")
 	check(not pl.try_attack(), "tidak bisa menyerang saat cooldown")
 

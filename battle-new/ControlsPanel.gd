@@ -23,6 +23,7 @@ var _rows := {}           # action -> [Button slot0, Button slot1]
 var _waiting_action: StringName = &""
 var _waiting_slot := -1
 var _aim_button: Button
+var _auto_aim_button: Button
 var _status: Label
 var _list: VBoxContainer
 
@@ -65,6 +66,9 @@ func _ready() -> void:
 	_aim_button = _button("")
 	_aim_button.pressed.connect(_on_aim_cycle)
 	top.add_child(_aim_button)
+	_auto_aim_button = _button("")
+	_auto_aim_button.pressed.connect(_on_auto_aim_toggle)
+	top.add_child(_auto_aim_button)
 
 	# Daftar aksi dalam scroll (14 aksi tidak muat di 180px tanpa scroll)
 	var scroll := ScrollContainer.new()
@@ -193,6 +197,11 @@ func _on_preset(preset: int) -> void:
 	_refresh()
 
 
+func _on_auto_aim_toggle() -> void:
+	ArenaInput.set_auto_aim(not ArenaInput.auto_aim)
+	_refresh()
+
+
 func _on_aim_cycle() -> void:
 	ArenaInput.set_aim_mode((ArenaInput.aim_mode + 1) % ArenaInput.Aim.size())
 	_refresh()
@@ -208,6 +217,7 @@ func _refresh() -> void:
 	if _aim_button == null:
 		return
 	_aim_button.text = "Bidik: %s" % ArenaInput.aim_text()
+	_auto_aim_button.text = "Auto-aim: %s" % ("NYALA" if ArenaInput.auto_aim else "MATI")
 	for action: StringName in _rows:
 		var buttons: Array = _rows[action]
 		for slot in buttons.size():

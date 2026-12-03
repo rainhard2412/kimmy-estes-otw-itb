@@ -54,7 +54,7 @@ const LABELS := {
 	DOWN: "Gerak bawah",
 	LEFT: "Gerak kiri",
 	RIGHT: "Gerak kanan",
-	ATTACK: "Serang (auto-aim)",
+	ATTACK: "Serang",
 	SKILL1: "Skill 1 (bidik)",
 	ULT: "Ultimate (drum)",
 	DASH: "Dash",
@@ -105,6 +105,9 @@ const PRESET_LABELS := {
 static var bindings := {}
 ## Cara bidik yang dipilih pemain.
 static var aim_mode := Aim.AUTO
+## Serangan dasar mengunci musuh terdekat (true) atau ditembak ke arah bidikan
+## manual (false, sama seperti Skill 1). Diatur dari panel kontrol, disimpan.
+static var auto_aim := true
 ## Berapa arena yang sedang memakai action ini. install()/release() menghitung,
 ## supaya satu arena yang ditutup tidak mencabut input arena lain yang masih
 ## jalan (bisa terjadi saat transisi scene atau di tes otomatis).
@@ -236,6 +239,7 @@ static func reset_action(action: StringName) -> void:
 static func reset_all() -> void:
 	bindings = _copy_defaults()
 	aim_mode = Aim.AUTO
+	auto_aim = true
 	_apply_all()
 	save()
 
@@ -249,6 +253,12 @@ static func apply_preset(preset: int) -> void:
 	if preset == Preset.KEYBOARD:
 		aim_mode = Aim.FACING
 	_apply_all()
+	save()
+
+
+## Nyalakan / matikan auto-aim serangan dasar.
+static func set_auto_aim(on: bool) -> void:
+	auto_aim = on
 	save()
 
 
@@ -282,6 +292,7 @@ static func save() -> void:
 		# lagi. Dulu slot null tidak ditulis, jadi default-nya kembali sendiri.
 		cfg.set_value("bind", String(action), slots_of(action))
 	cfg.set_value("pref", "aim_mode", int(aim_mode))
+	cfg.set_value("pref", "auto_aim", auto_aim)
 	var err := cfg.save(SAVE_PATH)
 	if err != OK:
 		push_warning("ArenaInput: gagal menyimpan kontrol (%s)" % error_string(err))
@@ -306,6 +317,7 @@ static func _load() -> void:
 					list[i] = v if v is Dictionary else null
 		bindings[action] = list
 	aim_mode = clampi(int(cfg.get_value("pref", "aim_mode", Aim.AUTO)), 0, Aim.size() - 1)
+	auto_aim = bool(cfg.get_value("pref", "auto_aim", true))
 
 
 # ------------------------------------------------------------------ internal
