@@ -971,10 +971,10 @@ func test_cradle_attacks() -> void:
 		pl.global_position += c._cradle.hand_center(true) - pl.center()
 		var hp_before := pl.hp
 		c._cradle_contact(pl)
-		if atk == &"attack_4":
-			check(pl.hp == hp_before, "tangan tidak melukai selama attack_4 (hitbox mati)")
+		if atk == &"attack":
+			check(pl.hp < hp_before, "tangan melukai saat cakaran (attack)")
 		else:
-			check(pl.hp < hp_before, "tangan tetap melukai saat cakaran")
+			check(pl.hp == hp_before, "tangan tidak melukai saat %s" % atk)
 	a.invincible = true
 	# Cradle mati -> semua bintangnya ikut hilang (maksimal setelah beberapa frame).
 	c._invuln = 0.0
@@ -1000,6 +1000,10 @@ func test_cradle_lasers() -> void:
 	l.tell(1.0)
 	l.advance(0.0)
 	var w_tell := l.current_half_width()
+	l.tell(0.5)
+	l.advance(0.0)
+	check(l.current_half_width() > 11.0,
+		"laser: tell melebar cepat (eksponen), separuh tell sudah hampir penuh (%.1f)" % l.current_half_width())
 	l.fire()
 	l.advance(0.0)
 	var w_fire := l.current_half_width()

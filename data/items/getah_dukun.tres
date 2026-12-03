@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/ItemData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "getah_dukun"
+display_name = "Getah Dukun"
+description = "Getah hijau sisa denyut penyembuh sang dukun. Hangat kalau digenggam."
+kind = 0
+color = Color(0.3, 0.7, 0.35, 1)

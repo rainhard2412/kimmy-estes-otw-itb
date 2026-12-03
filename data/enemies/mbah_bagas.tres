@@ -1,6 +1,23 @@
 [gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://cpnktlauppp7a"]
 
 [ext_resource type="Script" uid="uid://cjlfhw5dvhem4" path="res://data/EnemyData.gd" id="1"]
+[ext_resource type="Script" uid="uid://4ija63wpytcy" path="res://data/DropEntry.gd" id="2"]
+[ext_resource type="Resource" path="res://data/items/serpihan_kala.tres" id="3"]
+[ext_resource type="Resource" path="res://data/items/abu_mbah.tres" id="4"]
+
+[sub_resource type="Resource" id="Drop1"]
+script = ExtResource("2")
+item = ExtResource("3")
+chance = 0.9
+min_amount = 3
+max_amount = 6
+
+[sub_resource type="Resource" id="Drop2"]
+script = ExtResource("2")
+item = ExtResource("4")
+chance = 0.4
+min_amount = 2
+max_amount = 4
 
 [resource]
 script = ExtResource("1")
@@ -12,3 +29,4 @@ color = Color(0.85, 0.45, 0.1, 1)
 score = 260
 telegraphs = true
 windup_text = "mengisi bola api..."
+drops = Array[ExtResource("2")]([SubResource("Drop1"), SubResource("Drop2")])

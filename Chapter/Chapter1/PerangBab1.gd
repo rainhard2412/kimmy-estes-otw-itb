@@ -31,6 +31,7 @@ var _musik: AudioStreamPlayer
 
 func _siapkan() -> void:
 	waves = Bab1Waves.ch1_final()
+	collect_drops = true   # pertarungan sungguhan: bahan dibawa pulang ke kapal
 
 
 func _ready() -> void:
@@ -166,9 +167,9 @@ func _perisai_bantuan(lama: float) -> void:
 
 ## Perisai Kalpataru = menahan + memulihkan sedikit: tiap serangan yang
 ## ditahan dengan guard memulihkan beberapa HP.
-func _hurt_player(damage: int, dir: Vector2, knockback: float) -> void:
+func _hurt_player(damage: int, dir: Vector2, knockback: float, pierce := false) -> void:
 	var menahan := is_instance_valid(_player) and _player.guarding and not _player.is_invulnerable()
-	super(damage, dir, knockback)
+	super(damage, dir, knockback, pierce)
 	if menahan and is_instance_valid(_player) and _player.is_alive():
 		_player.heal(PERISAI_HEAL)
 		ArenaFx.number(_fx_layer, _player.center() + Vector2(10.0, -18.0),

@@ -51,6 +51,11 @@ var waves: Array[WaveData] = []
 ## jadi nilai ini diabaikan — tapi propertinya harus ada, kalau tidak, menukar
 ## preload di Management.gd akan crash ("Invalid assignment of property").
 @export var auto_block := -1
+## Musuh menjatuhkan bahan (EnemyData.drops) ke Inventory. Mati = dicatat
+## mentah; saat pertarungan selesai hanya seperempatnya yang masuk tas.
+## Default MATI: hanya pertarungan cerita sungguhan yang menyalakannya
+## (bukan mimpi, bukan Endless, bukan tes F6).
+@export var collect_drops := false
 
 ## Skala waktu arena: 1.0 normal, kecil saat slow-mo ultimate / hitstop.
 ## Semua aktor & peluru mengalikan delta-nya dengan ini (bukan Engine.time_scale,
@@ -113,6 +118,8 @@ func _ready() -> void:
 	else:
 		_rng.randomize()
 	ArenaInput.install()
+	if collect_drops:
+		Inventory.pending.clear()   # sisa pertarungan yang dibatalkan tidak ikut
 	if waves.is_empty():
 		waves = ArenaWaves.cradle_test()
 
@@ -519,8 +526,24 @@ func _on_enemy_died(actor: ArenaActor) -> void:
 		return
 	score += e.score_value
 	enemies_killed += 1
+	_roll_drops(e)
 	_sfx.death()
 	_shake(2.0, 0.15)
+
+
+## Bahan jatuhan satu musuh: dicatat ke Inventory.pending + teks melayang.
+func _roll_drops(e: ArenaEnemy) -> void:
+	if not collect_drops or e.is_boss or e.data == null:
+		return
+	var row := 0
+	for d: DropEntry in e.data.drops:
+		var n := d.roll(_rng) if d != null else 0
+		if n <= 0:
+			continue
+		Inventory.add_pending(d.item, n)
+		ArenaFx.number(_fx_layer, e.center() + Vector2(0, -10 * row),
+			"+%d %s" % [n, d.item.label()], d.item.color)
+		row += 1
 
 
 func _on_wave_cleared(index: int) -> void:
@@ -600,6 +623,9 @@ func _end(won: bool) -> void:
 	await _wait(0.6)
 	if not is_inside_tree() or _result_sent:
 		return
+	var loot: Dictionary = {}
+	if collect_drops:
+		loot = Inventory.commit_pending()
 	_hud.show_hint("skor %d  -  %d musuh  -  %s: main lagi" % [
 		score, enemies_killed, ArenaInput.binding_text(ArenaInput.RESTART)])
 	_result_sent = true
@@ -611,6 +637,7 @@ func _end(won: bool) -> void:
 		"time": elapsed,
 		"damage_taken": _player.damage_taken,
 		"damage_dealt": _player.damage_dealt,
+		"loot": loot,   # id barang -> jumlah yang MASUK tas (sudah dibagi 4)
 	})
 
 

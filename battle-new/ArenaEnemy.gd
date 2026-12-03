@@ -983,15 +983,13 @@ func _process_claw(dt: float, pl: ArenaActor) -> void:
 		rig.play(&"idle")
 
 
-## Tangan melukai kapan saja disentuh (kepala tidak). Bara kebal sesaat setelah
-## kena, jadi satu sentuhan tidak menguras HP tiap frame.
+## Tangan HANYA melukai saat serangan cakar (`attack`, yang pertama); serangan
+## lain tangannya cuma hiasan. Bara kebal sesaat setelah kena, jadi satu
+## sentuhan tidak menguras HP tiap frame.
 func _cradle_contact(pl: ArenaActor) -> void:
 	if pl == null or not pl.is_alive() or pl.is_invulnerable() or _cradle == null:
 		return
-	# attack_4 / attack_6: Cradle terkunci dekat Bara, jadi tangannya tidak melukai
-	# selama serangan (dan jeda sesudahnya, supaya tidak langsung mencakar).
-	if (_current_attack == &"attack_4" or _current_attack == &"attack_6") \
-			and (state == State.WINDUP or state == State.ATTACK or state == State.RECOVER):
+	if _current_attack != &"attack" or (state != State.WINDUP and state != State.ATTACK):
 		return
 	if _cradle.hands_touch(pl.center(), pl.radius) and arena != null and is_instance_valid(arena):
 		arena.on_enemy_melee_hit(self, damage, (pl.center() - center()).normalized(), ArenaConfig.CRADLE_KNOCKBACK)

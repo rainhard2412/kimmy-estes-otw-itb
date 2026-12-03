@@ -224,7 +224,7 @@ const CRADLE_BEAM_SHOTS := 2
 ## berikutnya). 0 = pakai panjang satu siklus animasi `attack_2_shoot` apa
 ## adanya. Isi angka untuk mengatur ritme tembakan tanpa mengubah animasi:
 ## animasi dipercepat/diperlambat supaya satu siklus = jeda ini.
-const CRADLE_BEAM_SHOT_INTERVAL := 0.85
+const CRADLE_BEAM_SHOT_INTERVAL := 1.0
 ## Lama sinar tampak di layar setelah ditembak sebelum memudar (detik). Visual
 ## saja, tidak melukai selama ini.
 const CRADLE_BEAM_LINGER := 0.3
@@ -286,7 +286,7 @@ const CRADLE_RING_COUNT := 14
 ## Putaran tiap ledakan dari ledakan sebelumnya (DERAJAT, menumpuk: ledakan
 ## ke-k diputar k x ini). -1 = otomatis setengah celah (180/COUNT), jadi
 ## bintangnya tepat menutup celah ledakan sebelumnya.
-const CRADLE_RING_ROTATION := 120.0
+const CRADLE_RING_ROTATION := 80.0
 ## Laju bintang (px/detik). Terbang lurus, tidak mengejar.
 const CRADLE_RING_SPEED := 100.0
 ## Pusat ledakan, PIXEL GAMBAR KEPALA dari pusatnya (sama seperti
@@ -310,7 +310,7 @@ const CRADLE_LASER_LEAD_SCALE := 1.5
 const CRADLE_LASER_VELOCITY_WINDOW := 0.02
 ## Kecepatan tangan (dan garis bidik) berbelok mengikuti Bara. Makin besar
 ## makin lekat; kecil = garis tertinggal & menyapu pelan. 0 = seketika.
-const CRADLE_LASER_TURN_SPEED := 0.0
+const CRADLE_LASER_TURN_SPEED := 8.0
 ## Setelah menembak, tangan DIAM (tidak membidik Bara) sampai sekian detik
 ## sebelum tembakan berikutnya, lalu mulai membidik lagi ("mengisi"). Jadi
 ## tangan yang bergerak membidik = tembakan sebentar lagi. Termasuk TELL_TIME

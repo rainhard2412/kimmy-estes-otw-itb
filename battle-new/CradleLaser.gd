@@ -31,6 +31,13 @@ var pop := 1.6
 var glow_color := Color(1.0, 0.78, 0.35)
 var core_color := Color(1.0, 0.98, 0.9)
 
+## Kedipan telegraf: frekuensi (Hz) saat tell mulai -> saat tepat sebelum tembak.
+var blink_hz_min := 6.0
+var blink_hz_max := 24.0
+## Kecerahan fase "mati" kedipan (x kecerahan normal).
+var blink_dim := 0.15
+
+var _blink_phase := 0.0
 var _rect := ColorRect.new()
 var _mat := ShaderMaterial.new()
 var _tell := 0.0
@@ -74,6 +81,12 @@ func is_firing() -> bool:
 func advance(dt: float) -> void:
 	if _fire_left > 0.0:
 		_fire_left = maxf(_fire_left - dt, 0.0)
+	# Fase (siklus) dijumlah per frame, bukan dihitung dari _tell, supaya naiknya
+	# frekuensi tidak membuat kedipan melompat.
+	if _tell > 0.0 and _fire_left <= 0.0:
+		_blink_phase += dt * lerpf(blink_hz_min, blink_hz_max, _tell)
+	else:
+		_blink_phase = 0.0
 	_apply()
 
 
@@ -86,14 +99,21 @@ func current_half_width() -> float:
 		# akhir menipis kembali ke garis bidik.
 		var full := half_width * lerpf(1.0, pop, k * k)
 		return lerpf(rest_half_width, full, smoothstep(0.0, 0.35, k))
-	return lerpf(rest_half_width, half_width, ease(_tell, 2.4))
+	# Saturasi eksponen: melebar CEPAT lalu menetap persis di lebar penuh
+	# (= setengah lebar hitbox) sebelum tembak, jadi garis telegraf == zona kena.
+	var g := (1.0 - exp(-5.0 * _tell)) / (1.0 - exp(-5.0))
+	return lerpf(rest_half_width, half_width, g)
 
 
 func _current_intensity() -> float:
 	if _fire_left > 0.0:
 		var k := _fire_left / maxf(linger, 0.01)
 		return lerpf(0.55, 2.6, k)
-	return lerpf(0.45, 1.1, _tell)
+	var base := lerpf(0.45, 1.1, _tell)
+	# Selama tell garis berkedip; makin dekat tembakan makin rapat. Mulai dari menyala.
+	if _tell > 0.0 and fposmod(_blink_phase, 1.0) >= 0.5:
+		return base * blink_dim
+	return base
 
 
 func _apply() -> void:
