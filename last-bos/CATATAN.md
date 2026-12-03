@@ -8,7 +8,7 @@ Catatan serah-terima. Kalau sesi Claude hilang, bilang:
 | Apa | Cara |
 |---|---|
 | Main bosnya | Buka `last-bos/LastBossArena.tscn` di Godot, tekan **F6** |
-| Tes otomatis (80 cek) | `godot --headless --path . res://last-bos/tests/TestLastBoss.tscn` |
+| Tes otomatis (84 cek) | `godot --headless --path . res://last-bos/tests/TestLastBoss.tscn` |
 | Foto layar 22 momen | `godot --path . res://last-bos/tests/ShotLastBoss.tscn` → hasil di `last-bos/tests/_shots/` |
 
 Godot di laptop ini: `C:\Users\naelk\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe`
@@ -39,9 +39,9 @@ Satu bos besar (HP 1100, melayang di atas layar). Hanya bos yang punya HP. **Mar
 2. **PORTAL** (`BlackPortal.gd`): banyak portal hitam (8, atau 11 saat marah) muncul acak di lantai, menyedot Bara yang masuk jangkauan ke tengah. Sampai di tengah = **tersedot**: tidak bisa bergerak **2 detik**. Tarikan lebih lemah dari kecepatan Bara, jadi langsung lari keluar = lolos; dash juga lolos.
 3. **PETIR** (`LightningPillar.gd`): **jaring sinar MIRING menyilang** beruntun (6 gelombang, atau 8 saat marah). Tiap gelombang: satu sinar lewat posisi Bara sekarang + beberapa sinar lain dengan sudut tersebar, menyambar beruntun (`LIGHTNING_STAGGER`). Tanda garis tipis dulu (~0.95 dtk), lalu **pita lebar: inti putih + glow biru + percikan bintang ✦**. Kena = **damage besar** (22; 3x = Bara HP 60 tumbang).
    - Pola **"berani"**: sinar boleh menyilang bebas (tidak ada aturan jarak kaku), tapi perencana gelombang menjamin **selalu ada titik aman dalam 70 px dari Bara** — kalau pola acak tidak menyisakan titik aman, pola diacak ulang sampai dapat (`plan_lightning_wave` + `safe_spot_exists`, keduanya diuji 200 kali di tes).
-4. **SINAR PENYAPU** (`SweepBeam.gd`): sinar tebal berkilau dari tangan bos **menyapu perlahan** seperti jarum jam (~126°, 1.9 dtk; marah = menyapu balik sekali lagi). Inti putih + glow ungu + kilauan bintang berjalan. Tanda: busur jangkauan sapuan, jadi pemain tahu arahnya. Dihindari dengan lari ke sisi yang **sudah** dilewati, atau dash menembus.
-5. **MATA RAKSASA** (`BigEye.gd`): **mata besar memenuhi layar** (300×150 px, pupil spiral berputar). Lingkaran bidik **membuntuti** Bara dengan kecepatan 80 px/dtk (lebih lambat dari Bara 95, jadi bisa ditinggal), lalu **TERKUNCI** 0.4 dtk sambil berkedip, lalu **meledak** + memercikkan 8 serpihan merah (`EyeShard.gd`). Diulang 3 kali (4 saat marah).
-6. **MENYEMPIT** (`ShrinkWalls.gd`): bos teleport ke atas Bara, lalu **dinding kegelapan berduri** datang dari kiri & kanan menyisakan **lorong tegak** (300 px → 76 px dalam 1.4 dtk, ditahan 3.4 dtk). Menyentuh kegelapan = didorong masuk + damage tiap 0.6 dtk. Selama lorong sempit bos melempar batu ke dalamnya. Lorong selalu lebih lebar dari Bara (diuji).
+4. **SINAR PENYAPU** → diganti **LASER PAMUNGKAS** (`SweepBeam.gd`, class masih `LastBossSweep`): bos teleport ke dekat Bara (menjauh dari tepi arena), mengumpulkan tenaga (inti putih di badan + panah lengkung penunjuk arah), lalu menembakkan **sinar RAKSASA** (setengah lebar 16 px) yang **BERPUTAR** mengelilingi badannya satu putaran penuh. Bara harus **berlari memutari bos** searah putaran. Inti di badan bos juga berbahaya (tidak bisa menempel). Marah: 2 sinar berlawanan arah. Adil: di jarak < ~86 px Bara (95) lebih cepat memutar daripada sinar.
+5. **MATA RAKSASA** (`BigEye.gd`): **mata besar memenuhi layar** (300×150 px, pupil spiral). Lingkaran bidik **membuntuti** Bara **lebih cepat dari jalan** (110 > 95) — jadi lari lurus TIDAK melepasnya — tapi bidik **kehilangan jejak saat Bara dash** (kebal). Cincin hitung-mundur menyempit ke bidik sebagai aba-aba, lalu **TERKUNCI sekejap (0.22 dtk)** dan meledak + 8 serpihan. **Harus dash** untuk lolos (jalan 0.22 dtk cuma 21 px, < radius 34; dash ~54 px, cukup). Diulang 3 kali (4 marah).
+6. **LUBANG HITAM** (`BlackHole.gd`): lubang hitam berkorona ungu berduri + pilar cahaya menembus (gaya video Lunar Veil 0:20-0:30). Garis bidik pink tipis mengikuti Bara → terkunci & berkedip → **laser pink tebal** menyambar (beberapa kali, 3–4). Menarik Bara pelan (lebih lemah dari Bara). Di akhir **runtuh** (cincin berkedip) lalu **meledak putih**. 2 lubang (3 marah), menembak bergantian.
 
 ## Isi folder
 
@@ -60,15 +60,15 @@ Satu bos besar (HP 1100, melayang di atas layar). Hanya bos yang punya HP. **Mar
 | `hazards/EyeOrb.gd` | Bola mata merah pengejar (→ buta). |
 | `hazards/BlackPortal.gd` | Portal hitam penyedot (→ root 2 dtk). |
 | `hazards/LightningPillar.gd` | Sinar petir ke segala arah (titik + sudut), visual inti putih + glow + ✦. |
-| `hazards/SweepBeam.gd` | Sinar ungu berkilau yang menyapu. |
+| `hazards/SweepBeam.gd` | Laser pamungkas raksasa yang berputar mengelilingi bos. |
 | `hazards/BigEye.gd` | Mata raksasa (bidik membuntuti → terkunci → meledak). |
 | `hazards/EyeShard.gd` | Serpihan merah dari ledakan mata raksasa. |
-| `hazards/ShrinkWalls.gd` | Dinding kegelapan berduri (lorong menyempit). |
-| `tests/` | Tes otomatis (80 cek) + skrip foto layar (22 momen). |
+| `hazards/BlackHole.gd` | Lubang hitam berkorona: laser pink bergantian, lalu meledak putih. |
+| `tests/` | Tes otomatis (84 cek) + skrip foto layar (22 momen). |
 
 ## Status (3 Des 2026)
 
-**Sudah jadi & terverifikasi (80 cek lulus, foto diperiksa mata):**
+**Sudah jadi & terverifikasi (84 cek lulus, foto diperiksa mata):**
 - Masuk (kebal) → bertarung → tumbang → MENANG, `battle_finished` terkirim sekali.
 - Batu planet terlempar saat idle.
 - MATA: 12 bola keluar, mengejar Bara, kena = buta; buta hilang sendiri setelah 5 dtk, diperpanjang tapi ≤ 8 dtk, dibersihkan saat bos mati.
@@ -76,9 +76,9 @@ Satu bos besar (HP 1100, melayang di atas layar). Hanya bos yang punya HP. **Mar
 - PETIR: sinar miring menyilang, tiap gelombang punya titik aman dalam 70 px dari Bara (diuji 200 pola acak), damage besar, berbahaya hanya di jendela sambaran.
 - TELEPORT: bos berpindah saat idle; kebal & tidak bisa dilukai selama lenyap; benar-benar pindah ke titik tujuan.
 - MENGHINDAR: bos teleport kabur dari peluru Bara, lalu ada jeda sebelum bisa menghindar lagi.
-- SINAR PENYAPU: muncul, tidak berbahaya selama tanda, lalu benar-benar berputar menyapu.
-- MATA RAKSASA: muncul, bidik membuntuti lalu terkunci & meledak; bidik lebih lambat dari Bara.
-- MENYEMPIT: lorong menyempit, tetap lebih lebar dari Bara, Bara yang kena kegelapan didorong masuk.
+- LASER PAMUNGKAS: tidak berbahaya selama mengumpulkan tenaga, lalu berputar mengelilingi bos; ada jarak di mana Bara lebih cepat dari putaran.
+- MATA RAKSASA: bidik lebih cepat dari jalan Bara, terkunci sekejap; dash menjangkau keluar radius, jalan tidak; bidik kehilangan jejak saat Bara dash.
+- LUBANG HITAM: menembakkan laser pink, lalu runtuh dan meledak; tarikan lebih lemah dari Bara.
 - Banyak skill terpakai (bukan satu pola).
 - Bos 1 fase 1 tetap tidak ada regresi di `battle-new/`.
 

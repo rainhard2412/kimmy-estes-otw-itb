@@ -109,10 +109,15 @@ func _begin_track() -> void:
 		_aim = pl.center()
 
 
-## Bidik mengejar Bara dengan kecepatan terbatas (lebih lambat dari Bara).
+## Bidik mengejar Bara LEBIH CEPAT dari jalan biasa, jadi lari lurus tidak
+## melepaskannya. Tapi bidik tidak bisa mengikuti Bara yang sedang DASH (kebal),
+## jadi dash = lolos. Itu yang memaksa pemain memakai dash, bukan jalan.
 func _follow(dt: float) -> void:
 	var pl := player()
 	if pl == null:
+		return
+	# Sedang dash/kebal: bidik kehilangan jejak (tetap di tempat terakhir).
+	if pl.is_invulnerable():
 		return
 	_aim = _aim.move_toward(pl.center(), LastBossConfig.BIGEYE_TRACK_SPEED * dt)
 
@@ -226,8 +231,14 @@ func _draw_aim() -> void:
 		return
 	var blink := 1.0
 	var alpha := 0.55
+	if step == Step.TRACK:
+		# Cincin hitung mundur menyempit ke lingkaran bidik: saat hampir bertemu,
+		# itu aba-aba untuk bersiap DASH.
+		var k := clampf(_t / maxf(track_time, 0.01), 0.0, 1.0)
+		var ring_r := lerpf(r + 44.0, r, k)
+		draw_arc(_aim, ring_r, 0.0, TAU, 32, Color(COLOR_MARK, 0.5), 1.0)
 	if step == Step.LOCK:
-		# Terkunci: berkedip cepat = sebentar lagi meledak.
+		# Terkunci: berkedip cepat = meledak sebentar lagi. DASH SEKARANG.
 		blink = 1.0 if int(_t * 24.0) % 2 == 0 else 0.4
 		alpha = 0.95
 	draw_arc(_aim, r, 0.0, TAU, 28, Color(COLOR_MARK, alpha * blink), 1.0)

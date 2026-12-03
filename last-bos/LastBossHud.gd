@@ -28,9 +28,9 @@ const SKILL_LABEL := {
 	&"eye": "JURUS MATA",
 	&"portal": "PORTAL HITAM",
 	&"lightning": "JARING PETIR",
-	&"sweep": "SINAR PENYAPU",
+	&"sweep": "LASER PAMUNGKAS",
 	&"bigeye": "MATA RAKSASA",
-	&"shrink": "KEGELAPAN MENYEMPIT",
+	&"blackhole": "LUBANG HITAM",
 }
 const SKILL_COLOR := {
 	&"eye": Color(1.0, 0.3, 0.3),
@@ -38,7 +38,7 @@ const SKILL_COLOR := {
 	&"lightning": Color(0.5, 1.0, 1.0),
 	&"sweep": Color(0.8, 0.6, 1.0),
 	&"bigeye": Color(1.0, 0.35, 0.45),
-	&"shrink": Color(0.6, 0.3, 0.95),
+	&"blackhole": Color(1.0, 0.4, 0.85),
 }
 
 var arena: LastBossArena = null

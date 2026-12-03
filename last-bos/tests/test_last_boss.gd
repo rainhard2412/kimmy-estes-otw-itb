@@ -49,15 +49,16 @@ func _ready() -> void:
 	print("\n=== TELEPORT (gerak idle + menghindar) ===")
 	await test_teleport()
 	await test_dodge()
-	print("\n=== Skill SINAR MENYAPU ===")
+	print("\n=== Skill LASER PAMUNGKAS (berputar) ===")
 	await test_sweep()
 	await test_sweep_rotates()
-	print("\n=== Skill MATA RAKSASA ===")
+	print("\n=== Skill MATA RAKSASA (harus dash) ===")
 	await test_bigeye()
 	await test_bigeye_locks()
-	print("\n=== Skill ARENA MENYEMPIT ===")
-	await test_shrink()
-	await test_shrink_lane()
+	await test_bigeye_dash_escapes()
+	print("\n=== Skill LUBANG HITAM (laser pink) ===")
+	await test_blackhole()
+	await test_blackhole_laser()
 	print("\n=== Animasi kalah Amora (wujud Aeon) ===")
 	await test_defeat_cinematic()
 	print("\n=== Menang ===")
@@ -425,26 +426,30 @@ func test_sweep() -> void:
 	var a := await make_arena()
 	await enter_fight(a)
 	var beams := await force_skill_class(a, &"sweep", LastBossSweep)
-	check(beams > 0, "sinar penyapu muncul (puncak %d)" % beams)
+	check(beams > 0, "laser pamungkas muncul (puncak %d)" % beams)
 	await kill_arena(a)
 
 
 func test_sweep_rotates() -> void:
 	var a := await make_arena()
 	await enter_fight(a)
-	# Buat sinar langsung supaya bisa diamati dari awal.
-	var s := LastBossSweep.make(Vector2(480.0, 150.0), 0.0, 2.0, 1)
+	# Buat sinar langsung supaya bisa diamati dari awal (putaran penuh searah jam).
+	var s := LastBossSweep.make(Vector2(480.0, 270.0), 0.0, 1.0, TAU, LastBossConfig.ULT_OMEGA)
 	s.arena = a
 	s.boss = a.boss
 	a.actors_layer().add_child(s)
 	await frames(2)
-	check(not s.is_sweeping(), "belum berbahaya selama tanda")
+	check(not s.is_sweeping(), "belum berbahaya selama mengumpulkan tenaga")
 	var a0 := s.current_angle()
-	await sim(LastBossConfig.SWEEP_TELEGRAPH + 0.1)
-	check(s.is_sweeping(), "berbahaya saat menyapu")
-	await sim(LastBossConfig.SWEEP_TIME * 0.5)
+	await sim(LastBossConfig.ULT_CHARGE + 0.1)
+	check(s.is_sweeping(), "berbahaya saat berputar")
+	await sim(0.6)
 	var moved := absf(angle_diff(s.current_angle(), a0)) > 0.3
-	check(moved, "sinar berputar menyapu (bukan diam)")
+	check(moved, "sinar BERPUTAR mengelilingi bos (bukan diam)")
+	# Adil: Bara (95) di jarak aman lebih cepat memutar daripada sinar.
+	var r_safe := ArenaConfig.PLAYER_MAX_SPEED / LastBossConfig.ULT_OMEGA_ENRAGED
+	check(r_safe > LastBossConfig.ULT_CORE_RADIUS + 20.0,
+		"ada jarak di mana Bara bisa berlari mengungguli putaran (r<%.0f px)" % r_safe)
 	await kill_arena(a)
 
 
@@ -475,43 +480,82 @@ func test_bigeye_locks() -> void:
 			locked = true
 			break
 	check(locked, "mata mengunci bidik lalu meledak")
-	# Bidik lebih lambat dari Bara: pemain yang bergerak bisa lepas.
-	check(LastBossConfig.BIGEYE_TRACK_SPEED < ArenaConfig.PLAYER_MAX_SPEED,
-		"bidik (%.0f) lebih lambat dari Bara (%.0f): bisa dihindari dengan bergerak"
+	# Bidik LEBIH CEPAT dari jalan Bara: lari lurus tidak lepas, harus DASH.
+	check(LastBossConfig.BIGEYE_TRACK_SPEED > ArenaConfig.PLAYER_MAX_SPEED,
+		"bidik (%.0f) lebih cepat dari jalan Bara (%.0f): jalan biasa tidak lepas"
 		% [LastBossConfig.BIGEYE_TRACK_SPEED, ArenaConfig.PLAYER_MAX_SPEED])
+	# Dash (DASH_SPEED) cukup untuk keluar radius ledakan dalam jendela terkunci.
+	var dash_reach := ArenaConfig.DASH_SPEED * minf(LastBossConfig.BIGEYE_LOCK, ArenaConfig.DASH_INVULN)
+	check(dash_reach > LastBossConfig.BIGEYE_BLAST_RADIUS,
+		"dash menjangkau %.0f px > radius ledakan %.0f px (dash = lolos)"
+		% [dash_reach, LastBossConfig.BIGEYE_BLAST_RADIUS])
+	# Jalan biasa TIDAK cukup keluar dalam jendela terkunci (jadi harus dash).
+	var walk_reach := ArenaConfig.PLAYER_MAX_SPEED * LastBossConfig.BIGEYE_LOCK
+	check(walk_reach < LastBossConfig.BIGEYE_BLAST_RADIUS,
+		"jalan hanya %.0f px < radius %.0f px dalam waktu terkunci (jalan = kena)"
+		% [walk_reach, LastBossConfig.BIGEYE_BLAST_RADIUS])
 	await kill_arena(a)
 
 
-func test_shrink() -> void:
+func test_bigeye_dash_escapes() -> void:
 	var a := await make_arena()
 	await enter_fight(a)
-	var walls := await force_skill_class(a, &"shrink", LastBossShrink)
-	check(walls > 0, "dinding kegelapan muncul")
-	await kill_arena(a)
-
-
-func test_shrink_lane() -> void:
-	var a := await make_arena()
-	await enter_fight(a)
-	var w := LastBossShrink.make(480.0)
-	w.arena = a
-	w.boss = a.boss
-	a.actors_layer().add_child(w)
-	await frames(2)
-	var start_half := w.half_width()
-	await sim(LastBossConfig.SHRINK_CLOSE_TIME + 0.2)
-	check(w.half_width() < start_half - 10.0, "lorong menyempit (%.0f -> %.0f px lebar)"
-		% [start_half * 2.0, w.half_width() * 2.0])
-	# Lorong tidak pernah lebih sempit dari badan Bara: selalu ada ruang berdiri.
-	check(w.half_width() * 2.0 > ArenaConfig.PLAYER_RADIUS * 2.0 + 20.0,
-		"lorong tetap lebih lebar dari Bara (%.0f px vs %.0f px)"
-		% [w.half_width() * 2.0, ArenaConfig.PLAYER_RADIUS * 2.0])
-	# Bara di dalam kegelapan didorong masuk lorong.
+	# Saat Bara kebal (seperti dash), bidik berhenti mengikuti -> bisa dilepas.
+	var e := LastBossBigEye.make(Vector2(480.0, 270.0), 1, 1.0)
+	e.arena = a
+	e.boss = a.boss
+	a.actors_layer().add_child(e)
 	var pl := a.player_actor()
-	pl.global_position = Vector2(w.lane_left() - 40.0, 300.0)
-	var x0 := pl.center().x
-	await sim(0.4)
-	check(pl.center().x > x0, "Bara yang kena kegelapan didorong masuk lorong")
+	pl.global_position = Vector2(480.0, 300.0)
+	# Tunggu mata mulai membuntuti.
+	for i in 30:
+		await sim(0.03)
+		if e.step == LastBossBigEye.Step.TRACK:
+			break
+	await sim(0.1)
+	var aim0 := e.aim_point()
+	# Bara "dash": kebal + pindah jauh. Bidik tidak boleh ikut.
+	pl.grant_invuln(0.5)
+	pl.global_position = Vector2(700.0, 300.0)
+	await sim(0.25)
+	var followed := e.aim_point().distance_to(aim0)
+	check(followed < 30.0, "bidik kehilangan jejak saat Bara dash (geser %.0f px)" % followed)
+	await kill_arena(a)
+
+
+func test_blackhole() -> void:
+	var a := await make_arena()
+	await enter_fight(a)
+	var holes := await force_skill_class(a, &"blackhole", LastBossBlackHole)
+	check(holes > 0, "lubang hitam muncul (puncak %d)" % holes)
+	await kill_arena(a)
+
+
+func test_blackhole_laser() -> void:
+	var a := await make_arena()
+	await enter_fight(a)
+	var h := LastBossBlackHole.make(Vector2(480.0, 200.0), 2, 0.0)
+	h.arena = a
+	h.boss = a.boss
+	a.actors_layer().add_child(h)
+	await frames(2)
+	# Menembak laser lalu runtuh & meledak.
+	var fired := false
+	var blasted := false
+	for i in 120:
+		await sim(0.05)
+		if not is_instance_valid(h):
+			break
+		if h.is_firing():
+			fired = true
+		if h.is_blasting():
+			blasted = true
+	check(fired, "lubang hitam menembakkan laser pink")
+	check(blasted, "lubang hitam runtuh lalu meledak")
+	# Tarikan lebih lemah dari Bara: tidak terjebak.
+	check(LastBossConfig.BH_PULL_SPEED < ArenaConfig.PLAYER_MAX_SPEED,
+		"tarikan (%.0f) lebih lemah dari Bara (%.0f): bisa lari keluar"
+		% [LastBossConfig.BH_PULL_SPEED, ArenaConfig.PLAYER_MAX_SPEED])
 	await kill_arena(a)
 
 

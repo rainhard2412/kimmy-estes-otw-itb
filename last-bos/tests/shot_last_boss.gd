@@ -59,20 +59,21 @@ func _ready() -> void:
 	await shoot("12_petir_sambar", 0.45)
 	await shoot("13_petir_lagi", 1.0)
 
-	# Skill baru: SINAR MENYAPU.
+	# Skill baru: LASER PAMUNGKAS (berputar).
 	await use(&"sweep")
-	await shoot("16_sinar_tanda", LastBossConfig.SKILL_WINDUP + 0.3)
-	await shoot("17_sinar_sapu", LastBossConfig.SWEEP_TELEGRAPH + 0.6)
+	await shoot("16_laser_isi", LastBossConfig.SKILL_WINDUP + LastBossConfig.TELEPORT_VANISH
+		+ LastBossConfig.TELEPORT_GONE + LastBossConfig.TELEPORT_APPEAR + 0.6)
+	await shoot("17_laser_putar", LastBossConfig.ULT_CHARGE + 0.5)
 
 	# Skill baru: MATA RAKSASA.
 	await use(&"bigeye")
-	await shoot("18_mata_raksasa", LastBossConfig.SKILL_WINDUP + LastBossConfig.BIGEYE_OPEN + 0.3)
-	await shoot("19_mata_kunci", LastBossConfig.BIGEYE_TRACK + 0.2)
+	await shoot("18_mata_raksasa", LastBossConfig.SKILL_WINDUP + LastBossConfig.BIGEYE_OPEN + 0.5)
+	await shoot("19_mata_kunci", LastBossConfig.BIGEYE_TRACK - 0.4)
 
-	# Skill baru: ARENA MENYEMPIT.
-	await use(&"shrink")
-	await shoot("20_sempit", LastBossConfig.SKILL_WINDUP + LastBossConfig.TELEPORT_VANISH
-		+ LastBossConfig.TELEPORT_GONE + LastBossConfig.TELEPORT_APPEAR + LastBossConfig.SHRINK_CLOSE_TIME + 0.4)
+	# Skill baru: LUBANG HITAM.
+	await use(&"blackhole")
+	await shoot("20_lubang_bidik", LastBossConfig.SKILL_WINDUP + LastBossConfig.BH_OPEN + 0.5)
+	await shoot("20b_lubang_laser", 0.45)
 
 	# Teleport: tangkap momen lenyap & muncul.
 	await wait_idle()

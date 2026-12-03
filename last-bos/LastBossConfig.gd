@@ -60,9 +60,9 @@ const SKILL_WEIGHTS := {
 	&"eye": 1.0,
 	&"portal": 1.0,
 	&"lightning": 1.0,
-	&"sweep": 1.0,
+	&"sweep": 0.9,
 	&"bigeye": 0.9,
-	&"shrink": 0.8,
+	&"blackhole": 1.0,
 }
 
 # ------------------------------------------------------------------ skill: MATA (bola merah pengejar -> BUTA)
@@ -184,23 +184,42 @@ const DODGE_COOLDOWN := 4.0
 ## Peluru Bara sedekat ini dan mengarah ke bos -> menghindar.
 const DODGE_SENSE := 34.0
 
-# ------------------------------------------------------------------ skill: SINAR MENYAPU (laser ungu berkilau)
-# Video RISE ASPIRANT 3:08: sinar tebal berkilau dari tangan bos, menyapu
-# perlahan. Kabur ke sisi yang SUDAH dilewati, atau dash menembus sinar.
+# ------------------------------------------------------------------ skill: LASER PAMUNGKAS (sinar raksasa berputar)
+# Seperti ultimate: bos teleport ke dekat Bara, mengumpulkan tenaga, lalu
+# menembakkan sinar RAKSASA yang BERPUTAR mengelilingi dirinya. Bara harus
+# berlari MEMUTARI bos searah putaran (panah di tanda menunjukkan arahnya).
+# Marah: dua sinar berlawanan arah (180 derajat).
+#
+# Hitungan adil: Bara (95 px/dtk) di jarak r dari bos berputar 95/r rad/dtk.
+# Sinar berputar ULT_OMEGA rad/dtk, jadi Bara selalu menang selama
+# r < 95 / ULT_OMEGA (~86 px saat marah). Bos muncul ULT_BOSS_DIST dari Bara.
 
-## Tanda: garis tipis + busur jangkauan sapuan + panah arah.
-const SWEEP_TELEGRAPH := 0.75
-## Lama menyapu dari ujung ke ujung.
-const SWEEP_TIME := 1.9
-## Lebar sudut sapuan (radian, ~126 derajat).
-const SWEEP_ARC := 2.2
-const SWEEP_HALF_WIDTH := 7.0
-const SWEEP_LENGTH := 700.0
-const SWEEP_DAMAGE := 16
-const SWEEP_KNOCKBACK := 120.0
-## Marah: menyapu balik sekali lagi.
-const SWEEP_PASSES := 1
-const SWEEP_PASSES_ENRAGED := 2
+## Mengumpulkan tenaga (tanda: garis awal + panah arah putaran).
+const ULT_CHARGE := 1.3
+## Setengah lebar sinar (besar, seperti ultimate).
+const ULT_HALF_WIDTH := 16.0
+const ULT_LENGTH := 900.0
+## Kecepatan putar (radian/detik).
+const ULT_OMEGA := 0.95
+const ULT_OMEGA_ENRAGED := 1.1
+## Total putaran (radian). Normal: satu putaran penuh. Marah: 2 sinar x 3/4.
+const ULT_TURN := TAU
+const ULT_TURN_ENRAGED := TAU * 0.75
+const ULT_BEAMS := 1
+const ULT_BEAMS_ENRAGED := 2
+## Sinar mulai sedikit DI BELAKANG Bara (searah putaran) -> Bara harus segera
+## mulai berlari. Dalam radian.
+const ULT_START_LEAD := 0.9
+## Inti cahaya di badan bos juga berbahaya (tidak bisa "menempel" di bos).
+const ULT_CORE_RADIUS := 22.0
+const ULT_DAMAGE := 14
+## Kena lagi paling cepat tiap sekian detik.
+const ULT_HIT_CD := 0.55
+const ULT_KNOCKBACK := 160.0
+## Bos teleport sejauh ini di atas Bara sebelum menembak.
+const ULT_BOSS_DIST := 75.0
+## Bos menjauhi tepi arena sejauh ini (Bara butuh ruang untuk memutar).
+const ULT_EDGE_MARGIN := 110.0
 const SWEEP_AFTER := 0.5
 
 # ------------------------------------------------------------------ skill: MATA RAKSASA (menatap -> sorot)
@@ -215,14 +234,16 @@ const BIGEYE_SIZE := Vector2(300.0, 150.0)
 ## Jumlah tatapan.
 const BIGEYE_STARES := 3
 const BIGEYE_STARES_ENRAGED := 4
-## Lingkaran bidik membuntuti Bara selama ini (sedikit tertinggal).
-const BIGEYE_TRACK := 1.05
-const BIGEYE_TRACK_ENRAGED := 0.85
-## Kecepatan bidik mengejar (lebih lambat dari Bara 95).
-const BIGEYE_TRACK_SPEED := 80.0
-## Terkunci (berhenti mengikuti, berkedip) sebelum meledak. Lari keluar sekarang!
-const BIGEYE_LOCK := 0.4
-const BIGEYE_BLAST_RADIUS := 24.0
+## Lingkaran bidik membuntuti Bara selama ini. Cincin hitung mundur menyempit
+## ke lingkaran bidik -> saat bertemu, bidik TERKUNCI: itu tanda untuk DASH.
+const BIGEYE_TRACK := 1.0
+const BIGEYE_TRACK_ENRAGED := 0.8
+## Kecepatan bidik LEBIH CEPAT dari Bara (95): jalan biasa tidak bisa lepas.
+const BIGEYE_TRACK_SPEED := 110.0
+## Terkunci sebentar saja sebelum meledak. Jalan 0.22 dtk = 21 px (tidak cukup
+## keluar dari 34+9 px), dash = ~54 px (cukup) -> HARUS dash.
+const BIGEYE_LOCK := 0.22
+const BIGEYE_BLAST_RADIUS := 34.0
 const BIGEYE_DAMAGE := 16
 const BIGEYE_KNOCKBACK := 150.0
 ## Tiap ledakan memercikkan serpihan merah ke segala arah.
@@ -231,20 +252,39 @@ const BIGEYE_SHARD_SPEED := 70.0
 const BIGEYE_SHARD_DAMAGE := 4
 const BIGEYE_GAP := 0.25
 
-# ------------------------------------------------------------------ skill: ARENA MENYEMPIT (kegelapan berduri)
-# Video RISE ASPIRANT 3:24: tepi layar tertutup kegelapan berduri. Lorong
-# menyempit di sekitar Bara, lalu bos melempar batu ke lorong itu.
+# ------------------------------------------------------------------ skill: LUBANG HITAM (laser pink)
+# Video referensi (Lunar Veil 0:20-0:30): lubang hitam berkorona ungu-biru,
+# pilar putih tipis menembusnya, menembakkan LASER PINK tebal bergantian ke
+# arah Bara. Di akhir runtuh lalu MELEDAK putih.
+#
+#   membuka  -> menembak laser beberapa kali (garis bidik dulu) -> runtuh
+#   (cincin ledakan berkedip) -> ledakan putih
 
-## Lebar lorong awal -> akhir (px).
-const SHRINK_FROM := 300.0
-const SHRINK_TO := 76.0
-const SHRINK_CLOSE_TIME := 1.4
-const SHRINK_HOLD := 3.4
-const SHRINK_OPEN_TIME := 0.6
-## Menyentuh kegelapan: damage tiap sekian detik + didorong masuk lorong.
-const SHRINK_DAMAGE := 6
-const SHRINK_TICK := 0.6
-const SHRINK_PUSH := 120.0
-## Selama lorong sempit, bos melempar batu beruntun.
-const SHRINK_ROCK_EVERY := 0.9
-const SHRINK_ROCK_EVERY_ENRAGED := 0.65
+const BH_COUNT := 2
+const BH_COUNT_ENRAGED := 3
+const BH_SPAWN_GAP := 0.35
+## Jarak lubang dari Bara saat muncul.
+const BH_DIST_MIN := 90.0
+const BH_DIST_MAX := 135.0
+const BH_MIN_GAP := 80.0
+const BH_RADIUS := 11.0
+const BH_OPEN := 0.7
+## Laser per lubang.
+const BH_SHOTS := 3
+const BH_SHOTS_ENRAGED := 4
+## Garis bidik: mengikuti Bara sebagian waktu, lalu terkunci & berkedip.
+const BH_AIM := 0.7
+const BH_AIM_LOCK := 0.3
+const BH_FIRE := 0.32
+const BH_SHOT_GAP := 0.25
+const BH_LASER_HALF_WIDTH := 7.0
+const BH_LASER_LENGTH := 900.0
+const BH_LASER_DAMAGE := 12
+const BH_LASER_KNOCKBACK := 110.0
+## Tarikan pelan (lebih lemah dari Bara 95) selama lubang aktif.
+const BH_PULL_RADIUS := 110.0
+const BH_PULL_SPEED := 32.0
+## Runtuh: cincin jangkauan ledakan berkedip, lalu meledak.
+const BH_COLLAPSE := 0.7
+const BH_BLAST_RADIUS := 46.0
+const BH_BLAST_DAMAGE := 14
