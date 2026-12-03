@@ -196,15 +196,15 @@ const CRADLE_WINDUP_MULT := 1.0
 ## dari FLEE_RANGE (pusat ke pusat, px) Cradle kabur menjauh dengan laju FLEE_SPEED
 ## (percepatan FLEE_ACCEL). Bara yang menempel di kepala tidak terjangkau tangan.
 ## ANGKA AWAL, belum disetel.
-const CRADLE_FLEE_RANGE := 90.0
-const CRADLE_FLEE_SPEED := 700.0
+const CRADLE_FLEE_RANGE := 200.0
+const CRADLE_FLEE_SPEED := 500.0
 const CRADLE_FLEE_ACCEL := 2500.0
 ## Saat mencakar ia melayang MENGEJAR Bara, sedikit lebih cepat dari Bara.
 ## 1.12 x PLAYER_MAX_SPEED: cukup untuk menyusul, tidak mustahil dihindari
 ## (Bara masih punya dash).
 const CRADLE_CLAW_SPEED_MULT := 3.0
 ## Lama mencakar sambil mengejar (detik). Animasi `attack` di-loop selama ini.
-const CRADLE_CLAW_TIME := 1.0
+const CRADLE_CLAW_TIME := 2.0
 ## Dorongan saat cakaran kena.
 const CRADLE_KNOCKBACK := 150.0
 ## Daftar animasi serangan. Menambah serangan = buat animasi di
@@ -363,6 +363,9 @@ const CRADLE_LASER_REST_HALF_WIDTH := 1.5
 ## Lama laser menyala setelah ditembak sebelum surut jadi garis bidik (detik).
 ## Visual saja: yang melukai hanya satu uji garis saat ditembak.
 const CRADLE_LASER_LINGER := 0.45
+## Panjang gelombang riak yang merambat di sepanjang laser saat ditembak (px,
+## dari puncak ke puncak). Kecil = riak rapat; besar = ayunan lebar & landai.
+const CRADLE_LASER_RIPPLE_WAVELENGTH := 80.0
 ## Bintang besar yang muncul sepanjang garis laser tiap tembakan lalu pelan-pelan
 ## membelok mengejar Bara (tanpa berhenti mengejar). Radius = hitbox. 0 bintang
 ## = matikan. Mulai di START px dari ujung jari, berjarak SPACING; yang jatuh di

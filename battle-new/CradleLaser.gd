@@ -31,6 +31,18 @@ var pop := 1.6
 var glow_color := Color(1.0, 0.78, 0.35)
 var core_color := Color(1.0, 0.98, 0.9)
 
+## Riak saat ditembak: gelombang melintang yang merambat dari pangkal sinar.
+## Simpangan (px) di pangkal; meluruh sepanjang sinar (RIPPLE_DECAY px).
+var ripple_amp_px := 12.0
+var ripple_decay_px := 380.0
+var ripple_trail_px := 280.0
+var ripple_wavelength_px := 100.0
+## Muka gelombang tiba di ujung sinar setelah sekian detik. Lajunya EKSPONENSIAL:
+## nyaris diam di pangkal lalu makin cepat; ripple_accel = kelengkungan (makin
+## besar = makin lama nyaris diam, lalu melesat makin tajam).
+var ripple_time := 0.4
+var ripple_accel := 9.0
+
 ## Kedipan telegraf: frekuensi (Hz) saat tell mulai -> saat tepat sebelum tembak.
 ## Tell cuma ~0.2 dtk, jadi frekuensinya dibuat rendah supaya kedipnya terbaca
 ## (2-3 kedip jelas), bukan getaran cepat yang tampak sebagai garis redup.
@@ -43,6 +55,7 @@ var blink_dim := 0.0
 var blink_boost := 1.8
 
 var _blink_phase := 0.0
+var _ripple_age := -1.0   ## detik sejak tembak; < 0 = tidak ada riak
 var _rect := ColorRect.new()
 var _mat := ShaderMaterial.new()
 var _tell := 0.0
@@ -53,11 +66,15 @@ func _ready() -> void:
 	_mat.shader = SHADER
 	_rect.material = _mat
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var h := half_width * pop * GLOW_ROOM
+	var h := half_width * pop * GLOW_ROOM + ripple_amp_px   # ruang ekstra untuk simpangan riak
 	_rect.size = Vector2(LENGTH, h * 2.0)
 	_rect.position = Vector2(0.0, -h)
 	add_child(_rect)
 	_mat.set_shader_parameter("beam_length", LENGTH)
+	_mat.set_shader_parameter("ripple_amp", ripple_amp_px / h)
+	_mat.set_shader_parameter("ripple_decay", ripple_decay_px)
+	_mat.set_shader_parameter("ripple_trail", ripple_trail_px)
+	_mat.set_shader_parameter("ripple_wavelength", ripple_wavelength_px)
 	_mat.set_shader_parameter("glow_color", glow_color)
 	_mat.set_shader_parameter("core_color", core_color)
 	_apply()
@@ -76,6 +93,7 @@ func tell(p: float) -> void:
 
 func fire() -> void:
 	_fire_left = maxf(linger, 0.01)
+	_ripple_age = 0.0
 	_tell = 0.0
 
 
@@ -92,7 +110,23 @@ func advance(dt: float) -> void:
 		_blink_phase += dt * lerpf(blink_hz_min, blink_hz_max, _tell)
 	else:
 		_blink_phase = 0.0
+	if _ripple_age >= 0.0:
+		_ripple_age += dt
+		if _ripple_age > ripple_time + ripple_trail_px / 600.0:   # ekornya ikut lewat dulu
+			_ripple_age = -1.0
 	_apply()
+
+
+## Posisi muka riak (px dari pangkal): eksponensial, 0 saat tembak -> LENGTH
+## saat ripple_time. Kecepatan awalnya kecil lalu naik cepat.
+func _ripple_front() -> float:
+	if _ripple_age < 0.0:
+		return -1.0
+	var k := maxf(ripple_accel, 0.01)
+	var t := minf(_ripple_age, ripple_time)
+	var x := LENGTH * (exp(k * t) - 1.0) / (exp(k * ripple_time) - 1.0)
+	# Setelah tiba, muka terus meluncur keluar supaya ekornya ikut tersapu habis.
+	return x + maxf(_ripple_age - ripple_time, 0.0) * 6000.0
 
 
 ## Lebar & kecerahan saat ini (px setengah lebar, intensitas) — dihitung dari
@@ -125,6 +159,7 @@ func _apply() -> void:
 	var h := _rect.size.y * 0.5
 	_mat.set_shader_parameter("width", clampf(current_half_width() / maxf(h, 0.01), 0.0, 1.0))
 	_mat.set_shader_parameter("intensity", _current_intensity())
+	_mat.set_shader_parameter("ripple_pos", _ripple_front())
 	# Garis bidik tenang; getaran energi hanya terasa saat menyala.
 	_mat.set_shader_parameter("wave_strength", 0.25 if _fire_left > 0.0 else 0.06)
 	_mat.set_shader_parameter("flicker", 0.12 if _fire_left > 0.0 else 0.04)

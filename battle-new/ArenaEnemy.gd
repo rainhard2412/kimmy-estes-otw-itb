@@ -876,6 +876,7 @@ func _laser_track(dt: float, pl: ArenaActor) -> Vector2:
 		_laser.half_width = ArenaConfig.CRADLE_LASER_HALF_WIDTH
 		_laser.rest_half_width = ArenaConfig.CRADLE_LASER_REST_HALF_WIDTH
 		_laser.linger = ArenaConfig.CRADLE_LASER_LINGER
+		_laser.ripple_wavelength_px = ArenaConfig.CRADLE_LASER_RIPPLE_WAVELENGTH
 		var layer: Node = arena.projectile_layer() if arena != null and is_instance_valid(arena) else self
 		layer.add_child(_laser)
 	_laser.aim_at(from, _laser_dir)
