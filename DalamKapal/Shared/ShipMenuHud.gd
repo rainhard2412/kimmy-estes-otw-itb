@@ -19,6 +19,7 @@ const BG := Color(0.05, 0.07, 0.12, 0.94)
 const EDGE := Color(0.45, 0.85, 1.0, 0.8)
 const DIM := Color(0.6, 0.65, 0.75)
 const BAD := Color(1.0, 0.45, 0.45)
+const GOOD := Color(0.5, 1.0, 0.6)
 
 var player: ShipPlayer
 var current := Tab.NONE
@@ -146,11 +147,24 @@ func _fill_inventory() -> void:
 			continue
 		any = true
 		var row := _row(it)
-		row.add_child(_label("%d/%d" % [n, Inventory.STACK_MAX], DIM))
+		if it is WeaponData:
+			_weapon_buttons(row, it)
+		else:
+			row.add_child(_label("%d/%d" % [n, Inventory.STACK_MAX], DIM))
 	if not any:
 		_list.add_child(_label("Tas masih kosong. Kalahkan Batara Kala untuk dapat bahan.", DIM))
 	else:
-		_info.text = "Arahkan ke barang untuk melihat keterangannya."
+		_info.text = "Arahkan ke barang untuk melihat keterangannya. Senjata: LMB & RMB boleh satu-satu, senjata LMB+RMB dipakai sendirian."
+
+
+## Senjata di tas: tanda "DIPAKAI (RMB)" + tombol PAKAI / LEPAS.
+func _weapon_buttons(row: HBoxContainer, w: WeaponData) -> void:
+	if Inventory.is_equipped(w):
+		row.add_child(_label("DIPAKAI (%s)" % w.slot_text(), GOOD))
+		row.add_child(_button("LEPAS", func() -> void: Inventory.unequip(w)))
+	else:
+		row.add_child(_label(w.slot_text(), DIM))
+		row.add_child(_button("PAKAI", func() -> void: Inventory.equip(w)))
 
 
 func _fill_crafting() -> void:

@@ -56,6 +56,7 @@ aktif, Bara mengambang diam, jadi tidak bentrok.
 | `ArenaFx.gd` | Efek tabrakan prosedural (berarah, tanpa aset). |
 | `ArenaSfx.gd` | Semua bunyi dibangkitkan lewat kode (`AudioStreamWAV`). |
 | `BattleArena.gd` / `.tscn` | Perekat semuanya. API sama dengan battle lama. |
+| `../data/WeaponData.gd` / `WeaponAction.gd` | Senjata = barang (`data/items/*.tres`) yang mengganti LMB, RMB, atau keduanya. Satu script aksi per senjata (`data/weapons/`), semua angka tuning di `.tres` senjatanya. Dipasang di menu kapal (tab tas). |
 | `tests/` | Tes otomatis + alat screenshot. |
 
 ---
@@ -88,6 +89,7 @@ gambar yang bisa kamu buat nanti supaya ultimate drum terasa lebih mantap.
 godot --headless --path . res://battle-new/tests/TestArena.tscn        # inti arena
 godot --headless --path . res://battle-new/tests/TestTiang.tscn        # Tiang Dunia
 godot --headless --path . res://battle-new/tests/TestNewEnemies.tscn   # Dukun, Tombak, Mbah
+godot --headless --path . res://battle-new/tests/TestWeapons.tscn      # senjata, pasang/lepas, status, Masamura
 
 # screenshot otomatis (butuh jendela) -> %TEMP%/*.png
 godot --path . res://battle-new/tests/ShotArena.tscn
@@ -104,6 +106,8 @@ godot --path . res://battle-new/tests/ShotEnemies.tscn
 | `TombakTest.tscn` | Tombak: menyeruduk ke titik tebakan |
 | `MbahTest.tscn` | Mbah Bagas: bola api membesar |
 | `TrioTest.tscn` | ketiganya sekaligus |
+| `MasamuraTest.tscn` | Masamura langsung terpasang di RMB, lawan 4 Kapak, Bara kebal. Atur `fx_scale_override` / `reach_override` / `lawan` di Inspector. Tas asli tidak berubah. |
+| `LanceTest.tscn` | A Certain Lance langsung terpasang di LMB (boleh ditahan): ancang-ancang lalu menusuk sambil menerjang, kelopak dari ujung tombak. |
 
 Angka tiap musuh ada di `ArenaConfig.gd` (`HEALER_*`, `TOMBAK_*`, `MBAH_*`), dan
 bisa ditimpa per-varian di Inspector lewat `ArenaEnemyData` (0 = pakai default).

@@ -12,6 +12,10 @@ extends Node
 ##     Inventory.count(item)
 ##     Inventory.can_craft(recipe) / Inventory.craft(recipe)
 ##     Inventory.changed.connect(...)
+##     Inventory.equip(weapon) / Inventory.weapon_on("rmb")
+##
+## Senjata (WeaponData) adalah barang biasa dengan aturan khusus: paling banyak
+## punya 1, jatuhan senjata TIDAK dibagi empat, dan bisa dipasang ke tombol.
 
 signal changed
 
@@ -25,6 +29,9 @@ const RECIPE_DIR := "res://data/recipes/"
 var counts: Dictionary[String, int] = {}
 ## Hasil pertarungan yang sedang berjalan, belum dibagi: id -> jumlah mentah.
 var pending: Dictionary[String, int] = {}
+## Senjata terpasang: tombol ("lmb" / "rmb") -> id senjata. Senjata BOTH
+## memakai dua-duanya dengan id yang sama.
+var equipped: Dictionary[String, String] = {}
 
 var _items: Dictionary[String, ItemData] = {}
 var _recipes: Array[RecipeData] = []
@@ -69,15 +76,21 @@ func add(it: ItemData, amount: int) -> int:
 	if it == null or it.id == "" or amount == 0:
 		return 0
 	var before := count(it)
-	var after := clampi(before + amount, 0, STACK_MAX)
+	var after := clampi(before + amount, 0, cap(it))
 	_set_count(it.id, after)
 	if after != before:
 		changed.emit()
 	return after - before
 
 
+## Batas tumpukan barang ini: senjata cuma bisa dipunya satu.
+func cap(it: ItemData) -> int:
+	return 1 if it is WeaponData else STACK_MAX
+
+
 func clear() -> void:
 	counts.clear()
+	equipped.clear()
 	changed.emit()
 
 
@@ -95,7 +108,8 @@ func commit_pending() -> Dictionary[String, int]:
 	var gained: Dictionary[String, int] = {}
 	for id: String in pending:
 		var it := item(id)
-		var n := floori(float(pending[id]) / BATTLE_DIVISOR)
+		# Senjata utuh (tidak dibagi empat); add() tetap membatasinya ke 1.
+		var n: int = pending[id] if it is WeaponData else floori(float(pending[id]) / BATTLE_DIVISOR)
 		if it == null or n <= 0:
 			continue
 		var added := add(it, n)
@@ -113,8 +127,9 @@ func can_craft(recipe: RecipeData) -> bool:
 	for it: ItemData in recipe.inputs:
 		if count(it) < recipe.inputs[it]:
 			return false
-	# Tumpukan hasil sudah penuh: jangan makan bahan untuk hasil yang terbuang.
-	return count(recipe.output) + recipe.output_amount <= STACK_MAX
+	# Tumpukan hasil sudah penuh (atau senjatanya sudah punya): jangan makan
+	# bahan untuk hasil yang terbuang.
+	return count(recipe.output) + recipe.output_amount <= cap(recipe.output)
 
 
 func craft(recipe: RecipeData) -> bool:
@@ -127,6 +142,44 @@ func craft(recipe: RecipeData) -> bool:
 	return true
 
 
+# ------------------------------------------------------------------ senjata terpasang
+
+## Senjata di tombol "lmb" / "rmb" (null = tombol bawaan: tembak / tendang).
+func weapon_on(button: String) -> WeaponData:
+	return item(equipped.get(button, "")) as WeaponData
+
+
+func is_equipped(w: WeaponData) -> bool:
+	return w != null and w.id in equipped.values()
+
+
+## Pasang senjata yang dimiliki. Senjata lain yang memakai tombol yang sama
+## otomatis dilepas (senjata BOTH melepas semuanya, dan sebaliknya).
+func equip(w: WeaponData) -> bool:
+	if w == null or count(w) <= 0:
+		return false
+	for b in w.buttons():
+		var old := weapon_on(b)
+		if old != null and old != w:
+			_unequip_id(old.id)
+	for b in w.buttons():
+		equipped[b] = w.id
+	changed.emit()
+	return true
+
+
+func unequip(w: WeaponData) -> void:
+	if w != null and is_equipped(w):
+		_unequip_id(w.id)
+		changed.emit()
+
+
+func _unequip_id(id: String) -> void:
+	for b in equipped.keys():
+		if equipped[b] == id:
+			equipped.erase(b)
+
+
 # ------------------------------------------------------------------ simpanan
 
 ## Untuk GameSave: salinan data mentah.
@@ -134,12 +187,23 @@ func to_save() -> Dictionary:
 	return counts.duplicate()
 
 
-## Dari GameSave. Id yang sudah tidak ada (barang dihapus) dibuang.
-func load_save(data: Dictionary) -> void:
+## Untuk GameSave: tombol -> id senjata terpasang.
+func equipment_to_save() -> Dictionary:
+	return equipped.duplicate()
+
+
+## Dari GameSave. Id yang sudah tidak ada (barang dihapus) dibuang, begitu juga
+## senjata terpasang yang tidak dimiliki / bukan senjata lagi.
+func load_save(data: Dictionary, equipment: Dictionary = {}) -> void:
 	counts.clear()
+	equipped.clear()
 	for id in data:
 		if _items.has(String(id)):
-			_set_count(String(id), clampi(int(data[id]), 0, STACK_MAX))
+			_set_count(String(id), clampi(int(data[id]), 0, cap(_items[String(id)])))
+	for b in ["lmb", "rmb"]:
+		var w := item(String(equipment.get(b, ""))) as WeaponData
+		if w != null and count(w) > 0 and b in w.buttons():
+			equipped[b] = w.id
 	changed.emit()
 
 
@@ -148,6 +212,7 @@ func _set_count(id: String, n: int) -> void:
 		counts[id] = n
 	else:
 		counts.erase(id)
+		_unequip_id(id)   # senjata yang hilang dari tas tidak bisa tetap terpasang
 
 
 ## Resource di folder. list_directory juga benar di build ekspor (.remap).

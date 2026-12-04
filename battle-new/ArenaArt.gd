@@ -53,6 +53,66 @@ const GUNDAM_FILTER := CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 static var _gundam_cache := {}
 
+# ------------------------------------------------------------------ senjata: Masamura
+# VFX tebasan dari tim: 1 gambar 336x268 berisi 11 frame dalam kisi 3x4
+# (112x67 per sel), dibaca kiri->kanan lalu atas->bawah. Sel ke-12 kosong.
+#   frame 1-6  = tebasan melengkung (tebasan pertama)
+#   frame 7-11 = tebasan mendatar   (tebasan kedua)
+# Semua menghadap kanan; arah tebasan diatur dengan memutar node-nya.
+
+const MASAMURA_SHEET := preload("res://asset/weapon/masamura/pedang-darah.png")
+const MASAMURA_CELL := Vector2i(112, 67)
+const MASAMURA_COLS := 3
+const MASAMURA_FRAMES := 11
+
+static var _masamura_cache: Array[AtlasTexture] = []
+
+
+## Potongan satu frame VFX Masamura (0..10). Dibuat sekali, dipakai bersama.
+static func masamura_frame(i: int) -> AtlasTexture:
+	if _masamura_cache.is_empty():
+		for n in MASAMURA_FRAMES:
+			var tex := AtlasTexture.new()
+			tex.atlas = MASAMURA_SHEET
+			tex.region = Rect2(
+				Vector2(n % MASAMURA_COLS, n / MASAMURA_COLS) * Vector2(MASAMURA_CELL),
+				Vector2(MASAMURA_CELL))
+			tex.filter_clip = true   # jangan mengambil pixel frame sebelah
+			_masamura_cache.append(tex)
+	return _masamura_cache[clampi(i, 0, MASAMURA_FRAMES - 1)]
+
+
+# ------------------------------------------------------------------ senjata: A Certain Lance
+# 1 gambar 256x256 berisi 7 frame dalam kisi 2x4 (128x64 per sel), dibaca
+# kiri->kanan lalu atas->bawah; sel ke-8 kosong.
+#   frame 1   = tombak ditahan rendah di samping badan (ancang-ancang)
+#   frame 2-7 = tusukan
+# Menghadap kanan; arahnya diatur dengan memutar node-nya.
+
+const LANCE_SHEET := preload("res://asset/weapon/a-certain-lance/a-certain-lance.png")
+const LANCE_CELL := Vector2i(128, 64)
+const LANCE_COLS := 2
+const LANCE_FRAMES := 7
+## Kelopak yang berhamburan dari ujung tombak saat menusuk.
+const LANCE_PETAL := preload("res://asset/weapon/a-certain-lance/lance-petal.png")
+
+static var _lance_cache: Array[AtlasTexture] = []
+
+
+## Potongan satu frame VFX A Certain Lance (0..6). Dibuat sekali, dipakai bersama.
+static func lance_frame(i: int) -> AtlasTexture:
+	if _lance_cache.is_empty():
+		for n in LANCE_FRAMES:
+			var tex := AtlasTexture.new()
+			tex.atlas = LANCE_SHEET
+			tex.region = Rect2(
+				Vector2(n % LANCE_COLS, n / LANCE_COLS) * Vector2(LANCE_CELL),
+				Vector2(LANCE_CELL))
+			tex.filter_clip = true   # jangan mengambil pixel frame sebelah
+			_lance_cache.append(tex)
+	return _lance_cache[clampi(i, 0, LANCE_FRAMES - 1)]
+
+
 # ------------------------------------------------------------------ Kapak (pengejar)
 # Hati-hati: "Kapak_prepare" kanvasnya 515x484, dua yang lain 2716x2552.
 # Karena itu skalanya berbeda jauh, tapi hasil di layar jadi sama besar.

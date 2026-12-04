@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://m5v7f1f4nx2r"]
+
+[ext_resource type="Script" uid="uid://bsaqip7ghmo04" path="res://data/WeaponData.gd" id="1"]
+[ext_resource type="Script" uid="uid://cmld5lrqyve82" path="res://data/weapons/LanceAction.gd" id="2"]
+
+[sub_resource type="Resource" id="Resource_cilf0"]
+script = ExtResource("2")
+damage = 4
+petal_rate = 35.66
+petal_scale = 0.285
+petal_spread = 110.0
+petal_inherit_velocity = 0.23
+windup_volume_db = -2.5
+windup_pitch = 1.28
+dash_volume_db = -1.0
+hit_volume_db = -2.5
+hit_pitch = 1.56
+hit_pitch_jitter = 0.5
+cooldown = 0.8
+repeat_on_hold = true
+own_sfx = true
+metadata/_custom_type_script = "uid://cmld5lrqyve82"
+
+[resource]
+script = ExtResource("1")
+slot = 0
+action = SubResource("Resource_cilf0")
+id = "a_certain_lance"
+display_name = "A Certain Lance"
+description = "Tombak berkelopak. Ancang-ancang sebentar, lalu menusuk sambil menerjang dan menembus musuh. Tiap musuh yang kena memberi 1 HP. Dipasang di LMB."
+kind = 1
+color = Color(0.9, 0.2, 0.3, 1)

@@ -164,7 +164,7 @@ tracks/2/type = "value"
 tracks/2/imported = false
 tracks/2/enabled = true
 tracks/2/path = NodePath("%HandR:position")
-tracks/2/interp = 1
+tracks/2/interp = 2
 tracks/2/loop_wrap = true
 tracks/2/keys = {
 "times": PackedFloat32Array(0, 0.10729667, 0.22392349, 0.2379187),
@@ -701,6 +701,63 @@ tracks/3/keys = {
 "values": [2.70526, 2.67407, 2.60545, 2.53683, 2.50563, 2.53683, 2.60545, 2.67407, 2.70526]
 }
 
+[sub_resource type="Animation" id="Animation_t4ys5"]
+resource_name = "sub_attack"
+length = 1.6666666
+markers = [{
+"color": Color(1, 1, 1, 1),
+"name": &"start_spawn_star",
+"time": 0.96666664
+}]
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("%HandL:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(-245.88698, 468.97092)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("%HandR:position")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.96899486, 1.1656616, 1.5),
+"transitions": PackedFloat32Array(0.8122524, 1, 1, 1),
+"update": 0,
+"values": [Vector2(247.94, 467.1), Vector2(-395.43875, 368.52603), Vector2(-18.516495, 541.9243), Vector2(429.04102, 354.7026)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("%HandL:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [-2.7144737]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("%HandR:rotation")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.96899486, 1.1656616, 1.5),
+"transitions": PackedFloat32Array(0.8122524, 1, 1, 1),
+"update": 0,
+"values": [2.70526, 3.8507252, 3.0876951, 2.4577725]
+}
+
 [sub_resource type="Animation" id="Animation_6wfdb"]
 resource_name = "windup_2"
 length = 1.5666667
@@ -789,6 +846,7 @@ _data = {
 &"attack_6_shoot": SubResource("Animation_ltq66"),
 &"attack_6_windup": SubResource("Animation_hpkt7"),
 &"idle": SubResource("Anim_idle"),
+&"sub_attack": SubResource("Animation_t4ys5"),
 &"windup": SubResource("Animation_6wfdb")
 }
 

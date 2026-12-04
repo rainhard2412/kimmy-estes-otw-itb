@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://bnsgs0h4o5gpf"]
+
+[ext_resource type="Script" uid="uid://dr20ss5h1mbvl" path="res://battle-new/WeaponTest.gd" id="1"]
+
+[node name="LanceTest" type="Node" unique_id=1458836527]
+script = ExtResource("1")
+weapon_path = "res://data/items/a_certain_lance.tres"

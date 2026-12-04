@@ -88,7 +88,7 @@ static func lanjutkan() -> void:
 	GameState.story_mode = true
 	ShipStory.reset()
 	_pulihkan_cerita(data.get("cerita", {}) as Dictionary)
-	Inventory.load_save(data.get("inventory", {}) as Dictionary)
+	Inventory.load_save(data.get("inventory", {}) as Dictionary, data.get("equipment", {}) as Dictionary)
 	await SceneManager.change_scene(SCENE[babak])
 
 
