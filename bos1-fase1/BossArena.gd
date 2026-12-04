@@ -14,12 +14,18 @@ extends BattleArena
 ##     # result: {won, score, time, damage_taken, damage_dealt, paralyzed_count, ...}
 
 signal boss_spawned(boss: BossHead)
+signal boss2_spawned(boss2: Fase2Head)
 
 ## Posisi awal Bara & tempat bos berhenti setelah masuk.
 const PLAYER_START := Vector2(480.0, 340.0)
 const BOSS_START := Vector2(480.0, 130.0)
 
+## Setelah fase 1 kalah, lanjut ke fase 2 (Anti-Spiral)? Tes mematikan ini kalau
+## hanya ingin menguji fase 1.
+var phase2_enabled := true
+
 var boss: BossHead = null
+var boss2: Fase2Head = null
 var _boss_hud: BossHud = null
 
 
@@ -100,7 +106,7 @@ func _process(delta: float) -> void:
 	_update_camera(delta)
 	_prune_enemies()
 	_hud.score = score
-	_hud.wave_text = "BOS 1 - FASE 1"
+	_hud.wave_text = "BOS 1 - FASE 2" if boss2 != null else "BOS 1 - FASE 1"
 
 
 ## Selama bos masuk, kamera menengahi Bara & bos supaya goyangannya kelihatan.
@@ -135,6 +141,10 @@ func living_enemies() -> Array:
 			continue
 		if e is BossChild and not (e as BossChild).is_targetable():
 			continue
+		if e is Fase2Cube and not (e as Fase2Cube).is_targetable():
+			continue
+		if e is Fase2Minion and not (e as Fase2Minion).is_targetable():
+			continue
 		out.append(e)
 	return out
 
@@ -162,6 +172,8 @@ func shake_screen(strength: float, duration := 0.2) -> void:
 
 
 func boss_actor() -> BossHead:
+	if boss2 != null and is_instance_valid(boss2):
+		return boss2
 	return boss if boss != null and is_instance_valid(boss) else null
 
 
@@ -179,6 +191,44 @@ func _on_boss_died(_actor: ArenaActor) -> void:
 	await _wait(1.4)
 	if _over or not is_inside_tree():
 		return
+	# FASE 2: kalau diizinkan, pertarungan belum selesai — Anti-Spiral bangkit
+	# dari reruntuhan fase 1 di arena yang sama.
+	if phase2_enabled and boss2 == null:
+		_begin_phase2()
+		return
+	_end(true)
+
+
+# ------------------------------------------------------------------ FASE 2
+
+## Fase 1 kalah -> Anti-Spiral bangkit. HP Bara diisi sebagian (keputusan
+## pemilik: ada hadiah, tapi main ceroboh di fase 1 tetap dihukum).
+func _begin_phase2() -> void:
+	var at := boss.global_position if boss != null and is_instance_valid(boss) else BOSS_START
+	_flash_screen(0.5)
+	_shake(5.0, 0.5)
+	_hud.show_banner("TAPI SESUATU BANGKIT...", 2.0 * pace)
+	_hud.show_hint("tidak ada lagi balok yang bisa dipecah. serang KEPALANYA", 6.0)
+	if _player != null and is_instance_valid(_player) and _player.is_alive():
+		var heal := int(round(_player.max_hp * Fase2Config.PLAYER_HEAL_FRAC))
+		_player.heal(heal)
+	boss2 = Fase2Head.make_f2(self, at, rng_seed)
+	boss2.died.connect(_on_boss2_died)
+	_boss_hud.boss = boss2
+	_actors.add_child(boss2)
+	boss2_spawned.emit(boss2)
+
+
+func _on_boss2_died(_actor: ArenaActor) -> void:
+	if _over:
+		return
+	_hitstop = ArenaConfig.HITSTOP_BIG * 3.0
+	_shake(9.0, 0.7)
+	_flash_screen(0.8)
+	_hud.show_banner("ANTI-SPIRAL TENANG...", 2.0 * pace)
+	await _wait(1.8)
+	if _over or not is_inside_tree():
+		return
 	_end(true)
 
 
@@ -193,9 +243,18 @@ func _end(won: bool) -> void:
 func boss_stats() -> Dictionary:
 	if boss == null or not is_instance_valid(boss) or boss.brain == null:
 		return {}
-	return {
+	var out := {
 		"paralyzed": boss.brain.paralyze_count,
 		"moves": boss.brain.stats(),
 		"hp": boss.hp,
 		"blocks": boss.living_blocks().size(),
 	}
+	if boss2 != null and is_instance_valid(boss2):
+		out["phase2"] = {
+			"hp": boss2.hp,
+			"form_b": boss2.is_form_b(),
+			"skills": boss2.brain2.stats() if boss2.brain2 != null else {},
+			"cubes": boss2.cubes.live_count() if boss2.cubes != null else 0,
+			"minions": boss2.living_minions().size(),
+		}
+	return out

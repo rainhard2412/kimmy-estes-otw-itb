@@ -57,8 +57,8 @@ Godot di laptop ini: `C:\Users\HP\OneDrive\Desktop\Godot_v4.7.2-stable_win64.exe
 - Kamera saat bos masuk sekarang fokus ke bos supaya X utuh kelihatan (sebelumnya kepotong di atas).
 
 **Belum / bisa dilanjut:**
-1. **Main-tes manual oleh manusia** — tuning rasa (terlalu susah/gampang?) belum dicoba orang. Ubah di `BossConfig.gd`.
-2. **Fase 2** belum ada. Saat kepala HP 0 sekarang langsung MENANG.
+1. **Main-tes manual oleh manusia** — tuning rasa (terlalu susah/gampang?) belum dicoba orang. Ubah di `BossConfig.gd` (fase 1) & `bos1-fase2/Fase2Config.gd` (fase 2).
+2. **Fase 2 SUDAH ADA** (Anti-Spiral). Saat kepala fase 1 HP 0, langsung lanjut fase 2 di arena yang sama. Lihat `bos1-fase1/RENCANA_FASE2.md` + folder `bos1-fase2/`. Matikan dengan `arena.phase2_enabled = false` (dipakai tes fase 1).
 3. **Belum disambung ke alur game** (Management/peta). Cara panggil ada di komentar atas `BossArena.gd`.
 4. Saat bertarung bos bisa berada di luar layar (layar 320×180, arena 960×540); panah penunjuk HUD lama yang menunjuk arahnya.
 5. Frame "kena damage" (`Bos 1 fase 1 when get damaged`) dipakai untuk pose `hurt`, `dizzy` (lumpuh), dan `die`.
