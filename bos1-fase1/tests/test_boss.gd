@@ -76,6 +76,8 @@ func make_arena(seed_value := 1234) -> BossArena:
 	a.obstacle_count = 0
 	a.invincible = true
 	a.pace = 0.05
+	# Tes ini hanya fase 1: kalah = langsung menang (fase 2 diuji di bos1-fase2/tests).
+	a.phase2_enabled = false
 	add_child(a)
 	await frames(2)
 	return a

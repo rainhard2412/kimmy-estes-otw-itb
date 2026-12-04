@@ -280,9 +280,16 @@ func _draw_boss_bar(vs: Vector2) -> void:
 
 	# Nama. Font sama dengan teks status/sorotan supaya HUD terasa satu keluarga.
 	# Titik tengah nama = BOSS_NAME_Y; bilah mulai di BAR_Y0 dengan jeda jelas.
+	# Nama & kata keadaan diambil dari bos kalau dia menyediakannya (fase 2
+	# memakai "ANTI-SPIRAL" + "(NEKAT)"); kalau tidak, pakai fase 1.
 	var title := BossConfig.BOSS_NAME
+	var tag := "  (MARAH)"
+	if boss.has_method("hud_name"):
+		title = String(boss.call("hud_name"))
+	if boss.has_method("hud_state_tag"):
+		tag = String(boss.call("hud_state_tag"))
 	if enraged:
-		title += "  (MARAH)"
+		title += tag
 	_draw_text_fx(_font_title, Vector2(cx, BOSS_NAME_Y), title,
 		12, _slant_title, COLOR_BOSS_NAME_ENRAGED if enraged else COLOR_BOSS_NAME, 2)
 
@@ -414,6 +421,10 @@ func _move_labels() -> PackedStringArray:
 	var out: PackedStringArray = []
 	if boss == null or not is_instance_valid(boss) or not boss.is_alive() or boss.is_paralyzed():
 		return out
+	# Fase 2 tidak memakai `moves` (kreasi balok) tapi skill; dia menyediakan
+	# labelnya sendiri.
+	if boss.has_method("hud_move_labels"):
+		return boss.call("hud_move_labels")
 	for m in boss.moves:
 		if not m.finished:
 			out.append(m.label)

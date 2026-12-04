@@ -32,6 +32,7 @@ const EYE_SHADER := preload("res://Scene/Chapter1/EyeOverlay.gdshader")
 
 var _eye_mat: ShaderMaterial
 var _nav: Bab1Navigator
+var _polish: RoomPolish
 
 
 func _ready() -> void:
@@ -43,8 +44,12 @@ func _ready() -> void:
 	_nav = Bab1Navigator.new()
 	add_child(_nav)
 	_nav.ikuti(player)
+	_polish = RoomPolish.attach(self, RoomPolish.Mode.KAMAR)
 
-	if mainkan_cutscene and not ShipStory.intro_kamar_selesai:
+	var bangun := mainkan_cutscene and not ShipStory.intro_kamar_selesai
+	if bangun:
+		# Ruangan masih gelap saat Bara membuka mata; menyala pelan di cutscene.
+		_polish.set_bangun_gelap()
 		_mainkan_bangun.call_deferred()
 	else:
 		ShipStory.intro_kamar_selesai = true
@@ -96,6 +101,8 @@ func _mainkan_bangun() -> void:
 
 	# Kedip berat, masih buram: bangun tidak pernah langsung jernih.
 	await _mata_ke(0.22, 0.9)
+	# Ruangan menyala pelan mengikuti mata yang mulai terbuka.
+	_polish.terangkan(2.6)
 	await _wait(0.25)
 	await _mata_ke(0.0, 0.55)
 	await _wait(0.45)
@@ -109,6 +116,7 @@ func _mainkan_bangun() -> void:
 	# BRAKK! Reyhan sudah berdiri di pintu (dia belum punya frame jalan).
 	var reyhan := ShipCutscene.make_char(self, ShipChars.REYHAN, tempat_reyhan)
 	Bab1Fx.bunyi_pintu(self)
+	_polish.door_flash()
 	ShipCutscene.shake(self, cam, 4.5, 0.55)
 	ShipCutscene.appear(self, reyhan, 0.1)
 
@@ -147,6 +155,7 @@ func _mainkan_bangun() -> void:
 	sprite_bara.position = Vector2.ZERO
 	bara.get_node("Collision").disabled = false
 	cam.set_process(true)
+	_polish.set_normal()
 	ShipStory.intro_kamar_selesai = true
 	_tunjuk_pintu()
 	Bab1.simpan(Bab1.KAMAR)   # titik simpan: cutscene bangun sudah lewat

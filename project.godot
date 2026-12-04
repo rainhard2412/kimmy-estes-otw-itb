@@ -20,7 +20,11 @@ config/icon="res://icon.svg"
 GameState="*res://autoload/GameState.gd"
 SceneManager="*res://autoload/SceneManager.gd"
 ChapterFlow="*res://autoload/ChapterFlow.gd"
+<<<<<<< HEAD
+MCPRuntime="*uid://nhmaw8mqd23k"
+=======
 Inventory="*res://autoload/Inventory.gd"
+>>>>>>> 010b495c198abdcd0165ae13ac4a394e9a333767
 
 [display]
 

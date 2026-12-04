@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+; Foto layar Bos 1 Fase 2 (butuh jendela, bukan headless).
+;   godot --path . res://bos1-fase2/tests/ShotFase2.tscn
+
+[ext_resource type="Script" path="res://bos1-fase2/tests/shot_fase2.gd" id="1"]
+
+[node name="ShotFase2" type="Node"]
+script = ExtResource("1")

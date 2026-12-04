@@ -27,6 +27,7 @@ const ZOOM_WAHANA_KEPALA := 2.0
 
 var _sibuk := false
 var _nav: Bab1Navigator
+var _polish: RoomPolish
 
 
 func _ready() -> void:
@@ -34,6 +35,7 @@ func _ready() -> void:
 	_nav = Bab1Navigator.new()
 	add_child(_nav)
 	_nav.ikuti(player)
+	_polish = RoomPolish.attach(self, RoomPolish.Mode.BENGKEL)
 	# Selama cerita bengkel belum tuntas, pintu keluar hanya mengembalikan ke
 	# lorong (lewat titik simpan). Setelah alarm, pintu dimatikan: jalan cerita
 	# satu-satunya adalah pertarungan.
@@ -111,6 +113,8 @@ func _on_tangan(_pemain: Node2D) -> void:
 	if not is_inside_tree():
 		return
 	ShipStory.tangan_wahana_beres = true
+	if is_instance_valid(_polish):
+		_polish.set_tangan_beres()
 	Bab1Fx.teks_tengah(self, "Tangan WAHANA beres!", Color(0.6, 1.0, 0.7), 12)
 	_perbarui()
 	_perbarui_navigasi()
@@ -128,6 +132,8 @@ func _on_kaki(_pemain: Node2D) -> void:
 	if not is_inside_tree():
 		return
 	ShipStory.kaki_wahana_beres = true
+	if is_instance_valid(_polish):
+		_polish.set_kaki_beres()
 	Bab1Fx.teks_tengah(self, "Kaki WAHANA beres!", Color(0.6, 1.0, 0.7), 12)
 	_perbarui()
 	_perbarui_navigasi()
@@ -187,6 +193,8 @@ func _alarm_darurat() -> void:
 	Bab1Nav.kunci(_pintu_lorong)
 
 	var alarm := ShipCutscene.alarm_merah(self)
+	if is_instance_valid(_polish):
+		_polish.set_alarm(true)
 	var sirine := Bab1Fx.putar(self, Bab1Fx.BUNYI_ALARM, -8.0, true)
 	ShipCutscene.shake(self, camera, 2.5, 0.6)
 	await Bab1Fx.wait(self, 0.8)
@@ -228,6 +236,8 @@ func _alarm_darurat() -> void:
 
 	await _sorot_wahana(cam)
 	await Bab1Fx.redam(self, sirine, 0.5)
+	if is_instance_valid(_polish):
+		_polish.set_alarm(false)
 	alarm.queue_free()
 
 	await Bab1.lanjut(Bab1.PERANG)

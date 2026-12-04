@@ -1,8 +1,7 @@
 [gd_scene format=3 uid="uid://bespgnyhmdrhi"]
 
 [ext_resource type="Script" uid="uid://ch1mbicjb374q" path="res://ui/MainMenuAwal.gd" id="1_script"]
-[ext_resource type="Texture2D" uid="uid://bmh6pbm6w0ib6" path="res://asset/AssetMainMenu/Screenshot 2026-11-27 143816.png" id="2_qfpqy"]
-[ext_resource type="Texture2D" uid="uid://bfkgnxs2xf8qs" path="res://asset/AssetMainMenu/INNERSIA.png" id="3_if1ks"]
+[ext_resource type="Texture2D" path="res://asset/AssetMainMenu/MainMenuBackground.png" id="2_bg"]
 [ext_resource type="Texture2D" uid="uid://c35jk6l7whllw" path="res://asset/AssetMainMenu/Setting.png" id="4_jwhgl"]
 [ext_resource type="Texture2D" uid="uid://bnli4gqgh4pwx" path="res://asset/AssetMainMenu/START.png" id="4_xo1cm"]
 [ext_resource type="Texture2D" uid="uid://ba1w8jefwo6ie" path="res://asset/AssetMainMenu/kredit.png" id="5_stetw"]
@@ -11,66 +10,55 @@
 [ext_resource type="Script" uid="uid://dnrht5ucmee7f" path="res://ui/MenuShip.gd" id="8_ship"]
 [ext_resource type="Texture2D" path="res://asset/pesawat/PesawatBelakangAlpha.png" id="9_rear"]
 [ext_resource type="Texture2D" path="res://asset/pesawat/PesawatSampingAlpha.png" id="10_side"]
-
-[sub_resource type="FontFile" id="FontFile_stetw"]
-cache/0/variation_coordinates = {}
-cache/0/face_index = 0
-cache/0/embolden = 0.0
-cache/0/transform = Transform2D(1, 0, 0, 1, 0, 0)
-cache/0/spacing_top = 0
-cache/0/spacing_bottom = 0
-cache/0/spacing_space = 0
-cache/0/spacing_glyph = 0
-cache/0/baseline_offset = 0.0
-cache/0/16/0/ascent = 0.0
-cache/0/16/0/descent = 0.0
-cache/0/16/0/underline_position = 0.0
-cache/0/16/0/underline_thickness = 0.0
-cache/0/16/0/scale = 1.0
-cache/0/7/0/ascent = 0.0
-cache/0/7/0/descent = 0.0
-cache/0/7/0/underline_position = 0.0
-cache/0/7/0/underline_thickness = 0.0
-cache/0/7/0/scale = 1.0
-cache/0/5/0/ascent = 0.0
-cache/0/5/0/descent = 0.0
-cache/0/5/0/underline_position = 0.0
-cache/0/5/0/underline_thickness = 0.0
-cache/0/5/0/scale = 1.0
+[ext_resource type="FontFile" uid="uid://x3qtuaqgtmcy" path="res://asset/Font/Poppins/Poppins-Italic.ttf" id="12_footer"]
+[ext_resource type="FontFile" uid="uid://ccjey525lrjxn" path="res://asset/Font/Poppins/Poppins-Regular.ttf" id="13_font_regular"]
+[ext_resource type="FontFile" uid="uid://ub1th8mjv7jj" path="res://asset/Font/Poppins/Poppins-Medium.ttf" id="14_font_medium"]
+[ext_resource type="FontFile" uid="uid://c8ukx6tpa7tjd" path="res://asset/Font/Poppins/Poppins-Bold.ttf" id="15_font_bold"]
+[ext_resource type="FontFile" uid="uid://bus8s3jptmj5w" path="res://asset/Font/LeJourSerif/Le Jour Serif.ttf" id="17_lejour"]
+[ext_resource type="Texture2D" path="res://asset/AssetMainMenu/ModeEmblem.png" id="18_emblem"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card_normal"]
-bg_color = Color(0.04, 0.06, 0.14, 0.82)
-skew = Vector2(0.12, 0)
+bg_color = Color(0.72, 0.72, 0.74, 0.38)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
-border_width_bottom = 3
-border_color = Color(0.55, 0.6, 0.9, 0.55)
-shadow_color = Color(0, 0, 0, 0.45)
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.55)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+shadow_color = Color(0, 0, 0, 0.3)
 shadow_size = 4
 shadow_offset = Vector2(0, 2)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card_pressed"]
-bg_color = Color(0.3, 0.4, 0.8, 0.95)
-skew = Vector2(0.12, 0)
+bg_color = Color(0.9, 0.91, 0.93, 0.52)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
-border_width_bottom = 3
-border_color = Color(1, 1, 1, 1)
-shadow_color = Color(0.5, 0.65, 1, 0.5)
-shadow_size = 10
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.95)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card_hover"]
-bg_color = Color(0.1, 0.13, 0.3, 0.92)
-skew = Vector2(0.12, 0)
+bg_color = Color(0.82, 0.84, 0.88, 0.45)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
-border_width_bottom = 3
-border_color = Color(0.85, 0.9, 1, 1)
-shadow_color = Color(0.4, 0.55, 1, 0.35)
-shadow_size = 8
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.85)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+shadow_color = Color(0, 0, 0, 0.3)
+shadow_size = 5
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_none"]
 
@@ -86,9 +74,9 @@ content_margin_left = 4.0
 content_margin_top = 1.0
 content_margin_right = 4.0
 content_margin_bottom = 1.0
-bg_color = Color(0.25, 0.55, 0.9, 0.35)
+bg_color = Color(0.7, 0.85, 1, 0.28)
 border_width_bottom = 1
-border_color = Color(1, 1, 1, 0.9)
+border_color = Color(1, 1, 1, 0.95)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 
@@ -97,9 +85,9 @@ content_margin_left = 4.0
 content_margin_top = 1.0
 content_margin_right = 4.0
 content_margin_bottom = 1.0
-bg_color = Color(0.2, 0.5, 0.8, 0.18)
+bg_color = Color(0.6, 0.75, 1, 0.15)
 border_width_bottom = 1
-border_color = Color(0.55, 0.85, 1, 0.85)
+border_color = Color(0.9, 0.95, 1, 0.85)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 
@@ -109,25 +97,37 @@ border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.7, 0.92, 1, 0.9)
+border_color = Color(0.85, 0.95, 1, 0.85)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.02, 0.045, 0.09, 0.96)
+bg_color = Color(0.015, 0.03, 0.055, 0.9)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.4, 0.75, 1, 0.55)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+border_color = Color(0.75, 0.88, 1, 0.4)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 shadow_color = Color(0, 0, 0, 0.55)
-shadow_size = 8
+shadow_size = 6
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_settings"]
+atlas = ExtResource("4_jwhgl")
+region = Rect2(528, 108, 864, 864)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_credits"]
+atlas = ExtResource("5_stetw")
+region = Rect2(528, 108, 864, 864)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_quit"]
+atlas = ExtResource("6_mlhn5")
+region = Rect2(528, 108, 864, 864)
 
 [node name="MainMenuAwal" type="Control" unique_id=148622619]
 layout_mode = 3
@@ -148,7 +148,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("2_qfpqy")
+texture = ExtResource("2_bg")
+texture_filter = 2
 expand_mode = 1
 stretch_mode = 6
 
@@ -160,7 +161,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.01, 0.02, 0.05, 0.25)
+color = Color(0.01, 0.02, 0.05, 0.1)
 
 [node name="Starfield" type="Control" parent="." unique_id=1034041444]
 layout_mode = 1
@@ -170,7 +171,9 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+modulate = Color(1, 1, 1, 0.6)
 script = ExtResource("7_stars")
+star_count = 180
 
 [node name="SideShip" type="TextureRect" parent="."]
 visible = false
@@ -198,49 +201,71 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Judul" type="TextureRect" parent="." unique_id=1904268015]
+[node name="Judul" type="Label" parent="." unique_id=1904268015]
 layout_mode = 0
-offset_left = 63.0
-offset_top = -3.0
-offset_right = 1983.0
-offset_bottom = 1077.0
-texture_filter = 4
-scale = Vector2(0.10355253, 0.107313976)
+offset_left = 43.0
+offset_top = 12.0
+offset_right = 293.0
+offset_bottom = 62.0
 mouse_filter = 2
-texture = ExtResource("3_if1ks")
+theme_override_colors/font_color = Color(0.96, 0.96, 0.94, 1)
+theme_override_fonts/font = ExtResource("17_lejour")
+theme_override_font_sizes/font_size = 47
+text = "LAWVSEED"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="TopRightMenu" type="VBoxContainer" parent="." unique_id=1512088270]
 layout_mode = 1
-anchors_preset = 1
+anchors_preset = 0
 anchor_left = 1.0
+anchor_top = 0.0
 anchor_right = 1.0
-offset_left = -58.0
-offset_top = 12.0
-offset_right = 28.0
-offset_bottom = 68.0
+anchor_bottom = 0.0
+offset_left = -20.0
+offset_top = 8.0
+offset_right = -11.0
+offset_bottom = 43.0
 grow_horizontal = 0
-theme_override_constants/separation = 2
+grow_vertical = 2
+theme_override_constants/separation = 3
 
 [node name="SettingsButton" type="TextureButton" parent="TopRightMenu" unique_id=246150982]
-custom_minimum_size = Vector2(0, 14)
+custom_minimum_size = Vector2(9, 9)
 layout_mode = 2
-texture_normal = ExtResource("4_jwhgl")
+texture_normal = SubResource("AtlasTexture_settings")
+texture_hover = SubResource("AtlasTexture_settings")
+texture_pressed = SubResource("AtlasTexture_settings")
+texture_disabled = SubResource("AtlasTexture_settings")
 ignore_texture_size = true
 stretch_mode = 5
+texture_filter = 2
+tooltip_text = "Pengaturan"
 
 [node name="CreditsButton" type="TextureButton" parent="TopRightMenu" unique_id=1587220082]
-custom_minimum_size = Vector2(0, 14)
+custom_minimum_size = Vector2(9, 9)
 layout_mode = 2
-texture_normal = ExtResource("5_stetw")
+self_modulate = Color(2.2, 2.2, 2.2, 1)
+texture_normal = SubResource("AtlasTexture_credits")
+texture_hover = SubResource("AtlasTexture_credits")
+texture_pressed = SubResource("AtlasTexture_credits")
+texture_disabled = SubResource("AtlasTexture_credits")
 ignore_texture_size = true
 stretch_mode = 5
+texture_filter = 2
+tooltip_text = "Kredit"
 
 [node name="QuitButton" type="TextureButton" parent="TopRightMenu" unique_id=1473269600]
-custom_minimum_size = Vector2(0, 14)
+custom_minimum_size = Vector2(9, 9)
 layout_mode = 2
-texture_normal = ExtResource("6_mlhn5")
+texture_normal = SubResource("AtlasTexture_quit")
+texture_hover = SubResource("AtlasTexture_quit")
+texture_pressed = SubResource("AtlasTexture_quit")
+texture_disabled = SubResource("AtlasTexture_quit")
 ignore_texture_size = true
 stretch_mode = 5
+texture_filter = 2
+tooltip_text = "Keluar"
 
 [node name="StartArea" type="Control" parent="." unique_id=1640321380]
 layout_mode = 1
@@ -249,13 +274,13 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -80.99999
-offset_top = 3.0
-offset_right = 43.0
-offset_bottom = 41.0
+offset_left = -54.9
+offset_top = 24.4
+offset_right = 69.1
+offset_bottom = 62.4
 grow_horizontal = 2
 grow_vertical = 2
-scale = Vector2(1.4317465, 1.4317465)
+scale = Vector2(0.929, 0.929)
 mouse_filter = 2
 
 [node name="StartButton" type="TextureButton" parent="StartArea" unique_id=676687165]
@@ -266,24 +291,27 @@ offset_right = 1927.0
 offset_bottom = 1085.0
 scale = Vector2(0.054111913, 0.054111913)
 texture_normal = ExtResource("4_xo1cm")
+texture_hover = ExtResource("4_xo1cm")
+texture_pressed = ExtResource("4_xo1cm")
+texture_disabled = ExtResource("4_xo1cm")
 stretch_mode = 0
+texture_filter = 4
 
 [node name="Footer" type="Label" parent="." unique_id=61083072]
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = -11.0
-offset_right = 201.0
-offset_bottom = -3.0
+offset_left = 7.0
+offset_top = -9.0
+offset_right = 200.0
+offset_bottom = -2.0
 grow_vertical = 0
-scale = Vector2(0.80000013, 0.83999753)
-theme_override_colors/font_color = Color(0.7, 0.8, 0.9, 0.6)
+theme_override_colors/font_color = Color(0.9, 0.92, 0.96, 0.82)
 theme_override_colors/font_outline_color = Color(0, 0.02, 0.05, 0.8)
 theme_override_constants/outline_size = 1
-theme_override_fonts/font = SubResource("FontFile_stetw")
-theme_override_font_sizes/font_size = 5
+theme_override_fonts/font = ExtResource("12_footer")
+theme_override_font_sizes/font_size = 4
 text = "© 2026 by team KimmyEstes"
 
 [node name="Ship" type="Control" parent="." unique_id=940606337]
@@ -394,6 +422,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_fonts/font = ExtResource("13_font_regular")
 
 [node name="Dim" type="ColorRect" parent="ModePanel" unique_id=1872823069]
 layout_mode = 1
@@ -403,9 +432,10 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.005, 0.015, 0.035, 0.45)
+color = Color(0.005, 0.015, 0.035, 0.08)
 
 [node name="PanelTitle" type="Label" parent="ModePanel" unique_id=2109626229]
+visible = false
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
@@ -415,10 +445,10 @@ offset_top = 84.0
 offset_right = 160.0
 offset_bottom = 96.0
 grow_horizontal = 2
-theme_override_colors/font_color = Color(0.85, 0.9, 1, 0.9)
+theme_override_colors/font_color = Color(1, 1, 1, 0.85)
 theme_override_colors/font_outline_color = Color(0, 0.05, 0.12, 1)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 8
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 9
 text = "—  PILIH MODE  —"
 horizontal_alignment = 1
 
@@ -426,11 +456,13 @@ horizontal_alignment = 1
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
+anchor_top = 0.5
 anchor_right = 0.5
-offset_left = -120.0
-offset_top = 98.0
-offset_right = -7.0
-offset_bottom = 152.0
+anchor_bottom = 0.5
+offset_left = -147.0
+offset_top = -85.0
+offset_right = -24.0
+offset_bottom = 74.0
 grow_horizontal = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_card_normal")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_card_pressed")
@@ -443,17 +475,17 @@ theme_override_styles/focus = SubResource("StyleBoxEmpty_none")
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 7.0
-offset_bottom = 22.0
+offset_top = 8.0
+offset_bottom = 38.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.2, 1)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 11
+theme_override_fonts/font = ExtResource("17_lejour")
+theme_override_font_sizes/font_size = 20
 text = "STORY"
 horizontal_alignment = 1
 
 [node name="Desc" type="Label" parent="ModePanel/StoryButton" unique_id=1450970015]
+visible = false
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -462,8 +494,8 @@ offset_top = 30.0
 offset_right = -9.0
 offset_bottom = 50.0
 grow_horizontal = 2
-theme_override_colors/font_color = Color(0.74, 0.82, 1, 0.82)
-theme_override_font_sizes/font_size = 5
+theme_override_colors/font_color = Color(0.9, 0.94, 1, 0.78)
+theme_override_font_sizes/font_size = 6
 text = "Ikuti perjalanan Bara dan kru"
 horizontal_alignment = 1
 autowrap_mode = 3
@@ -472,11 +504,13 @@ autowrap_mode = 3
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
+anchor_top = 0.5
 anchor_right = 0.5
-offset_left = 7.0
-offset_top = 98.0
-offset_right = 120.0
-offset_bottom = 152.0
+anchor_bottom = 0.5
+offset_left = 24.0
+offset_top = -85.0
+offset_right = 147.0
+offset_bottom = 74.0
 grow_horizontal = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_card_normal")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_card_pressed")
@@ -489,17 +523,17 @@ theme_override_styles/focus = SubResource("StyleBoxEmpty_none")
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 7.0
-offset_bottom = 22.0
+offset_top = 8.0
+offset_bottom = 38.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.2, 1)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 11
+theme_override_fonts/font = ExtResource("17_lejour")
+theme_override_font_sizes/font_size = 20
 text = "COMBAT"
 horizontal_alignment = 1
 
 [node name="Desc" type="Label" parent="ModePanel/EndlessButton" unique_id=1008984212]
+visible = false
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -508,26 +542,40 @@ offset_top = 30.0
 offset_right = -9.0
 offset_bottom = 50.0
 grow_horizontal = 2
-theme_override_colors/font_color = Color(0.74, 0.82, 1, 0.82)
-theme_override_font_sizes/font_size = 5
+theme_override_colors/font_color = Color(0.9, 0.94, 1, 0.78)
+theme_override_font_sizes/font_size = 6
 text = "Gelombang musuh tanpa akhir"
 horizontal_alignment = 1
 autowrap_mode = 3
+
+[node name="Emblem" type="TextureRect" parent="ModePanel"]
+modulate = Color(1.25, 1.25, 1.25, 1)
+layout_mode = 0
+offset_left = 134.0
+offset_top = 64.0
+offset_right = 186.0
+offset_bottom = 112.0
+mouse_filter = 2
+texture_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("18_emblem")
 
 [node name="BackButton" type="Button" parent="ModePanel" unique_id=1342558294]
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -30.0
-offset_top = 156.0
-offset_right = 30.0
-offset_bottom = 170.0
+offset_left = -18.0
+offset_top = 166.0
+offset_right = 18.0
+offset_bottom = 176.0
 grow_horizontal = 2
-theme_override_colors/font_color = Color(0.7, 0.82, 0.95, 0.85)
+theme_override_colors/font_color = Color(1, 1, 1, 0.55)
 theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 7
+theme_override_colors/font_hover_color = Color(1, 1, 1, 0.95)
+theme_override_fonts/font = ExtResource("14_font_medium")
+theme_override_font_sizes/font_size = 6
 theme_override_styles/normal = SubResource("StyleBoxFlat_menu_normal")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_pressed")
 theme_override_styles/hover = SubResource("StyleBoxFlat_menu_hover")
@@ -542,6 +590,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_fonts/font = ExtResource("13_font_regular")
 
 [node name="Dim" type="ColorRect" parent="SettingsPanel" unique_id=1518193259]
 layout_mode = 1
@@ -550,7 +599,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.005, 0.01, 0.03, 0.78)
+color = Color(0.005, 0.01, 0.03, 0.72)
 
 [node name="Panel" type="Panel" parent="SettingsPanel" unique_id=1466592095]
 layout_mode = 1
@@ -574,8 +623,9 @@ offset_right = 220.0
 offset_bottom = 26.0
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0.05, 0.12, 1)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 11
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = ExtResource("15_font_bold")
+theme_override_font_sizes/font_size = 10
 text = "PENGATURAN"
 horizontal_alignment = 1
 
@@ -585,7 +635,8 @@ offset_left = 16.0
 offset_top = 34.0
 offset_right = 150.0
 offset_bottom = 44.0
-theme_override_colors/font_color = Color(0.72, 0.86, 1, 0.9)
+theme_override_colors/font_color = Color(0.9, 0.94, 1, 0.85)
+theme_override_fonts/font = ExtResource("14_font_medium")
 theme_override_font_sizes/font_size = 8
 text = "VOLUME MASTER"
 
@@ -603,7 +654,7 @@ offset_left = 12.0
 offset_top = 64.0
 offset_right = 208.0
 offset_bottom = 82.0
-theme_override_colors/font_color = Color(0.82, 0.9, 1, 0.95)
+theme_override_colors/font_color = Color(0.9, 0.94, 1, 0.9)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 8
 text = "Layar penuh"
@@ -614,9 +665,10 @@ offset_left = 70.0
 offset_top = 94.0
 offset_right = 150.0
 offset_bottom = 114.0
-theme_override_colors/font_color = Color(0.85, 0.94, 1, 1)
+theme_override_colors/font_color = Color(0.9, 0.95, 1, 0.95)
 theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("14_font_medium")
 theme_override_font_sizes/font_size = 9
 theme_override_styles/normal = SubResource("StyleBoxFlat_menu_normal")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_pressed")
@@ -632,6 +684,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_fonts/font = ExtResource("13_font_regular")
 
 [node name="Dim" type="ColorRect" parent="CreditsPanel" unique_id=1904311530]
 layout_mode = 1
@@ -640,7 +693,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.005, 0.01, 0.03, 0.78)
+color = Color(0.005, 0.01, 0.03, 0.72)
 
 [node name="Panel" type="Panel" parent="CreditsPanel" unique_id=1098886230]
 layout_mode = 1
@@ -664,22 +717,22 @@ offset_right = 220.0
 offset_bottom = 26.0
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0.05, 0.12, 1)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 11
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = ExtResource("15_font_bold")
+theme_override_font_sizes/font_size = 10
 text = "KREDIT"
 horizontal_alignment = 1
 
 [node name="Body" type="Label" parent="CreditsPanel/Panel" unique_id=1062231704]
 layout_mode = 0
 offset_left = 14.0
-offset_top = 32.0
+offset_top = 30.0
 offset_right = 206.0
 offset_bottom = 92.0
-theme_override_colors/font_color = Color(0.78, 0.88, 1, 0.9)
-theme_override_font_sizes/font_size = 7
+theme_override_colors/font_color = Color(0.9, 0.94, 1, 0.85)
+theme_override_font_sizes/font_size = 6
 text = "Sebuah game oleh
 team KimmyEstes
-
 Terima kasih sudah bermain!"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -690,9 +743,10 @@ offset_left = 70.0
 offset_top = 94.0
 offset_right = 150.0
 offset_bottom = 114.0
-theme_override_colors/font_color = Color(0.85, 0.94, 1, 1)
+theme_override_colors/font_color = Color(0.9, 0.95, 1, 0.95)
 theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("14_font_medium")
 theme_override_font_sizes/font_size = 9
 theme_override_styles/normal = SubResource("StyleBoxFlat_menu_normal")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_menu_pressed")
