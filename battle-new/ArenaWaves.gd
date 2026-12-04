@@ -14,6 +14,7 @@ const TIANG := preload("res://data/enemies/tiang_dunia.tres")
 const HEALER := preload("res://data/enemies/healer.tres")
 const TOMBAK := preload("res://data/enemies/tombak.tres")
 const MBAH := preload("res://data/enemies/mbah_bagas.tres")
+const CRADLE := preload("res://data/enemies/a_cradle.tres")
 
 
 ## 5 gelombang: belajar gerak -> mulai dodge panah -> dikerubungi -> tekanan
@@ -64,6 +65,24 @@ static func tombak_test() -> Array[WaveData]:
 			"tombak menebak arah larimu. Ganti arah setelah garisnya berkedip!"),
 	]
 	return out
+
+
+## Gelombang uji A Cradle: bos sendirian. Buka battle-new/CradleTest.tscn (F6).
+static func cradle_test() -> Array[WaveData]:
+	var out: Array[WaveData] = [
+		_wave([cradle()], "A CRADLE",
+			"Siapkan dashmu..."),
+	]
+	return out
+
+
+## A Cradle versi arena. Bos: HP besar, berat, hitbox hanya di tangan.
+static func cradle() -> ArenaEnemyData:
+	var d := _copy_into_arena(CRADLE)
+	d.behavior = ArenaEnemyData.Behavior.CRADLE
+	d.is_boss = true
+	d.knockback_taken = 0.35   # badannya besar, nyaris tidak terdorong
+	return d
 
 
 static func mbah_test() -> Array[WaveData]:
@@ -182,6 +201,7 @@ static func _copy_into_arena(src: EnemyData) -> ArenaEnemyData:
 	d.telegraphs = src.telegraphs
 	d.windup_text = src.windup_text
 	d.unit_scene = src.unit_scene
+	d.drops = src.drops
 	return d
 
 

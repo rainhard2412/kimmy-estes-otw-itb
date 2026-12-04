@@ -47,7 +47,11 @@ grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("2")
 
+<<<<<<< HEAD
+[node name="ScreenFlash" type="ColorRect" parent="UI/Root" unique_id=1486035870]
+=======
 [node name="ScreenFlash" type="ColorRect" parent="UI/Root" unique_id=1737906230]
+>>>>>>> f54ca7df2fac58f4da94d24557e81eea60bf48e1
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0)
 layout_mode = 1

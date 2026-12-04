@@ -51,6 +51,11 @@ var waves: Array[WaveData] = []
 ## jadi nilai ini diabaikan — tapi propertinya harus ada, kalau tidak, menukar
 ## preload di Management.gd akan crash ("Invalid assignment of property").
 @export var auto_block := -1
+## Musuh menjatuhkan bahan (EnemyData.drops) ke Inventory. Mati = dicatat
+## mentah; saat pertarungan selesai hanya seperempatnya yang masuk tas.
+## Default MATI: hanya pertarungan cerita sungguhan yang menyalakannya
+## (bukan mimpi, bukan Endless, bukan tes F6).
+@export var collect_drops := false
 
 ## Skala waktu arena: 1.0 normal, kecil saat slow-mo ultimate / hitstop.
 ## Semua aktor & peluru mengalikan delta-nya dengan ini (bukan Engine.time_scale,
@@ -113,8 +118,10 @@ func _ready() -> void:
 	else:
 		_rng.randomize()
 	ArenaInput.install()
+	if collect_drops:
+		Inventory.pending.clear()   # sisa pertarungan yang dibatalkan tidak ikut
 	if waves.is_empty():
-		waves = ArenaWaves.standard()
+		waves = ArenaWaves.cradle_test()
 
 	_sfx = ArenaSfx.new()
 	add_child(_sfx)
@@ -262,6 +269,7 @@ func _physics_process(_delta: float) -> void:
 			_hud.pulse(0)
 			_sfx.shot()
 	_player.set_guarding(Input.is_action_pressed(ArenaInput.GUARD))
+	_player.sprinting = Input.is_action_pressed(ArenaInput.SPRINT)
 
 
 func _use_skill1() -> void:
@@ -398,7 +406,13 @@ func on_enemy_shot(_e: ArenaEnemy) -> void:
 	_sfx.shot()
 
 
-func _hurt_player(damage: int, dir: Vector2, knockback: float) -> void:
+## Serangan musuh yang MENEMBUS dodge (laser attack_6 A Cradle): dash & skill
+## tidak membuat Bara kebal terhadapnya. Kebal setelah kena pukul tetap berlaku.
+func on_enemy_piercing_hit(_from: ArenaEnemy, damage: int, dir: Vector2, knockback: float) -> void:
+	_hurt_player(damage, dir, knockback, true)
+
+
+func _hurt_player(damage: int, dir: Vector2, knockback: float, pierce := false) -> void:
 	if _over or _player == null or not is_instance_valid(_player) or not _player.is_alive():
 		return   # setelah menang/kalah tidak ada damage lagi
 	if invincible:
@@ -406,7 +420,7 @@ func _hurt_player(damage: int, dir: Vector2, knockback: float) -> void:
 		ArenaFx.spawn(_fx_layer, ArenaFx.Kind.GUARD, _player.center(), -dir)
 		return
 	var guarded := _player.guarding
-	var dealt := _player.hurt(damage, dir, knockback)
+	var dealt := _player.hurt_through_dodge(damage, dir, knockback) if pierce else _player.hurt(damage, dir, knockback)
 	if dealt <= 0:
 		return
 	ArenaFx.number(_fx_layer, _player.center() + Vector2(0.0, -12.0), "-%d" % dealt,
@@ -512,8 +526,24 @@ func _on_enemy_died(actor: ArenaActor) -> void:
 		return
 	score += e.score_value
 	enemies_killed += 1
+	_roll_drops(e)
 	_sfx.death()
 	_shake(2.0, 0.15)
+
+
+## Bahan jatuhan satu musuh: dicatat ke Inventory.pending + teks melayang.
+func _roll_drops(e: ArenaEnemy) -> void:
+	if not collect_drops or e.is_boss or e.data == null:
+		return
+	var row := 0
+	for d: DropEntry in e.data.drops:
+		var n := d.roll(_rng) if d != null else 0
+		if n <= 0:
+			continue
+		Inventory.add_pending(d.item, n)
+		ArenaFx.number(_fx_layer, e.center() + Vector2(0, -10 * row),
+			"+%d %s" % [n, d.item.label()], d.item.color)
+		row += 1
 
 
 func _on_wave_cleared(index: int) -> void:
@@ -579,6 +609,7 @@ func _end(won: bool) -> void:
 	_controls.close_panel()
 	_hud.show_hint("")
 	_player.set_guarding(false)
+	_player.sprinting = false
 	_player.cancel_cast()
 	if _rhythm != null and is_instance_valid(_rhythm):
 		_rhythm.cancel()
@@ -592,6 +623,9 @@ func _end(won: bool) -> void:
 	await _wait(0.6)
 	if not is_inside_tree() or _result_sent:
 		return
+	var loot: Dictionary = {}
+	if collect_drops:
+		loot = Inventory.commit_pending()
 	_hud.show_hint("skor %d  -  %d musuh  -  %s: main lagi" % [
 		score, enemies_killed, ArenaInput.binding_text(ArenaInput.RESTART)])
 	_result_sent = true
@@ -603,6 +637,7 @@ func _end(won: bool) -> void:
 		"time": elapsed,
 		"damage_taken": _player.damage_taken,
 		"damage_dealt": _player.damage_dealt,
+		"loot": loot,   # id barang -> jumlah yang MASUK tas (sudah dibagi 4)
 	})
 
 
@@ -630,7 +665,7 @@ func _set_paused(on: bool) -> void:
 	if _rhythm != null and is_instance_valid(_rhythm):
 		_rhythm.set_frozen(on)   # minigame berhenti persis di tempatnya
 	if on:
-		_hud.show_hint("JEDA  -  %s: lanjut  -  %s: kontrol" % [
+		_hud.show_hint("JEDA  -  %s: lanjut  -  %s: kontrol & auto-aim" % [
 			ArenaInput.binding_text(ArenaInput.PAUSE), ArenaInput.binding_text(ArenaInput.CONTROLS)])
 	else:
 		_hud.show_hint("")

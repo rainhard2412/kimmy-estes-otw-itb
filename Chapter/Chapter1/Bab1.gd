@@ -73,6 +73,7 @@ const MAIN_MENU := "res://MainMenuAwal.tscn"
 static func mulai_baru() -> void:
 	GameState.story_mode = true
 	ShipStory.reset()
+	Inventory.clear()
 	simpan(JUDUL)
 	await SceneManager.change_scene(SCENE[JUDUL])
 
@@ -87,6 +88,7 @@ static func lanjutkan() -> void:
 	GameState.story_mode = true
 	ShipStory.reset()
 	_pulihkan_cerita(data.get("cerita", {}) as Dictionary)
+	Inventory.load_save(data.get("inventory", {}) as Dictionary)
 	await SceneManager.change_scene(SCENE[babak])
 
 

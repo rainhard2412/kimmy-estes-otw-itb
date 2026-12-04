@@ -19,6 +19,10 @@ func _ready() -> void:
 	if spawn == "":
 		spawn = default_spawn
 	place_player(spawn)
+	# Tombol TAS / MERAKIT / debug F9 untuk semua ruangan kapal (lihat ShipMenuHud).
+	var menu := ShipMenuHud.new()
+	menu.player = player
+	add_child(menu)
 
 
 ## Moves the player onto a spawn marker. Unknown names are reported and ignored.

@@ -19,6 +19,7 @@ enum Behavior {
 	HEALER,   ## tidak menyerang: mengikuti kawan terluka, denyut menyembuhkan
 	TOMBAK,   ## berkeliling, lalu menyeruduk ke posisi TEBAKAN gerak Bara
 	MBAH,     ## jaga jarak; kalau tenang, mengisi bola api yang membesar
+	CRADLE,   ## A Cradle: melayang mengelilingi Bara, lalu mencakar dengan tangannya
 }
 
 @export var behavior := Behavior.AUTO

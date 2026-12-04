@@ -26,6 +26,7 @@ func mulai_perang_bab1() -> void:
 	var a: BattleArena = ARENA_SCENE.instantiate()
 	# Harus sebelum _ready arena, karena di sanalah gelombang dibaca.
 	a.waves = ArenaWaves.ch1_final()
+	a.collect_drops = true
 	arena = a
 	await SceneManager.change_to_node(a)
 	var result: Dictionary = await a.battle_finished

@@ -24,6 +24,7 @@ const SKILL1 := &"rt_skill1"
 const ULT := &"rt_ult"
 const DASH := &"rt_dash"
 const GUARD := &"rt_guard"
+const SPRINT := &"rt_sprint"
 const BEAT_LEFT := &"rt_beat_left"
 const BEAT_RIGHT := &"rt_beat_right"
 const RESTART := &"rt_restart"
@@ -44,7 +45,7 @@ enum Preset { MOUSE, KEYBOARD }
 
 ## Urutan action di panel kontrol, lengkap dengan nama Indonesianya.
 const ORDER: Array[StringName] = [
-	UP, DOWN, LEFT, RIGHT, ATTACK, SKILL1, ULT, DASH, GUARD,
+	UP, DOWN, LEFT, RIGHT, ATTACK, SKILL1, ULT, DASH, GUARD, SPRINT,
 	BEAT_LEFT, BEAT_RIGHT, RESTART, CONTROLS, PAUSE,
 ]
 
@@ -53,11 +54,12 @@ const LABELS := {
 	DOWN: "Gerak bawah",
 	LEFT: "Gerak kiri",
 	RIGHT: "Gerak kanan",
-	ATTACK: "Serang (auto-aim)",
+	ATTACK: "Serang",
 	SKILL1: "Skill 1 (bidik)",
 	ULT: "Ultimate (drum)",
 	DASH: "Dash",
 	GUARD: "Tahan (guard)",
+	SPRINT: "Lari (sprint)",
 	BEAT_LEFT: "Drum kiri",
 	BEAT_RIGHT: "Drum kanan",
 	RESTART: "Ulang",
@@ -75,7 +77,8 @@ const DEFAULTS := {
 	SKILL1: [{"type": "mouse", "code": MOUSE_BUTTON_RIGHT}, {"type": "key", "code": KEY_K}],
 	ULT: [{"type": "key", "code": KEY_L}, {"type": "key", "code": KEY_2}],
 	DASH: [{"type": "key", "code": KEY_SPACE}, {"type": "mouse", "code": MOUSE_BUTTON_MIDDLE}],
-	GUARD: [{"type": "key", "code": KEY_SHIFT}, {"type": "key", "code": KEY_CTRL}],
+	GUARD: [{"type": "key", "code": KEY_F}, {"type": "key", "code": KEY_TAB}],
+	SPRINT: [{"type": "key", "code": KEY_SHIFT}, {"type": "key", "code": KEY_ALT}],
 	BEAT_LEFT: [{"type": "key", "code": KEY_A}, {"type": "key", "code": KEY_LEFT}],
 	BEAT_RIGHT: [{"type": "key", "code": KEY_D}, {"type": "key", "code": KEY_RIGHT}],
 	RESTART: [{"type": "key", "code": KEY_R}, null],
@@ -102,6 +105,9 @@ const PRESET_LABELS := {
 static var bindings := {}
 ## Cara bidik yang dipilih pemain.
 static var aim_mode := Aim.AUTO
+## Serangan dasar mengunci musuh terdekat (true) atau ditembak ke arah bidikan
+## manual (false, sama seperti Skill 1). Diatur dari panel kontrol, disimpan.
+static var auto_aim := true
 ## Berapa arena yang sedang memakai action ini. install()/release() menghitung,
 ## supaya satu arena yang ditutup tidak mencabut input arena lain yang masih
 ## jalan (bisa terjadi saat transisi scene atau di tes otomatis).
@@ -233,6 +239,7 @@ static func reset_action(action: StringName) -> void:
 static func reset_all() -> void:
 	bindings = _copy_defaults()
 	aim_mode = Aim.AUTO
+	auto_aim = true
 	_apply_all()
 	save()
 
@@ -246,6 +253,12 @@ static func apply_preset(preset: int) -> void:
 	if preset == Preset.KEYBOARD:
 		aim_mode = Aim.FACING
 	_apply_all()
+	save()
+
+
+## Nyalakan / matikan auto-aim serangan dasar.
+static func set_auto_aim(on: bool) -> void:
+	auto_aim = on
 	save()
 
 
@@ -279,6 +292,7 @@ static func save() -> void:
 		# lagi. Dulu slot null tidak ditulis, jadi default-nya kembali sendiri.
 		cfg.set_value("bind", String(action), slots_of(action))
 	cfg.set_value("pref", "aim_mode", int(aim_mode))
+	cfg.set_value("pref", "auto_aim", auto_aim)
 	var err := cfg.save(SAVE_PATH)
 	if err != OK:
 		push_warning("ArenaInput: gagal menyimpan kontrol (%s)" % error_string(err))
@@ -303,6 +317,7 @@ static func _load() -> void:
 					list[i] = v if v is Dictionary else null
 		bindings[action] = list
 	aim_mode = clampi(int(cfg.get_value("pref", "aim_mode", Aim.AUTO)), 0, Aim.size() - 1)
+	auto_aim = bool(cfg.get_value("pref", "auto_aim", true))
 
 
 # ------------------------------------------------------------------ internal

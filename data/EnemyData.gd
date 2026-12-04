@@ -17,6 +17,9 @@ extends Resource
 ## This enemy's look on the battlefield: a scene that inherits
 ## battle/EnemyUnit.tscn (see battle/units/). Empty = the default placeholder.
 @export var unit_scene: PackedScene
+## Bahan yang dijatuhkan saat mati (arena real-time, kalau arena-nya
+## `collect_drops`). Bos dibiarkan kosong. Lihat data/DropEntry.gd.
+@export var drops: Array[DropEntry] = []
 
 const DEFAULT_UNIT := preload("res://battle/EnemyUnit.tscn")
 

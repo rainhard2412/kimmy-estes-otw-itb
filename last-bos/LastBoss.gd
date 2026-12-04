@@ -6,25 +6,39 @@ extends ArenaEnemy
 ##
 ## ALUR
 ##   ENTER  melayang masuk sambil memudar (kebal)
-##   IDLE   melayang mengitari Bara, melempar BATU PLANET kecil (serangan dasar)
-##   SKILL  memakai salah satu dari tiga skill besar, lalu kembali IDLE
+##   IDLE   TELEPORT berpindah-pindah di atas Bara + melempar BATU PLANET kecil;
+##          kalau peluru/tendangan Bara datang, bos bisa teleport MENGHINDAR
+##          (paling sering sekali tiap DODGE_COOLDOWN detik)
+##   SKILL  memakai salah satu skill besar, lalu kembali IDLE
 ##   DEAD   HP habis
 ##
-## TIGA SKILL BESAR (dipilih acak-berbobot, tidak mengulang yang barusan):
-##   MATA      bola merah banyak keluar dari mata di bahu -> mengejar Bara.
-##             Kena = BUTA (layar gelap, hanya lingkaran kecil terlihat).
-##   PORTAL    portal hitam muncul acak banyak -> Bara yang tersedot tidak bisa
-##             bergerak 2 detik.
-##   PETIR     pilar petir horizontal & vertikal beruntun -> harus pilih tempat
-##             yang aman; kena = damage besar.
+## TELEPORT (gaya video RISE ASPIRANT): badan melar ke samping + bayangan
+## merah/biru (blur), hilang sebentar (kebal), lalu muncul dengan ledakan bintang
+## + bola cahaya putih yang memudar jadi badan.
+##
+## SKILL BESAR (dipilih acak-berbobot, tidak mengulang yang barusan):
+##   MATA         bola merah banyak keluar dari mata di bahu -> mengejar Bara.
+##                Kena = BUTA (layar gelap, hanya lingkaran kecil terlihat).
+##   PORTAL       portal hitam muncul acak banyak -> Bara yang tersedot tidak bisa
+##                bergerak 2 detik.
+##   PETIR        sinar petir MIRING menyilang beruntun (inti putih + glow biru +
+##                percikan bintang). Selalu ada titik aman dekat Bara.
+##   LASER        bos teleport ke dekat Bara lalu menembakkan sinar RAKSASA yang
+##                BERPUTAR mengelilinginya — Bara harus berlari memutari bos.
+##   MATA RAKSASA mata memenuhi layar, bidik membuntuti Bara (lebih cepat dari
+##                jalan), lalu terkunci sekejap dan meledak — harus DASH.
+##   LUBANG HITAM lubang hitam berkorona menembakkan laser pink ke Bara, lalu
+##                runtuh dan meledak putih.
 ##
 ## ATURAN: ancang-ancang skill TIDAK bisa dibatalkan pukulan Bara (kalau bisa,
 ## spam serangan dasar membuat bos tidak pernah menyerang).
 
 signal phase_changed(phase_name: String)
 signal skill_started(skill_id: StringName)
+signal teleported(from: Vector2, to: Vector2, dodge: bool)
 
 enum Phase { ENTER, IDLE, SKILL, DEAD }
+enum Tp { NONE, VANISH, GONE, APPEAR }
 
 var phase := Phase.ENTER
 var _phase_time := 0.0
@@ -43,10 +57,31 @@ var _rock_left := LastBossConfig.ROCK_INTERVAL
 var _hazards: Array[LastBossHazard] = []
 
 ## Berapa kali tiap skill dipakai (statistik untuk tes/HUD).
-var skill_counts := {&"eye": 0, &"portal": 0, &"lightning": 0}
+var skill_counts := {
+	&"eye": 0, &"portal": 0, &"lightning": 0,
+	&"sweep": 0, &"bigeye": 0, &"blackhole": 0,
+}
+## Statistik teleport (tes/HUD).
+var teleport_count := 0
+var dodge_count := 0
 
 ## Coroutine skill yang sedang berjalan (dibatalkan saat mati).
 var _skill_running := false
+
+# Teleport.
+var tp_step := Tp.NONE
+var _tp_t := 0.0
+var _tp_from := Vector2.ZERO
+var _tp_to := Vector2.ZERO
+var _tp_dodge := false
+## Hitung mundur teleport berikutnya saat idle.
+var _hop_left := LastBossConfig.TELEPORT_IDLE_MAX
+## Jeda sebelum boleh menghindar lagi.
+var _dodge_cd := 0.0
+var _rig_base_scale := Vector2.ONE
+
+## Nomor gelombang petir (tes memeriksa titik aman per gelombang).
+var _lightning_wave := 0
 
 
 static func make(arena_node: BattleArena, at: Vector2, rng_seed := 0) -> LastBoss:
@@ -92,6 +127,7 @@ func _ready() -> void:
 	rig.add_pose(&"die", [idle], 1.0 / 2.0, true,
 		{"rise": 3.0, "breathe": 0.03, "curve": "wave"})
 	rig.play(&"idle")
+	_rig_base_scale = rig.scale
 
 	if arena != null and is_instance_valid(arena):
 		arena.register_enemy(self)
@@ -120,6 +156,18 @@ func is_casting() -> bool:
 	return phase == Phase.SKILL
 
 
+func is_teleporting() -> bool:
+	return tp_step != Tp.NONE
+
+
+func dodge_cooldown_left() -> float:
+	return _dodge_cd
+
+
+func lightning_wave() -> int:
+	return _lightning_wave
+
+
 func player() -> ArenaActor:
 	if arena == null or not is_instance_valid(arena):
 		return null
@@ -134,6 +182,11 @@ func player_center() -> Vector2:
 # ------------------------------------------------------------------ hazard
 
 ## Lahirkan hazard di layer actors arena, catat supaya bisa dibersihkan.
+## Publik: hazard boleh melahirkan hazard lain (mis. serpihan mata raksasa).
+func spawn_hazard(h: LastBossHazard) -> void:
+	_spawn_hazard(h)
+
+
 func _spawn_hazard(h: LastBossHazard) -> void:
 	h.arena = arena
 	h.boss = self
@@ -171,8 +224,10 @@ func _physics_process(delta: float) -> void:
 	_invuln = maxf(_invuln - dt, 0.0)
 	_phase_time += dt
 	_wobble += dt
+	_dodge_cd = maxf(_dodge_cd - dt, 0.0)
 	_prune_hazards()
 	_check_enrage()
+	_tick_teleport(dt)
 
 	match phase:
 		Phase.ENTER:
@@ -194,17 +249,21 @@ func _set_phase(p: Phase) -> void:
 
 
 func _clamp_inside() -> void:
+	global_position = _clamped(global_position)
 	var size := ArenaConfig.ARENA_SIZE
 	var mx := LastBossArt.HALF_EXTENT.x + 4.0
 	var my := LastBossArt.HALF_EXTENT.y + 4.0
-	var p := global_position
-	if p.x < mx or p.x > size.x - mx:
+	if global_position.x <= mx or global_position.x >= size.x - mx:
 		velocity.x = 0.0
-	if p.y < my or p.y > size.y - my:
+	if global_position.y <= my or global_position.y >= size.y - my:
 		velocity.y = 0.0
-	p.x = clampf(p.x, mx, size.x - mx)
-	p.y = clampf(p.y, my, size.y - my)
-	global_position = p
+
+
+func _clamped(p: Vector2) -> Vector2:
+	var size := ArenaConfig.ARENA_SIZE
+	var mx := LastBossArt.HALF_EXTENT.x + 4.0
+	var my := LastBossArt.HALF_EXTENT.y + 4.0
+	return Vector2(clampf(p.x, mx, size.x - mx), clampf(p.y, my, size.y - my))
 
 
 func _check_enrage() -> void:
@@ -232,15 +291,178 @@ func _tick_enter(dt: float) -> void:
 		velocity = Vector2.ZERO
 		_set_phase(Phase.IDLE)
 		_idle_left = LastBossConfig.FIRST_IDLE
+		_hop_left = _hop_gap()
 		rig.play(&"idle")
+
+
+# ------------------------------------------------------------------ TELEPORT
+
+## Mulai teleport ke `to`. false kalau sedang teleport / mati.
+func teleport_to(to: Vector2, dodge := false) -> bool:
+	if dead or tp_step != Tp.NONE:
+		return false
+	_tp_from = global_position
+	_tp_to = _clamped(to)
+	_tp_dodge = dodge
+	tp_step = Tp.VANISH
+	_tp_t = 0.0
+	velocity = Vector2.ZERO
+	if arena != null and is_instance_valid(arena):
+		LastBossFx.teleport_vanish(arena.fx_layer(), self)
+		arena.sfx().dash()
+	return true
+
+
+## Tunggu sampai teleport selesai. false kalau bos mati selama itu.
+func _await_teleport() -> bool:
+	while tp_step != Tp.NONE:
+		if dead or not is_inside_tree():
+			return false
+		await get_tree().physics_frame
+	return not dead and is_inside_tree()
+
+
+func _tick_teleport(dt: float) -> void:
+	if tp_step == Tp.NONE:
+		return
+	_tp_t += dt
+	match tp_step:
+		Tp.VANISH:
+			# Badan melar ke samping & memudar (blur salinan diurus LastBossFx).
+			var k := clampf(_tp_t / LastBossConfig.TELEPORT_VANISH, 0.0, 1.0)
+			rig.scale = _rig_base_scale * Vector2(lerpf(1.0, 2.0, k), lerpf(1.0, 0.55, k))
+			rig.modulate = Color(1.0 + k * 2.0, 1.0 + k, 1.0 + k * 2.0, 1.0 - k)
+			if _tp_t >= LastBossConfig.TELEPORT_VANISH:
+				tp_step = Tp.GONE
+				_tp_t = 0.0
+				rig.modulate.a = 0.0
+				if arena != null and is_instance_valid(arena):
+					LastBossFx.teleport_mark(arena.fx_layer(), _tp_to)
+		Tp.GONE:
+			if _tp_t >= LastBossConfig.TELEPORT_GONE:
+				tp_step = Tp.APPEAR
+				_tp_t = 0.0
+				global_position = _tp_to
+				rig.scale = _rig_base_scale * Vector2(0.45, 1.5)
+				if arena != null and is_instance_valid(arena):
+					LastBossFx.teleport_appear(arena.fx_layer(), _tp_to)
+					arena.sfx().spawn()
+					if arena.has_method("shake_screen"):
+						arena.call("shake_screen", 1.5, 0.12)
+		Tp.APPEAR:
+			# Bola cahaya -> badan: dari putih terang ke warna asli, skala pulih.
+			var k := ease(clampf(_tp_t / LastBossConfig.TELEPORT_APPEAR, 0.0, 1.0), 0.5)
+			rig.scale = _rig_base_scale * Vector2(lerpf(0.45, 1.0, k), lerpf(1.5, 1.0, k))
+			var glow := 3.0 * (1.0 - k)
+			rig.modulate = Color(1.0 + glow, 1.0 + glow, 1.0 + glow, k)
+			if _tp_t >= LastBossConfig.TELEPORT_APPEAR:
+				_end_teleport()
+				teleport_count += 1
+				if _tp_dodge:
+					dodge_count += 1
+				teleported.emit(_tp_from, _tp_to, _tp_dodge)
+
+
+func _end_teleport() -> void:
+	tp_step = Tp.NONE
+	_tp_t = 0.0
+	rig.scale = _rig_base_scale
+	rig.modulate = Color.WHITE
+
+
+## Titik tujuan teleport: di atas Bara, cukup jauh dari posisi sekarang.
+func _pick_hop_spot() -> Vector2:
+	var pc := player_center()
+	var best := _clamped(pc + Vector2(0.0, -LastBossConfig.TELEPORT_NEAR))
+	var best_d := -1.0
+	for _try in 12:
+		# Setengah lingkaran atas (bos selalu di atas Bara, tidak menindih).
+		var ang := _rng.randf_range(-PI + 0.35, -0.35)
+		var dist := _rng.randf_range(LastBossConfig.TELEPORT_NEAR, LastBossConfig.TELEPORT_FAR)
+		var at := _clamped(pc + Vector2.from_angle(ang) * dist)
+		if at.y > pc.y - 30.0:
+			continue
+		var hop := at.distance_to(global_position)
+		if hop >= LastBossConfig.TELEPORT_MIN_HOP:
+			return at
+		if hop > best_d:
+			best_d = hop
+			best = at
+	return best
+
+
+func _hop_gap() -> float:
+	var g := _rng.randf_range(LastBossConfig.TELEPORT_IDLE_MIN, LastBossConfig.TELEPORT_IDLE_MAX)
+	if _enraged:
+		g *= LastBossConfig.TELEPORT_IDLE_ENRAGED_MULT
+	return g
+
+
+## Peluru Bara yang mendekat, atau Bara yang sedang menerjang (skill 1)?
+func _threat_incoming() -> bool:
+	if arena == null or not is_instance_valid(arena):
+		return false
+	var layer := arena.projectile_layer()
+	if layer != null:
+		for c in layer.get_children():
+			var p := c as ArenaProjectile
+			if p == null or p.team != ArenaProjectile.Team.PLAYER:
+				continue
+			var to_me := global_position - p.global_position
+			if to_me.length() > LastBossConfig.DODGE_SENSE + radius:
+				continue
+			if p.velocity.dot(to_me) > 0.0:
+				return true
+	var pl := player() as ArenaPlayer
+	if pl != null and pl.is_alive() and pl.state == ArenaPlayer.State.SKILL1:
+		if pl.center().distance_to(global_position) < 70.0 and pl.velocity.dot(global_position - pl.center()) > 0.0:
+			return true
+	return false
+
+
+## Peluru yang mengejar bos melepas bidikannya (kalau tidak, menghindar sia-sia).
+func _shake_off_homing() -> void:
+	if arena == null or not is_instance_valid(arena):
+		return
+	var layer := arena.projectile_layer()
+	if layer == null:
+		return
+	for c in layer.get_children():
+		var p := c as ArenaProjectile
+		if p != null and p.homing_target == self:
+			p.homing_target = null
+
+
+func _try_dodge() -> bool:
+	if _dodge_cd > 0.0 or tp_step != Tp.NONE or not _threat_incoming():
+		return false
+	if not teleport_to(_pick_hop_spot(), true):
+		return false
+	_dodge_cd = LastBossConfig.DODGE_COOLDOWN
+	_hop_left = _hop_gap()
+	_shake_off_homing()
+	return true
 
 
 # ------------------------------------------------------------------ IDLE + lempar batu
 
 func _tick_idle(dt: float) -> void:
-	_drift_around_player(dt)
+	if tp_step != Tp.NONE:
+		velocity = Vector2.ZERO
+		return
+	_try_dodge()
+	if tp_step != Tp.NONE:
+		return
+	_hover(dt)
 	if not rig.is_busy():
 		rig.play(&"move")
+
+	# Berpindah dengan teleport (gantinya melayang pelan).
+	_hop_left -= dt
+	if _hop_left <= 0.0:
+		_hop_left = _hop_gap()
+		teleport_to(_pick_hop_spot())
+		return
 
 	# Lempar batu planet beruntun.
 	_rock_left -= dt
@@ -253,27 +475,21 @@ func _tick_idle(dt: float) -> void:
 		_begin_skill()
 
 
-func _drift_around_player(dt: float) -> void:
-	var pl := player()
-	if pl == null or not pl.is_alive():
-		velocity = velocity.lerp(Vector2.ZERO, 1.0 - exp(-3.0 * dt))
-		return
-	var from := global_position - pl.center()
-	var ang := from.angle() + LastBossConfig.ORBIT_SPIN * dt
-	var want := pl.center() + Vector2.from_angle(ang) * LastBossConfig.ORBIT_RANGE
-	# Bos melayang di atas layar (tidak menindih Bara).
-	want.y = minf(want.y, pl.center().y - 40.0)
-	want += Vector2(sin(_wobble * 1.1) * 8.0, cos(_wobble * 0.9) * 5.0)
-	var target_vel := (want - global_position).limit_length(LastBossConfig.MOVE_SPEED)
-	velocity = velocity.move_toward(target_vel, LastBossConfig.MOVE_ACCEL * dt)
+## Melayang pelan di tempat di antara teleport (napas, bukan berjalan).
+func _hover(dt: float) -> void:
+	var want := Vector2(sin(_wobble * 1.1) * 9.0, cos(_wobble * 0.9) * 6.0)
+	velocity = velocity.move_toward(want, LastBossConfig.MOVE_ACCEL * dt)
 
 
 func _throw_rocks() -> void:
 	var count := LastBossConfig.ROCK_COUNT_ENRAGED if _enraged else LastBossConfig.ROCK_COUNT
+	_throw_rock_fan(count, LastBossConfig.ROCK_SPREAD)
+
+
+func _throw_rock_fan(count: int, spread: float) -> void:
 	var from_left := _hand(LastBossArt.HAND_LEFT)
 	var from_right := _hand(LastBossArt.HAND_RIGHT)
 	var base := (player_center() - global_position).angle()
-	var spread := LastBossConfig.ROCK_SPREAD
 	for i in count:
 		var frac := 0.0 if count <= 1 else float(i) / float(count - 1) - 0.5
 		var ang := base + frac * spread
@@ -305,10 +521,10 @@ func _begin_skill(forced: StringName = &"") -> void:
 	_run_skill(current_skill)
 
 
-## Paksa bos memakai skill `id` sekarang (&"eye", &"portal", &"lightning").
-## Untuk tes / event cerita. Hanya dari IDLE; false kalau tidak bisa.
+## Paksa bos memakai skill `id` sekarang (lihat LastBossConfig.SKILL_WEIGHTS).
+## Untuk tes / event cerita. Hanya dari IDLE dan tidak sedang teleport.
 func use_skill(id: StringName) -> bool:
-	if dead or phase != Phase.IDLE or not LastBossConfig.SKILL_WEIGHTS.has(id):
+	if dead or phase != Phase.IDLE or tp_step != Tp.NONE or not LastBossConfig.SKILL_WEIGHTS.has(id):
 		return false
 	_begin_skill(id)
 	return true
@@ -344,25 +560,31 @@ func _tick_skill(_dt: float) -> void:
 	velocity = velocity.lerp(Vector2.ZERO, 0.2)
 
 
+const SKILL_BANNER := {
+	&"eye": "JURUS SERIBU MATA!",
+	&"portal": "PORTAL KEGELAPAN!",
+	&"lightning": "JARING PETIR!",
+	&"sweep": "LASER PAMUNGKAS!",
+	&"bigeye": "MATA SANG SERIBU!",
+	&"blackhole": "LUBANG KEHAMPAAN!",
+}
+const SKILL_POSE := {
+	&"eye": &"eye",
+	&"portal": &"portal",
+	&"lightning": &"lightning",
+	&"sweep": &"lightning",
+	&"bigeye": &"eye",
+	&"blackhole": &"portal",
+}
+
+
 ## Jalankan satu skill sampai selesai, lalu kembali ke IDLE. Dijalankan sebagai
 ## coroutine (await) supaya mudah menyusun urutan; semua await memeriksa `dead`.
 func _run_skill(id: StringName) -> void:
 	_skill_running = true
-	var banner := ""
-	var pose: StringName = &"windup"
-	match id:
-		&"eye":
-			banner = "JURUS SERIBU MATA!"
-			pose = &"eye"
-		&"portal":
-			banner = "PORTAL KEGELAPAN!"
-			pose = &"portal"
-		&"lightning":
-			banner = "PILAR PETIR!"
-			pose = &"lightning"
 	if arena != null and is_instance_valid(arena) and arena.has_method("show_boss_banner"):
-		arena.call("show_boss_banner", banner)
-	rig.play(pose)
+		arena.call("show_boss_banner", String(SKILL_BANNER.get(id, "")))
+	rig.play(SKILL_POSE.get(id, &"windup"))
 	# Ancang-ancang (tidak bisa dibatalkan).
 	if not await _hold(_windup_time()):
 		return
@@ -373,6 +595,12 @@ func _run_skill(id: StringName) -> void:
 			await _cast_portal()
 		&"lightning":
 			await _cast_lightning()
+		&"sweep":
+			await _cast_sweep()
+		&"bigeye":
+			await _cast_bigeye()
+		&"blackhole":
+			await _cast_blackhole()
 	_skill_running = false
 	if dead or not is_inside_tree():
 		return
@@ -380,6 +608,8 @@ func _run_skill(id: StringName) -> void:
 	_set_phase(Phase.IDLE)
 	_idle_left = _idle_gap()
 	_rock_left = 0.5
+	# Selesai skill: segera berpindah (terasa seperti bos "mengatur ulang posisi").
+	_hop_left = 0.35
 	rig.play(&"move")
 
 
@@ -394,6 +624,17 @@ func _idle_gap() -> float:
 func _hold(seconds: float) -> bool:
 	var left := maxf(seconds, 0.0)
 	while left > 0.0:
+		if dead or not is_inside_tree():
+			return false
+		await get_tree().physics_frame
+		left -= world_delta(get_physics_process_delta_time())
+	return not dead and is_inside_tree()
+
+
+## Tunggu sampai hazard `h` hilang (atau batas waktu). false kalau bos mati.
+func _hold_until_gone(h: LastBossHazard, limit: float) -> bool:
+	var left := limit
+	while left > 0.0 and is_instance_valid(h) and not h.is_gone():
 		if dead or not is_inside_tree():
 			return false
 		await get_tree().physics_frame
@@ -465,38 +706,25 @@ func _pick_portal_spot(placed: Array[Vector2]) -> Vector2:
 	return best
 
 
-# ------------------------------------------------------------------ skill: PETIR
+# ------------------------------------------------------------------ skill: PETIR (jaring sinar miring)
 
 func _cast_lightning() -> void:
 	var waves := LastBossConfig.LIGHTNING_WAVES_ENRAGED if _enraged else LastBossConfig.LIGHTNING_WAVES
 	var per := LastBossConfig.LIGHTNING_PER_WAVE_ENRAGED if _enraged else LastBossConfig.LIGHTNING_PER_WAVE
 	var gap := LastBossConfig.LIGHTNING_WAVE_GAP_ENRAGED if _enraged else LastBossConfig.LIGHTNING_WAVE_GAP
-	var size := ArenaConfig.ARENA_SIZE
 	for w in waves:
 		if dead or not is_inside_tree():
 			return
-		var horizontal := (w % 2 == 0)
-		var span := size.y if horizontal else size.x
-		var pc := player_center()
-		var player_coord := pc.y if horizontal else pc.x
-		var coords: Array[float] = []
-		# Satu pilar mengarah ke Bara sekarang (pemain harus BERGERAK), sisanya acak
-		# dengan jarak aman supaya selalu ada celah.
-		coords.append(player_coord)
-		var guard := 0
-		while coords.size() < per and guard < 40:
-			guard += 1
-			var c := _rng.randf_range(20.0, span - 20.0)
-			var ok := true
-			for e in coords:
-				if absf(e - c) < LastBossConfig.LIGHTNING_MIN_GAP:
-					ok = false
-					break
-			if ok:
-				coords.append(c)
-		for c in coords:
-			var bolt := LastBossLightning.make(horizontal, c, LastBossConfig.LIGHTNING_TELEGRAPH)
+		_lightning_wave += 1
+		var beams := plan_lightning_wave(player_center(), per)
+		for i in beams.size():
+			var b: Dictionary = beams[i]
+			var bolt := LastBossLightning.make_beam(b["point"], b["angle"], LastBossConfig.LIGHTNING_TELEGRAPH)
+			bolt.set_meta("wave", _lightning_wave)
 			_spawn_hazard(bolt)
+			if i < beams.size() - 1 and LastBossConfig.LIGHTNING_STAGGER > 0.0:
+				if not await _hold(LastBossConfig.LIGHTNING_STAGGER):
+					return
 		if arena != null and is_instance_valid(arena):
 			arena.sfx().tick()
 		if not await _hold(gap):
@@ -505,10 +733,197 @@ func _cast_lightning() -> void:
 		+ LastBossConfig.LIGHTNING_FADE + 0.2)
 
 
+## Rencana satu gelombang petir: `count` sinar {point, angle}. Satu SELALU lewat
+## posisi Bara (harus bergerak). Sinar lain lewat titik acak di dekat Bara dengan
+## sudut tersebar supaya membentuk jaring menyilang. Pola "berani": sinar boleh
+## menyilang bebas, tapi selalu ada titik aman dalam LIGHTNING_SAFE_RADIUS dari
+## Bara; kalau tidak ada, sinar acak terakhir dibuang dan diacak ulang.
+func plan_lightning_wave(pc: Vector2, count: int) -> Array:
+	var base := _rng.randf() * PI
+	for attempt in 8:
+		var beams: Array = []
+		beams.append({"point": pc, "angle": base})
+		for i in range(1, count):
+			var ang := base + PI * float(i) / float(count) + _rng.randf_range(-0.25, 0.25)
+			var off := Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(15.0, LastBossConfig.LIGHTNING_SCATTER)
+			beams.append({"point": pc + off, "angle": ang})
+		if safe_spot_exists(beams, pc):
+			return beams
+		count = maxi(count - (1 if attempt % 2 == 1 else 0), 1)
+		base = _rng.randf() * PI
+	return [{"point": pc, "angle": base}]
+
+
+## Apakah ada titik dalam LIGHTNING_SAFE_RADIUS dari `pc` yang tidak tersentuh
+## satu pun sinar (dengan jarak cadangan seukuran Bara)?
+static func safe_spot_exists(beams: Array, pc: Vector2) -> bool:
+	var need := LastBossConfig.LIGHTNING_HALF_WIDTH + ArenaConfig.PLAYER_RADIUS + 2.0
+	var r := LastBossConfig.LIGHTNING_SAFE_RADIUS
+	var size := ArenaConfig.ARENA_SIZE
+	var rings := 5
+	var spokes := 16
+	for ri in range(1, rings + 1):
+		var rr := r * float(ri) / float(rings)
+		for si in spokes:
+			var p := pc + Vector2.from_angle(TAU * float(si) / float(spokes)) * rr
+			if p.x < 12.0 or p.y < 12.0 or p.x > size.x - 12.0 or p.y > size.y - 12.0:
+				continue
+			var clear := true
+			for b: Dictionary in beams:
+				var d := Vector2.from_angle(float(b["angle"]))
+				var rel := p - (b["point"] as Vector2)
+				if absf(rel.x * d.y - rel.y * d.x) <= need:
+					clear = false
+					break
+			if clear:
+				return true
+	return false
+
+
+# ------------------------------------------------------------------ skill: LASER PAMUNGKAS (sinar raksasa berputar)
+
+func _cast_sweep() -> void:
+	# Bos teleport ke dekat Bara, menjauh dari tepi arena supaya Bara punya
+	# ruang untuk BERLARI MEMUTARI bos.
+	if not await _move_for_ult():
+		return
+	var count := LastBossConfig.ULT_BEAMS_ENRAGED if _enraged else LastBossConfig.ULT_BEAMS
+	var turn := LastBossConfig.ULT_TURN_ENRAGED if _enraged else LastBossConfig.ULT_TURN
+	var omega := LastBossConfig.ULT_OMEGA_ENRAGED if _enraged else LastBossConfig.ULT_OMEGA
+	# Arah putaran acak; sinar mulai sedikit DI BELAKANG Bara supaya dia harus
+	# segera berlari searah putaran (bukan langsung tersapu).
+	var dir := 1.0 if _rng.randf() < 0.5 else -1.0
+	var to_player := (player_center() - global_position).angle()
+	var start := to_player - dir * LastBossConfig.ULT_START_LEAD
+	var beams: Array[LastBossSweep] = []
+	for i in count:
+		# Beberapa sinar = tersebar rata (2 sinar = berlawanan 180 derajat).
+		var ang := start + TAU * float(i) / float(count)
+		var b := LastBossSweep.make(global_position, ang, dir, turn, omega)
+		_spawn_hazard(b)
+		beams.append(b)
+	if arena != null and is_instance_valid(arena):
+		arena.sfx().tick()
+	# Sinar keluar dari badan bos: ikut kalau bos bergeser sedikit.
+	var limit := LastBossConfig.ULT_CHARGE + turn / maxf(omega, 0.01) + 1.2
+	var t := 0.0
+	while t < limit:
+		if dead or not is_inside_tree():
+			return
+		var alive := false
+		for b in beams:
+			if is_instance_valid(b) and not b.is_gone():
+				b.set_origin(global_position)
+				alive = true
+		if not alive:
+			break
+		await get_tree().physics_frame
+		t += world_delta(get_physics_process_delta_time())
+	await _hold(LastBossConfig.SWEEP_AFTER)
+
+
+## Pindahkan bos ke tempat yang enak untuk laser berputar: dekat Bara tapi jauh
+## dari tepi arena. false kalau bos mati.
+func _move_for_ult() -> bool:
+	var size := ArenaConfig.ARENA_SIZE
+	var m := LastBossConfig.ULT_EDGE_MARGIN
+	var pc := player_center()
+	var want := Vector2(
+		clampf(pc.x, m, size.x - m),
+		clampf(pc.y - LastBossConfig.ULT_BOSS_DIST, m, size.y - m))
+	if global_position.distance_to(want) > 20.0:
+		teleport_to(want)
+		return await _await_teleport()
+	return not dead and is_inside_tree()
+
+
+# ------------------------------------------------------------------ skill: MATA RAKSASA
+
+func _cast_bigeye() -> void:
+	var stares := LastBossConfig.BIGEYE_STARES_ENRAGED if _enraged else LastBossConfig.BIGEYE_STARES
+	var track := LastBossConfig.BIGEYE_TRACK_ENRAGED if _enraged else LastBossConfig.BIGEYE_TRACK
+	var at := player_center()
+	if arena != null and is_instance_valid(arena) and arena.camera() != null:
+		at = arena.camera().get_screen_center_position()
+	var eye := LastBossBigEye.make(at, stares, track)
+	_spawn_hazard(eye)
+	if arena != null and is_instance_valid(arena):
+		arena.sfx().ult()
+		if arena.has_method("shake_screen"):
+			arena.call("shake_screen", 3.0, 0.3)
+	var per_stare := track + LastBossConfig.BIGEYE_LOCK + 0.3
+	var limit := LastBossConfig.BIGEYE_OPEN + per_stare * float(stares) + LastBossConfig.BIGEYE_CLOSE + 1.0
+	await _hold_until_gone(eye, limit)
+
+
+# ------------------------------------------------------------------ skill: LUBANG HITAM (laser pink)
+
+func _cast_blackhole() -> void:
+	var count := LastBossConfig.BH_COUNT_ENRAGED if _enraged else LastBossConfig.BH_COUNT
+	var shots := LastBossConfig.BH_SHOTS_ENRAGED if _enraged else LastBossConfig.BH_SHOTS
+	var placed: Array[Vector2] = []
+	var holes: Array[LastBossBlackHole] = []
+	for i in count:
+		if dead or not is_inside_tree():
+			return
+		var at := _pick_blackhole_spot(placed)
+		placed.append(at)
+		# Tiap lubang mulai sedikit terlambat -> laser menembak BERGANTIAN.
+		var delay := float(i) * (LastBossConfig.BH_AIM * 0.55)
+		var h := LastBossBlackHole.make(at, shots, delay)
+		_spawn_hazard(h)
+		holes.append(h)
+		if arena != null and is_instance_valid(arena):
+			arena.sfx().spawn()
+			LastBossFx.teleport_mark(arena.fx_layer(), at)
+		if not await _hold(LastBossConfig.BH_SPAWN_GAP):
+			return
+	# Tunggu semua lubang meledak & hilang.
+	var per := LastBossConfig.BH_AIM + LastBossConfig.BH_FIRE + LastBossConfig.BH_SHOT_GAP
+	var limit := LastBossConfig.BH_OPEN + per * float(shots) + LastBossConfig.BH_COLLAPSE \
+		+ float(count) * LastBossConfig.BH_AIM + 2.0
+	for h in holes:
+		if not await _hold_until_gone(h, limit):
+			return
+	await _hold(0.4)
+
+
+func _pick_blackhole_spot(placed: Array[Vector2]) -> Vector2:
+	var size := ArenaConfig.ARENA_SIZE
+	var pc := player_center()
+	var margin := 30.0
+	var best := _clamped_pt(pc + Vector2(LastBossConfig.BH_DIST_MIN, 0.0), margin)
+	for _try in 20:
+		var ang := _rng.randf() * TAU
+		var dist := _rng.randf_range(LastBossConfig.BH_DIST_MIN, LastBossConfig.BH_DIST_MAX)
+		var at := pc + Vector2.from_angle(ang) * dist
+		if at.x < margin or at.y < margin or at.x > size.x - margin or at.y > size.y - margin:
+			continue
+		var clash := false
+		for q in placed:
+			if at.distance_to(q) < LastBossConfig.BH_MIN_GAP:
+				clash = true
+				break
+		if not clash:
+			return at
+		best = at
+	return best
+
+
+func _clamped_pt(p: Vector2, margin: float) -> Vector2:
+	var size := ArenaConfig.ARENA_SIZE
+	return Vector2(clampf(p.x, margin, size.x - margin), clampf(p.y, margin, size.y - margin))
+
+
 # ------------------------------------------------------------------ damage ke bos
 
 func is_invulnerable() -> bool:
-	return phase == Phase.ENTER or super.is_invulnerable()
+	if phase == Phase.ENTER:
+		return true
+	# Saat lenyap & belum muncul, bos tidak bisa dikenai (peluru menembus).
+	if tp_step == Tp.VANISH or tp_step == Tp.GONE:
+		return true
+	return super.is_invulnerable()
 
 
 func _modify_knockback(force: float) -> float:
@@ -539,6 +954,11 @@ func _die() -> void:
 	phase = Phase.DEAD
 	current_skill = &""
 	_skill_running = false
+	# Mati di tengah teleport: badan langsung utuh lagi (sinematik butuh badan).
+	if tp_step != Tp.NONE:
+		if tp_step == Tp.GONE:
+			global_position = _tp_to
+		_end_teleport()
 	rig.play(&"die")
 	dead = true
 	collision_layer = 0
@@ -557,17 +977,50 @@ func _die() -> void:
 	# membesar & berubah jadi galaksi. Fade diurus sinematik itu.
 
 
-# ------------------------------------------------------------------ tanda ancang-ancang di atas kepala
+# ------------------------------------------------------------------ overlay: tanda ancang-ancang + bola cahaya teleport
+
+const WINDUP_COLOR := {
+	&"eye": Color(1.0, 0.2, 0.2),
+	&"lightning": Color(0.5, 1.0, 1.0),
+	&"sweep": Color(0.8, 0.6, 1.0),
+	&"bigeye": Color(1.0, 0.35, 0.45),
+	&"blackhole": Color(1.0, 0.4, 0.85),
+}
+
 
 func _draw_overlay() -> void:
 	if dead:
 		return
+	_draw_teleport_light()
+	if tp_step != Tp.NONE:
+		return
 	if phase == Phase.SKILL and _phase_time < _windup_time() and current_skill != &"":
 		var t := clampf(_phase_time / maxf(_windup_time(), 0.01), 0.0, 1.0)
-		var col := Color(0.85, 0.4, 1.0)
-		match current_skill:
-			&"eye":
-				col = Color(1.0, 0.2, 0.2)
-			&"lightning":
-				col = Color(0.5, 1.0, 1.0)
+		var col: Color = WINDUP_COLOR.get(current_skill, Color(0.85, 0.4, 1.0))
 		LastBossFx.windup_mark(_overlay, Vector2(0.0, -LastBossArt.HALF_EXTENT.y - 6.0), t, col)
+
+
+## Bola cahaya putih di titik tujuan: muncul di akhir GONE, mekar saat APPEAR
+## lalu memudar saat badan terbentuk (seperti di video referensi).
+func _draw_teleport_light() -> void:
+	if tp_step != Tp.GONE and tp_step != Tp.APPEAR:
+		return
+	var at := _tp_to - global_position
+	var r := 0.0
+	var a := 0.0
+	if tp_step == Tp.GONE:
+		var k := clampf(_tp_t / maxf(LastBossConfig.TELEPORT_GONE, 0.01), 0.0, 1.0)
+		# Titik cahaya kecil yang berdenyut makin besar.
+		r = lerpf(2.0, 14.0, k * k)
+		a = 0.35 + 0.5 * k
+		# Kilau garis menyilang (bintang 4 sudut) di tujuan.
+		var s := 6.0 + 14.0 * k
+		_overlay.draw_line(at + Vector2(-s, 0.0), at + Vector2(s, 0.0), Color(1.0, 0.9, 1.0, a), 1.0)
+		_overlay.draw_line(at + Vector2(0.0, -s), at + Vector2(0.0, s), Color(1.0, 0.9, 1.0, a), 1.0)
+	else:
+		var k := clampf(_tp_t / maxf(LastBossConfig.TELEPORT_APPEAR, 0.01), 0.0, 1.0)
+		r = lerpf(30.0, 52.0, k)
+		a = 0.75 * (1.0 - k)
+	_overlay.draw_circle(at, r * 1.35, Color(0.95, 0.7, 1.0, a * 0.25))
+	_overlay.draw_circle(at, r, Color(1.0, 1.0, 1.0, a * 0.6))
+	_overlay.draw_circle(at, r * 0.45, Color(1.0, 1.0, 1.0, a))
