@@ -21,8 +21,8 @@ const TIPS := [
 	"TIP: Di Combat Mode, bertahanlah selama mungkin dan cetak skor tertinggi!",
 ]
 
-const CARD_IDLE := Color(0.72, 0.72, 0.8)
-const CARD_FOCUS := Color(1.15, 1.15, 1.2)
+const CARD_IDLE := Color.WHITE
+const CARD_FOCUS := Color(1.08, 1.08, 1.12)
 
 enum Phase { IDLE, MODE, SHIP_IN, READY, LAUNCHING }
 
@@ -31,8 +31,6 @@ enum Phase { IDLE, MODE, SHIP_IN, READY, LAUNCHING }
 @export var background_texture: Texture2D
 ## Artwork karakter di sisi kanan (PNG transparan).
 @export var character_texture: Texture2D
-## Ganti logo INNERSIA dari Inspector.
-@export var logo_texture: Texture2D
 
 @export_group("Tombol Mode (opsional)")
 ## Gambar tombol Story Mode. Kalau diisi, teks bawaan tombol disembunyikan.
@@ -64,7 +62,7 @@ const LOADING_MIN_TIME := 2.0
 @onready var _shade: ColorRect = $BackgroundShade
 @onready var _starfield := $Starfield as MenuStarfield
 @onready var _character: TextureRect = $CharacterArt
-@onready var _judul: TextureRect = $Judul
+@onready var _judul: Label = $Judul
 @onready var _top_right: VBoxContainer = $TopRightMenu
 @onready var _start_area: Control = $StartArea
 @onready var _start_button: TextureButton = $StartArea/StartButton
@@ -83,6 +81,7 @@ const LOADING_MIN_TIME := 2.0
 @onready var _mode_panel: Control = $ModePanel
 @onready var _mode_dim: ColorRect = $ModePanel/Dim
 @onready var _mode_title: Label = $ModePanel/PanelTitle
+@onready var _mode_emblem: TextureRect = $ModePanel/Emblem
 @onready var _story_button: Button = $ModePanel/StoryButton
 @onready var _endless_button: Button = $ModePanel/EndlessButton
 @onready var _mode_back_button: Button = $ModePanel/BackButton
@@ -165,6 +164,8 @@ func _ready() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 	_start_button.mouse_entered.connect(_on_start_hover.bind(true))
 	_start_button.mouse_exited.connect(_on_start_hover.bind(false))
+	_start_button.button_down.connect(_on_start_button_down)
+	_start_button.button_up.connect(_on_start_button_up)
 	for b in [_settings_button, _credits_button, _quit_button]:
 		b.mouse_entered.connect(_on_icon_hover.bind(b, true))
 		b.mouse_exited.connect(_on_icon_hover.bind(b, false))
@@ -214,7 +215,7 @@ func _update_pivots() -> void:
 	_ship.pivot_offset = _ship.size / 2.0
 	for c: Control in [
 		_settings_button, _credits_button, _quit_button,
-		_story_button, _endless_button, _mode_back_button,
+		_story_button, _endless_button, _mode_back_button, _mode_emblem,
 		_settings_back_button, _credits_back_button,
 		_settings_panel.get_node("Panel"), _credits_panel.get_node("Panel"),
 	]:
@@ -247,8 +248,6 @@ func _process(delta: float) -> void:
 	_background.position = -_mouse * 5.0 + jitter
 	_starfield.parallax = -_mouse * 12.0 + jitter * 2.0
 	_judul.position = _judul_base_pos - _mouse * 3.0 + Vector2(0.0, sin(_t * 1.4) * 1.5)
-	var glow := 1.0 + 0.1 * sin(_t * 2.0)
-	_judul.self_modulate = Color(glow, glow, glow * 1.04)
 
 
 # ------------------------------------------------------------------ setup
@@ -258,8 +257,6 @@ func _apply_art() -> void:
 		_background.texture = background_texture
 	if character_texture:
 		_character.texture = character_texture
-	if logo_texture:
-		_judul.texture = logo_texture
 	_character.visible = _character.texture != null
 
 
@@ -326,19 +323,19 @@ func _start_background_drift() -> void:
 	for t in _bg_tweens:
 		t.kill()
 	_bg_tweens.clear()
-	_background.scale = Vector2.ONE * 1.06
+	_background.scale = Vector2.ONE * 1.04
 	_background.rotation = 0.0
 
 	var zoom := create_tween().set_loops()
-	zoom.tween_property(_background, "scale", Vector2.ONE * 1.12, 12.0) \
+	zoom.tween_property(_background, "scale", Vector2.ONE * 1.09, 12.0) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	zoom.tween_property(_background, "scale", Vector2.ONE * 1.06, 12.0) \
+	zoom.tween_property(_background, "scale", Vector2.ONE * 1.04, 12.0) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 	var tilt := create_tween().set_loops()
-	tilt.tween_property(_background, "rotation", deg_to_rad(0.5), 9.0) \
+	tilt.tween_property(_background, "rotation", deg_to_rad(0.25), 9.0) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tilt.tween_property(_background, "rotation", deg_to_rad(-0.5), 9.0) \
+	tilt.tween_property(_background, "rotation", deg_to_rad(-0.25), 9.0) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 	_bg_tweens = [zoom, tilt]
@@ -349,9 +346,9 @@ func _start_button_pulse() -> void:
 		_pulse_tween.kill()
 	_start_button.self_modulate.a = 1.0
 	_pulse_tween = create_tween().set_loops()
-	_pulse_tween.tween_property(_start_button, "self_modulate:a", 0.7, 1.2) \
+	_pulse_tween.tween_property(_start_button, "self_modulate:a", 0.88, 1.6) \
 		.set_trans(Tween.TRANS_SINE)
-	_pulse_tween.tween_property(_start_button, "self_modulate:a", 1.0, 1.2) \
+	_pulse_tween.tween_property(_start_button, "self_modulate:a", 1.0, 1.6) \
 		.set_trans(Tween.TRANS_SINE)
 
 
@@ -359,12 +356,9 @@ func _start_button_pulse() -> void:
 ## large, finely-lined image at sub-pixel steps makes it flicker); it only
 ## fades in together with the rest of the menu.
 func _start_side_ship() -> void:
-	if side_ship_texture == null:
-		_side_ship.hide()
-		return
-	_side_ship.show()
-	_side_ship.modulate = Color(0.75, 0.78, 0.9, 0.0)
-	_tween_to(_side_ship, "modulate:a", SIDE_SHIP_ALPHA, 1.2, 0.2, Tween.TRANS_SINE)
+	# Referensi MainMenu.pdf membiarkan latar Earth tetap bersih, jadi kapal
+	# samping tidak ditampilkan saat IDLE. Asetnya tetap dipakai di layar loading.
+	_side_ship.hide()
 
 
 ## Tween one property, replacing any tween still running on the same property.
@@ -394,6 +388,21 @@ func _on_start_hover(hovered: bool) -> void:
 		Color(1.3, 1.3, 1.35) if hovered else Color.WHITE, 0.15)
 
 
+## Feedback saat tombol START ditekan: sedikit mengecil lalu kembali saat dilepas.
+func _on_start_button_down() -> void:
+	if _phase != Phase.IDLE:
+		return
+	_tween_to(_start_area, "scale", _start_base_scale * 0.97, 0.08)
+	_tween_to(_start_button, "modulate", Color(1.55, 1.55, 1.6), 0.08)
+
+
+func _on_start_button_up() -> void:
+	if _phase != Phase.IDLE:
+		return
+	var hovered := _start_button.get_global_rect().has_point(get_global_mouse_position())
+	_on_start_hover(hovered)
+
+
 func _on_icon_hover(button: TextureButton, hovered: bool) -> void:
 	_tween_to(button, "scale", Vector2.ONE * (1.18 if hovered else 1.0),
 		0.18, 0.0, Tween.TRANS_BACK)
@@ -416,8 +425,8 @@ func _focus_card(card: Button) -> void:
 func _on_card_focus(card: Button, focused: bool) -> void:
 	if _phase != Phase.MODE:
 		return
-	_tween_to(card, "scale", Vector2.ONE * (1.08 if focused else 1.0),
-		0.2, 0.0, Tween.TRANS_BACK)
+	_tween_to(card, "scale", Vector2.ONE * (1.01 if focused else 1.0),
+		0.2, 0.0, Tween.TRANS_SINE)
 	_tween_to(card, "modulate", CARD_FOCUS if focused else CARD_IDLE, 0.15)
 
 
@@ -432,8 +441,11 @@ func _on_start_pressed() -> void:
 	if _intro_playing or _phase != Phase.IDLE or _settings_panel.visible or _credits_panel.visible:
 		return
 	_phase = Phase.MODE
+	if _pulse_tween:
+		_pulse_tween.kill()
 	_start_button.disabled = true
-	_start_button.modulate = Color.WHITE
+	_start_button.modulate = Color(1, 1, 1, 0.5)
+	_start_button.self_modulate.a = 1.0
 	_start_area.scale = _start_base_scale
 
 	var t := _tween_to(_start_area, "modulate:a", 0.0, 0.15)
@@ -448,6 +460,8 @@ func _on_start_pressed() -> void:
 
 func _open_mode_panel() -> void:
 	_mode_panel.show()
+	# PilihMode.pdf tidak menampilkan judul besar; latarkannya saja yang tetap.
+	_tween_to(_judul, "modulate:a", 0.0, 0.2)
 	_tween_to(_mode_panel, "modulate:a", 1.0, 0.01)
 	_mode_dim.modulate.a = 0.0
 	_tween_to(_mode_dim, "modulate:a", 1.0, 0.3)
@@ -457,13 +471,18 @@ func _open_mode_panel() -> void:
 	_mode_back_button.scale = Vector2.ONE
 	_tween_to(_mode_back_button, "modulate:a", 1.0, 0.3, 0.3)
 
+	_mode_emblem.modulate.a = 0.0
+	_mode_emblem.scale = Vector2.ONE * 0.94
+	_tween_to(_mode_emblem, "modulate:a", 1.0, 0.5, 0.15)
+	_tween_to(_mode_emblem, "scale", Vector2.ONE, 0.5, 0.15, Tween.TRANS_SINE)
+
 	var cards := [_story_button, _endless_button]
 	for i in cards.size():
 		var card: Button = cards[i]
-		card.scale = Vector2.ONE * 0.7
+		card.scale = Vector2.ONE * 0.96
 		card.modulate = Color(CARD_IDLE, 0.0)
-		_tween_to(card, "scale", Vector2.ONE, 0.35, 0.08 + i * 0.08, Tween.TRANS_BACK)
-		_tween_to(card, "modulate", CARD_IDLE, 0.25, 0.08 + i * 0.08)
+		_tween_to(card, "scale", Vector2.ONE, 0.4, 0.08 + i * 0.08, Tween.TRANS_SINE)
+		_tween_to(card, "modulate", CARD_IDLE, 0.3, 0.08 + i * 0.08)
 
 	await get_tree().create_timer(0.45).timeout
 	if _phase == Phase.MODE and get_viewport().gui_get_focus_owner() == null:
@@ -481,8 +500,12 @@ func _close_mode_panel() -> void:
 
 	_start_area.show()
 	_start_button.disabled = false
+	_start_button.modulate = Color.WHITE
+	_start_button.self_modulate.a = 1.0
+	_start_button_pulse()
 	_tween_to(_start_area, "modulate:a", 1.0, 0.25, 0.1)
 	_tween_to(_judul, "scale", _judul_base_scale, 0.4, 0.0, Tween.TRANS_CUBIC)
+	_tween_to(_judul, "modulate:a", 1.0, 0.25)
 	_tween_to(_top_right, "modulate:a", 1.0, 0.25)
 	_top_right.mouse_filter = Control.MOUSE_FILTER_PASS
 	for b in [_settings_button, _credits_button, _quit_button]:
@@ -530,10 +553,10 @@ func _choose_mode(story: bool) -> void:
 	var chosen := _story_button if story else _endless_button
 	var other := _endless_button if story else _story_button
 
-	var punch := _tween_to(chosen, "scale", Vector2.ONE * 1.16, 0.08)
-	punch.tween_property(chosen, "scale", Vector2.ONE * 1.04, 0.2) \
+	var punch := _tween_to(chosen, "scale", Vector2.ONE * 1.02, 0.08)
+	punch.tween_property(chosen, "scale", Vector2.ONE, 0.2) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var glow := _tween_to(chosen, "modulate", Color(1.8, 1.8, 1.9), 0.06)
+	var glow := _tween_to(chosen, "modulate", Color(1.35, 1.35, 1.4), 0.06)
 	glow.tween_property(chosen, "modulate", CARD_FOCUS, 0.25)
 	_tween_to(other, "modulate", Color(0.5, 0.5, 0.6, 0.0), 0.25)
 	_tween_to(other, "scale", Vector2.ONE * 0.9, 0.25)
@@ -909,43 +932,12 @@ func _dress_cards() -> void:
 	_mode_title.add_theme_font_override("font", _spaced(sedang, 4))
 	_mode_back_button.add_theme_font_override("font", sedang)
 
-	for data in [
-		{"card": _story_button, "icon": 0},
-		{"card": _endless_button, "icon": 1},
-	]:
-		var card: Button = data["card"]
-		if card.get_node_or_null("Name") == null:
-			continue   # kartu sedang memakai artwork dari Inspector
-		var nama: Label = card.get_node("Name")
-		var desc: Label = card.get_node("Desc")
-		nama.add_theme_font_override("font", _spaced(tebal, 2))
-		desc.add_theme_font_override("font", biasa)
-		# Deskripsi dua baris: rapatkan supaya tetap di dalam kartu.
-		desc.add_theme_constant_override("line_spacing", -1)
-
-		# Garis aksen tipis di bawah nama mode, melebar saat kartu disorot.
-		var garis := ColorRect.new()
-		garis.name = "Aksen"
-		garis.color = Color(0.6, 0.78, 1.0, 0.5)
-		garis.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		garis.anchor_left = 0.5
-		garis.anchor_right = 0.5
-		garis.offset_left = -13.0
-		garis.offset_right = 13.0
-		garis.offset_top = 25.0
-		garis.offset_bottom = 26.0
-		card.add_child(garis)
-
-		# Lambang mode: digambar lewat kode di pojok kiri atas kartu.
-		var lambang := Control.new()
-		lambang.name = "Lambang"
-		lambang.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lambang.set_anchors_preset(Control.PRESET_TOP_LEFT)
-		lambang.size = Vector2(14, 14)
-		lambang.position = Vector2(8.0, 7.0)
-		var jenis: int = data["icon"]
-		lambang.draw.connect(_draw_card_icon.bind(lambang, jenis))
-		card.add_child(lambang)
+	# Desain PilihMode.pdf hanya menampilkan judul serif di kartu.
+	# Nama sudah memakai Le Jour Serif dari scene, jadi jangan ditimpa Poppins.
+	for card in [_story_button, _endless_button]:
+		var desc: Label = card.get_node_or_null("Desc")
+		if desc != null:
+			desc.hide()
 
 
 ## Poppins dengan jarak antarhuruf (nama mode terasa lebih berkelas).
@@ -960,7 +952,7 @@ func _spaced(font: Font, spacing: int) -> Font:
 
 ## Lambang kartu: 0 = buku terbuka (Story), 1 = dua pedang bersilang (Combat).
 func _draw_card_icon(cv: Control, jenis: int) -> void:
-	var col := Color(0.72, 0.84, 1.0, 0.75)
+	var col := Color(0.92, 0.96, 1.0, 0.85)
 	var c := cv.size * 0.5
 	if jenis == 0:
 		# Buku terbuka: dua halaman miring + punggung di tengah.

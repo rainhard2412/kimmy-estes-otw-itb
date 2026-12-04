@@ -5,3 +5,4 @@
 [node name="MasamuraTest" type="Node" unique_id=1887773905]
 script = ExtResource("1")
 weapon_path = "uid://m5v7f1f4nx2r"
+lawan = 2

@@ -25,26 +25,24 @@ signal defeat_started
 
 ## Sinematik kalah yang sedang jalan (null kalau belum).
 var defeat_cinematic: AmoraDefeat = null
-
 const PLAYER_START := Vector2(480.0, 400.0)
 const BOSS_START := Vector2(480.0, 150.0)
 ## Kamera digeser sebagian ke arah bos (0 = ikut Bara saja, 0.5 = tepat di tengah).
 const CAMERA_BOSS_BIAS := 0.4
+
 ## Geseran kamera ke arah bos paling jauh segini (px), supaya Bara tetap di layar.
 const CAMERA_BOSS_PULL_MAX := 48.0
-
 var boss: LastBoss = null
-
 var _blind: LastBossBlind = null
 var _last_hud: LastBossHud = null
 ## Sisa waktu Bara tidak bisa bergerak (tersedot portal).
 var _root_left := 0.0
+
 ## Titik Bara ditahan selama tersedot.
 var _root_at := Vector2.ZERO
+
 ## Kebal sedotan sebentar setelah lepas (tidak langsung tersedot lagi).
 var _root_immune := 0.0
-
-
 func _ready() -> void:
 	# Sengaja TIDAK memanggil super._ready(): itu membuat spawner gelombang.
 	# Selain gelombang, isinya disalin dari BattleArena._ready() apa adanya.
@@ -53,16 +51,21 @@ func _ready() -> void:
 	else:
 		_rng.randomize()
 	ArenaInput.install()
-
 	_sfx = ArenaSfx.new()
 	add_child(_sfx)
 
+	#var w := Inventory.item("a_certain_lance") as WeaponData
+	#var q := Inventory.item("masamura") as WeaponData
+	#Inventory.add(w, 1)
+	#Inventory.equip(w)
+	#Inventory.add(q, 1)
+	#Inventory.equip(q)
+	
 	_backdrop = ArenaBackdrop.new()
 	_world.add_child(_backdrop)
 	_world.move_child(_backdrop, 0)
 	_backdrop.build(obstacle_count, rng_seed)
 	_obstacles = _backdrop.obstacle_list()
-
 	_player = ArenaPlayer.new()
 	_player.arena = self
 	_player.position = PLAYER_START
@@ -73,14 +76,12 @@ func _ready() -> void:
 	_hud.player = _player
 	_hud.arena = self
 	_ui.add_child(_hud)
-
 	# Buta digambar di atas HUD lama tapi di bawah HUD bos, supaya bar HP bos,
 	# skor, dan slot skill tetap terbaca saat gelap.
 	_blind = LastBossBlind.new()
 	_blind.player = _player
 	_blind.arena = self
 	_ui.add_child(_blind)
-
 	_last_hud = LastBossHud.new()
 	_last_hud.arena = self
 	_ui.add_child(_last_hud)

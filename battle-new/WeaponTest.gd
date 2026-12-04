@@ -15,10 +15,10 @@ extends Node
 
 const ArenaScene := preload("res://battle-new/BattleArena.tscn")
 
-enum Lawan { KAPAK, TRIO, CRADLE, KOSONG }
+enum Lawan { KAPAK, TRIO, CRADLE, AMORA, KOSONG }
 
 @export_file("*.tres") var weapon_path := "res://data/items/masamura.tres"
-@export var lawan := Lawan.CRADLE
+@export var lawan := Lawan.KAPAK
 ## > 0 = timpa `fx_scale` senjata (besar gambar tebasan). 0 = pakai angka .tres.
 @export var fx_scale_override := 0.0
 ## > 0 = timpa `reach` senjata (jangkauan busur, pixel). 0 = pakai angka .tres.
@@ -32,7 +32,6 @@ enum Lawan { KAPAK, TRIO, CRADLE, KOSONG }
 
 var _counts_before := {}
 var _equipped_before := {}
-
 
 func _ready() -> void:
 	_counts_before = Inventory.counts.duplicate()
@@ -59,7 +58,6 @@ func _ready() -> void:
 	arena.obstacle_count = obstacle_count
 	arena.invincible = invincible
 	add_child(arena)
-
 
 ## Timpa angka tampilan/jangkauan untuk coba-coba. Hanya field yang memang ada.
 func _apply_overrides(act: WeaponAction) -> void:
