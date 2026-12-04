@@ -248,7 +248,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if paused or state != State.FIGHT:
 		return
 
-	if event.is_action_pressed(ArenaInput.SKILL1):
+	if event.is_action_pressed(ArenaInput.ATTACK) and _player.weapon("lmb") != null 			and not _player.weapon_repeats("lmb"):
+		# Senjata ini tidak bisa ditahan: satu tekan = satu pemakaian.
+		_use_attack()
+	elif event.is_action_pressed(ArenaInput.SKILL1) and not _player.weapon_repeats("rmb"):
 		_use_skill1()
 	elif event.is_action_pressed(ArenaInput.ULT):
 		_use_ultimate()
@@ -263,19 +266,38 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(_delta: float) -> void:
 	if paused or state != State.FIGHT or _player == null or not is_instance_valid(_player):
 		return
-	# Serangan dasar & guard boleh ditahan, jadi dibaca per frame.
-	if Input.is_action_pressed(ArenaInput.ATTACK):
-		if _player.try_attack():
-			_hud.pulse(0)
-			_sfx.shot()
+	# Serangan dasar bawaan, senjata yang `repeat_on_hold`, dan guard boleh
+	# ditahan, jadi dibaca per frame. Senjata sekali-tekan dilayani _input().
+	if Input.is_action_pressed(ArenaInput.ATTACK) 			and (_player.weapon("lmb") == null or _player.weapon_repeats("lmb")):
+		_use_attack()
+	if Input.is_action_pressed(ArenaInput.SKILL1) and _player.weapon_repeats("rmb"):
+		if _player.try_skill1():
+			_hud.pulse(1)
+			if not _player.weapon_has_own_sfx("rmb"):
+				_sfx.slash()
 	_player.set_guarding(Input.is_action_pressed(ArenaInput.GUARD))
 	_player.sprinting = Input.is_action_pressed(ArenaInput.SPRINT)
+
+
+func _use_attack() -> void:
+	if _player.try_attack():
+		_hud.pulse(0)
+		if _player.weapon("lmb") != null:
+			if not _player.weapon_has_own_sfx("lmb"):
+				_sfx.slash()
+		else:
+			_sfx.shot()
+	elif _player.weapon("lmb") != null and not _player.weapon_repeats("lmb"):
+		# Yang boleh ditahan "gagal" tiap frame selama cooldown: itu normal,
+		# jangan dikedipkan merah.
+		_hud.deny(0)
 
 
 func _use_skill1() -> void:
 	if _player.try_skill1():
 		_hud.pulse(1)
-		_sfx.slash()
+		if not _player.weapon_has_own_sfx("rmb"):
+			_sfx.slash()
 		_shake(1.5, 0.1)
 	else:
 		_hud.deny(1)

@@ -74,6 +74,11 @@ var _shots_done := 0                ## Cradle attack_2: sudah menembak berapa ka
 var _shot_fired := false            ## Cradle attack_2: tembakan siklus ini sudah lepas?
 var _beam_dir := Vector2.RIGHT      ## Cradle attack_2: arah sinar yang DIKUNCI saat tembak
 var _swarm_spawned := 0             ## Cradle attack_4: bintang yang sudah muncul
+var _atk_count := 0                 ## Cradle: berapa serangan yang sudah dipilih (untuk cooldown)
+var _sub_pending := false           ## Cradle: lemparan peluang sub_attack (sehabis serangan) kena?
+var _sub_active := false            ## Cradle: animasi sub_attack sedang jalan
+var _sub_spawned := 0               ## Cradle sub_attack: bintang yang sudah muncul
+var _atk_last := {}                 ## Cradle: nama serangan -> nomor urut terakhir dipakai
 var _swarm_total := 0               ## Cradle attack_4: target jumlah bintang serangan ini
 var _swarm_stars: Array[CradleStar] = []   ## Cradle attack_4: bintang yang masih hidup
 var _swarm_flew := false            ## Cradle attack_4: penanda star_fly_out sudah lewat?
@@ -292,6 +297,15 @@ func _physics_process(delta: float) -> void:
 		if absf(to.x) > 2.0 and state != State.ATTACK and kind != Kind.TIANG and kind != Kind.CRADLE:
 			rig.facing_right = to.x > 0.0
 
+	# STUN: AI berhenti total (waktu state juga, jadi ancang-ancang tidak
+	# "selesai sendiri" selama pingsan). Dorongan serangan masih jalan.
+	if is_stunned() and state != State.SPAWNING:
+		_state_time -= dt
+		velocity = Vector2.ZERO
+		step_motion(dt, 6.0)
+		_overlay.queue_redraw()
+		return
+
 	match state:
 		State.SPAWNING:
 			modulate.a = clampf(_state_time / SPAWN_TIME, 0.0, 1.0)
@@ -382,6 +396,8 @@ func _enter(s: State) -> void:
 			_strike_hit = false
 		State.RECOVER:
 			rig.tint(Color.WHITE)
+			if kind == Kind.CRADLE:   # serangan baru selesai: lempar peluang sub_attack
+				_sub_pending = _rng.randf() < ArenaConfig.CRADLE_SUB_ATTACK_CHANCE
 
 
 # ------------------------------------------------------------------ pengejar
@@ -490,6 +506,13 @@ func _orbit_cradle(dt: float, pl: ArenaActor) -> void:
 		return
 	_attack_cd -= dt
 	_strafe_timer -= dt
+	if _sub_pending and not _sub_active \
+			and _attack_cd <= ArenaConfig.CRADLE_COOLDOWN * (1.0 - ArenaConfig.CRADLE_SUB_ATTACK_AT):
+		_sub_pending = false
+		if _cradle.has_pose(&"sub_attack"):
+			_sub_active = true
+			_sub_spawned = 0
+			rig.play(&"sub_attack")
 	if _strafe_timer <= 0.0:
 		_strafe_timer = _rng.randf_range(ArenaConfig.CRADLE_TURN_EVERY.x, ArenaConfig.CRADLE_TURN_EVERY.y)
 		_strafe_sign = -_strafe_sign
@@ -505,11 +528,45 @@ func _orbit_cradle(dt: float, pl: ArenaActor) -> void:
 	want = (want.normalized() + _separation()).limit_length(1.0)
 	_steer(dt, want * _speed)
 	_aim_cradle(dt, pl)
+	if _sub_active:
+		_process_sub_attack()
 	# Mencakar hanya dari jarak yang pantas: tidak boleh langsung mencakar lagi
-	# dari posisi menempel sehabis cakaran sebelumnya.
-	if _attack_cd <= 0.0 and dist <= ArenaConfig.CRADLE_TRIGGER_RANGE \
+	# dari posisi menempel sehabis cakaran sebelumnya. Sub_attack yang sedang
+	# jalan dituntaskan dulu.
+	if not _sub_active and _attack_cd <= 0.0 and dist <= ArenaConfig.CRADLE_TRIGGER_RANGE \
 			and dist >= ArenaConfig.CRADLE_ORBIT_RANGE * ArenaConfig.CRADLE_ATTACK_MIN_RANGE:
 		_enter(State.WINDUP)
+
+
+## SUB-ATTACK (animasi `sub_attack`, dimainkan di tengah jeda sehabis serangan).
+## Begitu animasi melewati penanda `start_spawn_star`, bintang besar keluar dari
+## ujung jari tangan KANAN tiap INTERVAL selama SPAWN_TIME. Arah tengahnya =
+## arah bidikan lengan SAAT ITU; sudutnya menyapu dari satu sisi kipas ke sisi
+## lain (searah ayunan tangan di animasi). Laju tiap bintang naik eksponensial.
+func _process_sub_attack() -> void:
+	if not _cradle.is_busy():
+		_sub_active = false
+		rig.play(&"idle")
+		return
+	var mark := _cradle.marker_time(&"sub_attack", &"start_spawn_star")
+	var at := _cradle.anim_position()
+	if mark < 0.0 or at < mark or arena == null or not is_instance_valid(arena):
+		return
+	var every := maxf(ArenaConfig.CRADLE_SUB_STAR_INTERVAL, 0.005)
+	var total := maxi(int(ArenaConfig.CRADLE_SUB_SPAWN_TIME / every), 1)
+	var due := mini(int((at - mark) / every) + 1, total)
+	var half := deg_to_rad(ArenaConfig.CRADLE_SUB_FAN_DEGREES) * 0.5
+	while _sub_spawned < due:
+		var t := 0.5 if total <= 1 else float(_sub_spawned) / float(total - 1)
+		# +sudut = ke sisi kiri tangan (-x lokal), tempat ayunan tangan mulai.
+		var dir := _cradle.aim_direction().rotated(lerpf(half, -half, t))
+		var st := CradleStar.fire(arena.projectile_layer(), arena, _cradle.fingertip(false), dir,
+			ArenaConfig.CRADLE_SUB_STAR_SPEED, false, ArenaConfig.CRADLE_SUB_STAR_RADIUS)
+		st.max_life = ArenaConfig.CRADLE_SUB_STAR_LIFE
+		st.release_ramp(ArenaConfig.CRADLE_SUB_STAR_ACCEL, ArenaConfig.CRADLE_SUB_STAR_MAX_SPEED)
+		st.play_spawn_sfx()
+		_swarm_stars.append(st)
+		_sub_spawned += 1
 
 
 ## Ancang-ancang: melambat, tangan tetap membidik Bara. Serangan sudah dipilih
@@ -586,6 +643,8 @@ static func _cradle_pose_for(attack: StringName) -> StringName:
 
 ## Bersihkan sisa-sisa serangan sebelumnya sebelum serangan baru dimulai.
 func _reset_cradle_attack() -> void:
+	_sub_pending = false
+	_sub_active = false
 	_shots_done = 0
 	_shot_fired = false
 	_swarm_spawned = 0
@@ -1030,15 +1089,41 @@ func _aim_cradle(dt: float, pl: ArenaActor) -> void:
 		_cradle.aim(pl.center() - _cradle.global_position, dt)
 
 
+## Berapa serangan lagi yang harus dipakai Cradle sebelum `attack` boleh dipakai
+## lagi: default CRADLE_ATTACK_COOLDOWN, atau angka khusus di CRADLE_ATTACK_COOLDOWN_OVERRIDE.
+func _attack_cooldown(attack: StringName) -> int:
+	return int(ArenaConfig.CRADLE_ATTACK_COOLDOWN_OVERRIDE.get(String(attack), ArenaConfig.CRADLE_ATTACK_COOLDOWN))
+
+
 func _pick_cradle_attack() -> StringName:
 	var list: Array = ArenaConfig.CRADLE_ATTACKS
 	var pick := &"attack"
 	if not list.is_empty():
-		pick = StringName(list[_rng.randi() % list.size()])
+		# Siap kalau belum pernah dipakai, atau sudah ada >= cooldown serangan LAIN
+		# sejak terakhir dipakai (_atk_count - terakhir - 1).
+		var ready: Array = []
+		for a in list:
+			var last: int = _atk_last.get(StringName(a), -1000000)
+			if _atk_count - last - 1 >= _attack_cooldown(StringName(a)):
+				ready.append(a)
+		if ready.is_empty():
+			# Cooldown disetel terlalu besar untuk jumlah serangan: ambil yang
+			# paling lama tidak dipakai, supaya bos tidak pernah macet.
+			var oldest: int = 1 << 60
+			for a in list:
+				var last: int = _atk_last.get(StringName(a), -1000000)
+				if last < oldest:
+					oldest = last
+					ready = [a]
+		pick = StringName(ready[_rng.randi() % ready.size()])
 	# Dicek lewat nama ANIMASI-nya: serangan yang animasinya belum dibuat
 	# otomatis jatuh ke cakaran, jadi menulis nama baru di CRADLE_ATTACKS tidak
 	# pernah membuat bos macet.
-	return pick if _cradle.has_pose(_cradle_pose_for(pick)) else &"attack"
+	if not _cradle.has_pose(_cradle_pose_for(pick)):
+		pick = &"attack"
+	_atk_last[pick] = _atk_count
+	_atk_count += 1
+	return pick
 
 
 # ------------------------------------------------------------------ Tiang Dunia
@@ -1537,6 +1622,12 @@ func _player() -> ArenaActor:
 
 
 # ------------------------------------------------------------------ kena / mati
+
+## Bos hanya kebal status STUN. SLOW (termasuk beku 0.0), knockback, dan cara
+## lain yang ditulis senjata sendiri tetap kena.
+func _resists_status(kind: int) -> bool:
+	return is_boss and kind == Status.STUN
+
 
 func _modify_knockback(force: float) -> float:
 	# Saat menebas/ancang-ancang musuh lebih "berat" supaya tidak terlempar jauh.

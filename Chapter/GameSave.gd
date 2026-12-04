@@ -14,7 +14,7 @@ extends RefCounted
 ## Pakai:
 ##     GameSave.simpan(1, Bab1.BEAT_VENTILASI, {"ventilasi_bersih": true})
 ##     if GameSave.ada():
-##         var data := GameSave.muat()      # {"bab": 1, "beat": "...", "cerita": {...}, "inventory": {...}}
+##         var data := GameSave.muat()      # {"bab": 1, "beat": "...", "cerita": {...}, "inventory": {...}, "equipment": {...}}
 
 const PATH := "user://simpanan_wijayakusuma.cfg"
 
@@ -39,6 +39,10 @@ static func simpan(bab: int, beat: String, cerita: Dictionary = {}) -> void:
 	var tas := Inventory.to_save()
 	for id: String in tas:
 		cfg.set_value("inventory", id, tas[id])
+	# Senjata terpasang (bagian baru juga; simpanan lama = tidak pakai senjata).
+	var pasang := Inventory.equipment_to_save()
+	for tombol: String in pasang:
+		cfg.set_value("equipment", tombol, pasang[tombol])
 	var err := cfg.save(PATH)
 	if err != OK:
 		push_warning("GameSave: gagal menyimpan (%d)" % err)
@@ -68,6 +72,9 @@ static func muat() -> Dictionary:
 	var tas := {}
 	for id in cfg.get_section_keys("inventory") if cfg.has_section("inventory") else []:
 		tas[id] = int(cfg.get_value("inventory", id, 0))
+	var pasang := {}
+	for tombol in cfg.get_section_keys("equipment") if cfg.has_section("equipment") else []:
+		pasang[tombol] = String(cfg.get_value("equipment", tombol, ""))
 	return {
 		"bab": int(cfg.get_value("info", "bab", 1)),
 		"beat": String(cfg.get_value("info", "beat", "")),
@@ -75,6 +82,7 @@ static func muat() -> Dictionary:
 		"skor": int(cfg.get_value("info", "skor", 0)),
 		"cerita": cerita,
 		"inventory": tas,
+		"equipment": pasang,
 	}
 
 

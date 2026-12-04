@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="RecipeData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://data/RecipeData.gd" id="1"]
+[ext_resource type="Resource" path="res://data/items/mata_kapak.tres" id="2"]
+[ext_resource type="Resource" path="res://data/items/getah_dukun.tres" id="3"]
+[ext_resource type="Resource" path="res://data/items/serpihan_kala.tres" id="4"]
+[ext_resource type="Resource" path="res://data/items/masamura.tres" id="5"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Masamura"
+inputs = {
+ExtResource("2"): 5,
+ExtResource("3"): 3,
+ExtResource("4"): 1
+}
+output = ExtResource("5")
+output_amount = 1

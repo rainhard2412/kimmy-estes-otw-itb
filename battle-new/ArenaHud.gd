@@ -141,6 +141,16 @@ func _draw_slots(vs: Vector2) -> void:
 		{"action": ArenaInput.ULT, "name": "ULTI", "cd": player.cd_ult, "max": ArenaConfig.ULT_COOLDOWN, "cost": ArenaConfig.ULT_MANA, "col": Color(1.0, 0.85, 0.3)},
 		{"action": ArenaInput.DASH, "name": "Dash", "cd": player.cd_dash, "max": ArenaConfig.DASH_COOLDOWN, "cost": 0.0, "col": Color(0.55, 0.85, 1.0)},
 	]
+	# Tombol yang dipakai senjata: nama, cooldown & biaya mana milik senjata itu.
+	for pair in [[0, "lmb"], [1, "rmb"]]:
+		var info: Array = player.weapon_slot_info(pair[1])
+		if info.is_empty():
+			continue
+		var s: Dictionary = slots[pair[0]]
+		s["name"] = info[0]
+		s["max"] = info[1]
+		s["cost"] = info[2]
+		s["weapon"] = true
 	var box := 22.0
 	var gap := 6.0
 	var total := slots.size() * box + (slots.size() - 1) * gap
@@ -157,8 +167,11 @@ func _draw_slots(vs: Vector2) -> void:
 		var ready: bool = cd <= 0.0 and player.mana >= cost
 		draw_rect(Rect2(pos, Vector2(box, box)), COLOR_PANEL)
 		draw_rect(Rect2(pos, Vector2(box, box)), col if ready else COLOR_DIM, false, 1.0)
-		# Isi tengah: ikon sederhana per slot
-		_draw_slot_icon(i, pos + Vector2(box, box) * 0.5, col if ready else COLOR_DIM)
+		# Isi tengah: ikon sederhana per slot (senjata = ikon pedang)
+		if s.get("weapon", false):
+			_draw_weapon_icon(pos + Vector2(box, box) * 0.5, col if ready else COLOR_DIM)
+		else:
+			_draw_slot_icon(i, pos + Vector2(box, box) * 0.5, col if ready else COLOR_DIM)
 		# Jam cooldown (menyapu searah jarum jam)
 		if cd > 0.0 and cd_max > 0.0:
 			var frac := clampf(cd / cd_max, 0.0, 1.0)
@@ -174,9 +187,19 @@ func _draw_slots(vs: Vector2) -> void:
 		# Nama tombol (mengikuti setting pemain)
 		var key := ArenaInput.slot_text(s["action"], 0)
 		_text_center(pos + Vector2(box * 0.5, box + 1.0), _short_key(key), COLOR_TEXT, 6)
+		# Nama senjata di atas slot, supaya pemain tahu apa yang terpasang.
+		if s.get("weapon", false):
+			_text_center(pos + Vector2(box * 0.5, -8.0), String(s["name"]), col, 6)
 		# Biaya mana di pojok
 		if cost > 0.0:
 			_text(pos + Vector2(1.0, -1.0), "%d" % int(cost), COLOR_MANA.lightened(0.3), 6)
+
+
+## Ikon pedang sederhana untuk slot yang dipakai senjata.
+func _draw_weapon_icon(c: Vector2, col: Color) -> void:
+	draw_line(c + Vector2(-4, 4), c + Vector2(4, -4), col, 1.0)
+	draw_line(c + Vector2(2, -4), c + Vector2(5, -2), col, 1.0)
+	draw_line(c + Vector2(-5, 2), c + Vector2(-2, 5), col, 1.0)
 
 
 func _draw_slot_icon(i: int, c: Vector2, col: Color) -> void:

@@ -11,6 +11,10 @@ extends ArenaActor
 ##   ultimate: minta arena membuka minigame drum, lalu dentuman melingkar.
 ##   guard   : tahan tombol guard -> damage dikurangi, gerak melambat, mana terkuras.
 ##
+## Senjata (Inventory.equipped) bisa mengganti tombol serang / skill 1: kalau
+## tombolnya dipakai senjata, aksinya milik senjata itu (lihat WeaponAction);
+## kalau tidak, aksi bawaan di bawah ini yang jalan.
+##
 ## Arena yang memerintah skill (lihat BattleArena.gd); di sini hanya aksinya.
 
 signal attacked(dir: Vector2)
@@ -18,7 +22,9 @@ signal skill_used(index: int)
 signal mana_changed(mana: float, max_mana: float)
 signal hp_changed(hp: int, max_hp: int)
 
-enum State { FREE, DASH, SKILL1, CASTING, DEAD }
+## WEAPON = gerak Bara dipegang aksi senjata (mis. tusukan A Certain Lance):
+## input gerak, dash, guard, skill & ultimate tidak jalan sampai aksinya selesai.
+enum State { FREE, DASH, SKILL1, CASTING, DEAD, WEAPON }
 
 ## Kemiringan maksimal badan saat melaju (radian).
 const LEAN_MAX := 0.1
@@ -54,6 +60,12 @@ var _tick := 0.0
 ## Sisa kebal KHUSUS setelah kena pukul (bukan dash/skill). Serangan yang
 ## menembus dodge (laser attack_6) hanya dihalangi kebal jenis ini.
 var _hurt_invuln := 0.0
+## Senjata yang dipasang saat arena dibuat: "lmb"/"rmb" -> WeaponData.
+## Disalin sekali supaya mengubah tas di tengah pertarungan tidak mengacaukannya.
+var _weapons := {}
+## Salinan aksi per tombol (state animasi/target tidak dibagi antar tombol atau
+## antar arena): "lmb"/"rmb" -> WeaponAction.
+var _actions := {}
 
 
 func _init() -> void:
@@ -68,6 +80,11 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	for b in ["lmb", "rmb"]:
+		var w := Inventory.weapon_on(b)
+		if w != null and w.action != null:
+			_weapons[b] = w
+			_actions[b] = w.action.duplicate()
 	rig.play(&"idle")
 	hp_changed.emit(hp, max_hp)
 	mana_changed.emit(mana, ArenaConfig.MANA_MAX)
@@ -82,6 +99,7 @@ func _physics_process(delta: float) -> void:
 	_state_time += dt
 	_cool_down(dt)
 	_regen_mana(dt)
+	_tick_weapons(dt)
 
 	match state:
 		State.FREE:
@@ -90,6 +108,8 @@ func _physics_process(delta: float) -> void:
 			_process_dash(dt)
 		State.SKILL1:
 			_process_skill1(dt)
+		State.WEAPON:
+			pass   # kecepatan diatur aksi senjata di _tick_weapons()
 		State.CASTING:
 			# Selama minigame drum Bara mengambang di tempat, aman.
 			velocity = velocity.lerp(Vector2.ZERO, 1.0 - exp(-6.0 * dt))
@@ -220,10 +240,79 @@ func _spawn_afterimages(dt: float, tint: Color) -> void:
 			ArenaFx.afterimage(arena.fx_layer(), rig.sprite(), tint)
 
 
+# ------------------------------------------------------------------ senjata
+
+## Senjata di tombol ini (null = aksi bawaan). "lmb" = serang, "rmb" = skill 1.
+func weapon(button: String) -> WeaponData:
+	return _weapons.get(button)
+
+
+## Aksi senjata di tombol ini (null = aksi bawaan).
+func weapon_action(button: String) -> WeaponAction:
+	return _actions.get(button)
+
+
+## Senjata di tombol ini boleh ditahan? (bawaan: serangan dasar boleh, skill tidak)
+func weapon_repeats(button: String) -> bool:
+	var act: WeaponAction = _actions.get(button)
+	return act != null and act.repeat_on_hold
+
+
+## Senjata di tombol ini punya bunyi sendiri? (arena tidak usah berbunyi)
+func weapon_has_own_sfx(button: String) -> bool:
+	var act: WeaponAction = _actions.get(button)
+	return act != null and act.own_sfx
+
+
+## Nama & cooldown untuk slot HUD. [nama, cooldown penuh] atau [] kalau bawaan.
+func weapon_slot_info(button: String) -> Array:
+	var w: WeaponData = _weapons.get(button)
+	if w == null:
+		return []
+	var act: WeaponAction = _actions[button]
+	return [w.label(), act.cooldown, act.mana_cost]
+
+
+## Pakai senjata di tombol ini. false = tidak bisa (cooldown, mana, sedang sibuk).
+func _use_weapon(button: String) -> bool:
+	var act: WeaponAction = _actions.get(button)
+	if act == null or not is_alive() or state != State.FREE:
+		return false
+	var cd := cd_attack if button == "lmb" else cd_skill1
+	if cd > 0.0 or mana < act.mana_cost or act.is_running():
+		return false
+	if not act.start(self, aim_direction(), button):
+		return false
+	spend_mana(act.mana_cost)
+	_calm = 0.0
+	# Cooldown mulai dihitung sejak DITEKAN (bukan sejak animasinya habis).
+	if button == "lmb":
+		cd_attack = act.cooldown
+	else:
+		cd_skill1 = act.cooldown
+	return true
+
+
+func _tick_weapons(dt: float) -> void:
+	for act: WeaponAction in _actions.values():
+		if act.is_running():
+			act.tick(self, dt)
+
+
+## Hentikan semua aksi senjata (Bara mati / arena ditutup).
+func cancel_weapons() -> void:
+	for act: WeaponAction in _actions.values():
+		if act.is_running():
+			act.stop(self)
+
+
 # ------------------------------------------------------------------ serangan dasar (auto-aim)
 
-## Tembak musuh terdekat. Mengembalikan true kalau benar-benar menembak.
+## Tembak musuh terdekat (atau pakai senjata LMB kalau ada).
+## Mengembalikan true kalau benar-benar menyerang.
 func try_attack() -> bool:
+	if _actions.has("lmb"):
+		return _use_weapon("lmb")
 	if not is_alive() or cd_attack > 0.0:
 		return false
 	if state != State.FREE and state != State.DASH:
@@ -267,6 +356,8 @@ func nearest_enemy(range_limit := 1e9) -> ArenaActor:
 # ------------------------------------------------------------------ skill 1 (bidik manual)
 
 func try_skill1() -> bool:
+	if _actions.has("rmb"):
+		return _use_weapon("rmb")
 	if state != State.FREE or not is_alive() or cd_skill1 > 0.0:
 		return false
 	if mana < ArenaConfig.SKILL1_MANA:
@@ -452,6 +543,7 @@ func heal(amount: int) -> void:
 
 
 func _die() -> void:
+	cancel_weapons()
 	state = State.DEAD
 	guarding = false
 	velocity = Vector2.ZERO

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RecipeData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://data/RecipeData.gd" id="1"]
+[ext_resource type="Resource" path="res://data/items/ujung_tombak.tres" id="2"]
+[ext_resource type="Resource" path="res://data/items/bulu_panah.tres" id="3"]
+[ext_resource type="Resource" path="res://data/items/a_certain_lance.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+display_name = "A Certain Lance"
+inputs = {
+ExtResource("2"): 4,
+ExtResource("3"): 6
+}
+output = ExtResource("4")
+output_amount = 1

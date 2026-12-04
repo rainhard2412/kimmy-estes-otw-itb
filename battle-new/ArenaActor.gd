@@ -34,7 +34,16 @@ var free_of_walls := false
 var knock := Vector2.ZERO
 var rig: PoseAnimator
 
+## Status sementara dari serangan (senjata Bara, nanti mungkin musuh juga).
+##   DOT  : value = damage per detik (bakar / racun / darah, cuma beda warna)
+##   SLOW : value = pengali kecepatan gerak (0.5 = setengah, 0.0 = beku)
+##   STUN : tidak bisa bertindak (ArenaEnemy membekukan AI-nya). Bos kebal.
+## Kena status yang sama lagi = durasinya diperbarui, nilainya diganti.
+enum Status { DOT, SLOW, STUN }
+
 var _invuln := 0.0
+## Status -> {"time": sisa detik, "value": angka, "acc": sisa damage pecahan}.
+var _statuses := {}
 
 
 func _init() -> void:
@@ -104,11 +113,66 @@ func _on_hurt(_dealt: int, _from_dir: Vector2, _knockback: float) -> void:
 	pass
 
 
+# ------------------------------------------------------------------ status
+
+## Tempel status selama `duration` detik waktu dunia. false = ditolak (sudah
+## mati, durasi 0, atau aktor ini kebal status itu, mis. bos terhadap STUN).
+func apply_status(kind: int, duration: float, value := 0.0) -> bool:
+	if not is_alive() or duration <= 0.0 or _resists_status(kind):
+		return false
+	var s: Dictionary = _statuses.get(kind, {"time": 0.0, "acc": 0.0})
+	s["time"] = maxf(float(s["time"]), duration)
+	s["value"] = value
+	_statuses[kind] = s
+	return true
+
+
+func has_status(kind: int) -> bool:
+	return _statuses.has(kind)
+
+
+func is_stunned() -> bool:
+	return _statuses.has(Status.STUN)
+
+
+## Pengali kecepatan gerak dari SLOW (1.0 kalau tidak sedang lambat).
+func move_speed_mult() -> float:
+	var s: Dictionary = _statuses.get(Status.SLOW, {})
+	return clampf(float(s.get("value", 1.0)), 0.0, 1.0)
+
+
+## Override: tolak status tertentu (ArenaEnemy: bos menolak STUN).
+func _resists_status(_kind: int) -> bool:
+	return false
+
+
+func _tick_statuses(dt: float) -> void:
+	if _statuses.is_empty():
+		return
+	var dot: Dictionary = _statuses.get(Status.DOT, {})
+	if not dot.is_empty() and is_alive():
+		dot["acc"] = float(dot["acc"]) + float(dot["value"]) * dt
+		var n := floori(float(dot["acc"]))
+		if n > 0:
+			dot["acc"] = float(dot["acc"]) - n
+			# shortcut: DOT langsung ke HP, tidak lewat hurt() (tanpa knockback,
+			# kebal, angka damage, statistik damage_dealt). Ganti kalau perlu tampil.
+			hp = maxi(hp - n, 0)
+			damaged.emit(self, n)
+			if hp <= 0:
+				_die()
+	for kind in _statuses.keys():
+		_statuses[kind]["time"] = float(_statuses[kind]["time"]) - dt
+		if float(_statuses[kind]["time"]) <= 0.0:
+			_statuses.erase(kind)
+
+
 ## Override: animasi mati. Panggil super._die() supaya sinyal terkirim.
 func _die() -> void:
 	if dead:
 		return
 	dead = true
+	_statuses.clear()
 	collision_layer = 0
 	collision_mask = 0
 	died.emit(self)
@@ -118,8 +182,10 @@ func _die() -> void:
 ## lalu jaga tetap di dalam arena. `dt` = waktu dunia.
 func step_motion(dt: float, knock_drag := 7.0) -> void:
 	_invuln = maxf(_invuln - dt, 0.0)
+	_tick_statuses(dt)
 	rig.time_scale = time_scale()
-	var motion := (velocity + knock) * dt
+	# SLOW memperlambat gerak sendiri; dorongan serangan tetap utuh.
+	var motion := (velocity * move_speed_mult() + knock) * dt
 	if motion.length_squared() > 0.000001:
 		var col := move_and_collide(motion)
 		if col != null:

@@ -13,7 +13,7 @@ const ArenaScene := preload("res://battle-new/BattleArena.tscn")
 var failures := 0
 var checks := 0
 var sections_done := 0
-const EXPECTED_SECTIONS := 10
+const EXPECTED_SECTIONS := 11
 
 
 func check(cond: bool, msg: String) -> void:
@@ -55,6 +55,8 @@ func _ready() -> void:
 	print("
 === A Cradle: attack_6 (laser) ===")
 	await test_cradle_lasers(); sections_done += 1
+	print("\n=== A Cradle: sub_attack ===")
+	await test_cradle_sub_attack(); sections_done += 1
 	check(sections_done == EXPECTED_SECTIONS, "setiap bagian tes selesai sampai akhir")
 	print("\n%d pemeriksaan, %s" % [checks, "SEMUA LULUS" if failures == 0 else "%d GAGAL" % failures])
 	get_tree().quit(1 if failures else 0)
@@ -646,6 +648,14 @@ func test_waves() -> void:
 
 # ------------------------------------------------------------------ A Cradle
 
+func _uniq(a: Array) -> Array:
+	var out: Array = []
+	for x in a:
+		if not out.has(x):
+			out.append(x)
+	return out
+
+
 func test_cradle() -> void:
 	var r := await arena_with([ArenaWaves.cradle()])
 	var a: BattleArena = r[0]
@@ -670,6 +680,19 @@ func test_cradle() -> void:
 	pl._invuln = 0.0
 	await frames(2)
 	check(pl.hp < hp0, "menyentuh TANGAN melukai (%d -> %d)" % [hp0, pl.hp])
+
+	# Cooldown serangan: jarak antar pemakaian serangan yang sama >= cooldown-nya
+	# (default, atau angka khusus di CRADLE_ATTACK_COOLDOWN_OVERRIDE).
+	var picks: Array[StringName] = []
+	for i in 60:
+		picks.append(c._pick_cradle_attack())
+	var no_repeat := true
+	for i in picks.size():
+		for j in range(maxi(i - 10, 0), i):
+			if picks[j] == picks[i] and i - j - 1 < c._attack_cooldown(picks[i]):
+				no_repeat = false
+	check(no_repeat, "cooldown serangan: tiap serangan menunggu cooldown-nya (default %d, ada penimpa per serangan)" % ArenaConfig.CRADLE_ATTACK_COOLDOWN)
+	check(_uniq(picks).size() >= 4, "cooldown serangan: semua serangan tetap muncul (%d jenis)" % _uniq(picks).size())
 
 	# Lengan tidak pernah melar.
 	var arm: Node2D = rig.get_node("%ArmL")
@@ -990,6 +1013,76 @@ func test_cradle_attacks() -> void:
 	check(count_cradle_stars(a) == 0, "semua bintang lenyap saat Cradle mati")
 	await kill_arena(a)
 
+
+
+## sub_attack: tengah jeda sehabis serangan, bintang besar menyebar searah bidikan lengan.
+func test_cradle_sub_attack() -> void:
+	var r := await arena_with([ArenaWaves.cradle()], true)
+	var a: BattleArena = r[0]
+	var pl: ArenaActor = r[1]
+	var c: ArenaEnemy = r[2]
+	if not c._cradle.has_pose(&"sub_attack"):
+		check(false, "animasi sub_attack ada di ACradleModel.tscn")
+		await kill_arena(a)
+		return
+	# Lemparan peluang: ada yang kena & ada yang tidak (peluang 0..1, bukan 0 / 1).
+	var yes := 0
+	for i in 60:
+		c._enter(ArenaEnemy.State.RECOVER)
+		if c._sub_pending:
+			yes += 1
+	check(yes > 0 and yes < 60, "sub_attack: lemparan peluang tiap serangan selesai (%d/60 kena)" % yes)
+
+	# Dipaksa kena; Bara jauh supaya Cradle tidak mencakar selama diuji.
+	place(c, Vector2(480, 150))
+	pl.global_position = Vector2(480, 450)
+	pl.velocity = Vector2.ZERO
+	c._attack_cd = ArenaConfig.CRADLE_COOLDOWN * (1.0 - ArenaConfig.CRADLE_SUB_ATTACK_AT) + 0.2
+	c._sub_pending = true
+	await frames(2)
+	check(not c._sub_active, "sub_attack: belum mulai sebelum separuh jeda")
+	c._attack_cd = ArenaConfig.CRADLE_COOLDOWN * (1.0 - ArenaConfig.CRADLE_SUB_ATTACK_AT) - 0.01
+	var mark := c._cradle.marker_time(&"sub_attack", &"start_spawn_star")
+	var started := false
+	var early := false
+	var seen: Array[CradleStar] = []
+	var first_speed := 0.0
+	var last_speed := 0.0
+	var max_dev := 0.0
+	var dev_samples := 0
+	for i in 200:
+		await get_tree().physics_frame
+		started = started or c._sub_active
+		var n := 0
+		for x in a.projectile_layer().get_children():
+			if x is CradleStar and (x as CradleStar)._phase == CradleStar.Phase.RAMP:
+				n += 1
+				var st := x as CradleStar
+				if not seen.has(st):
+					seen.append(st)
+					if seen.size() == 1:
+						first_speed = st.velocity.length()
+						if c._cradle.anim_position() < mark:
+							early = true
+					var aim := c._cradle.aim_direction()
+					max_dev = maxf(max_dev, absf(rad_to_deg(aim.angle_to(st.velocity))))
+					dev_samples += 1
+				elif st == seen[0]:
+					last_speed = st.velocity.length()
+		if not c._sub_active and started:
+			break
+	check(started, "sub_attack: mulai di tengah jeda")
+	check(seen.size() >= 5, "sub_attack: memunculkan bintang besar (%d)" % seen.size())
+	check(not early, "sub_attack: bintang baru muncul setelah penanda start_spawn_star")
+	var half := ArenaConfig.CRADLE_SUB_FAN_DEGREES * 0.5
+	check(dev_samples > 0 and max_dev <= half + 15.0,
+		"sub_attack: bintang menyebar dalam kipas searah bidikan lengan (simpangan maks %.0f derajat, kipas +-%.0f)" % [max_dev, half])
+	check(last_speed > first_speed * 3.0,
+		"sub_attack: laju bintang naik eksponensial (%.0f -> %.0f px/dtk)" % [first_speed, last_speed])
+	check(seen.size() > 0 and seen[0].radius == ArenaConfig.CRADLE_SUB_STAR_RADIUS and seen[0].max_life == ArenaConfig.CRADLE_SUB_STAR_LIFE,
+		"sub_attack: bintang diperbesar & umurnya dari config")
+	check(not c._sub_active, "sub_attack: selesai (animasi habis) dan Cradle kembali bebas menyerang")
+	await kill_arena(a)
 
 
 ## attack_6: empat laser dari samping Bara, bidikan menebak gerak Bara.

@@ -15,7 +15,7 @@ extends Node2D
 ## Semua angka di ArenaConfig (CRADLE_SWARM_*). Ukuran bintang = hitbox-nya;
 ## gambar & ekor diskalakan supaya yang tampak = yang melukai.
 
-enum Phase { OUT, SLOW, CHASE, STRAIGHT, HOME }
+enum Phase { OUT, SLOW, CHASE, STRAIGHT, HOME, RAMP }
 
 var arena: BattleArena = null
 var velocity := Vector2.ZERO
@@ -24,6 +24,8 @@ var damage := 4
 var knockback := 90.0
 var out_speed := 150.0    ## laju fase SEBAR bintang ini (diacak saat dibuat)
 var max_life := ArenaConfig.CRADLE_SWARM_MAX_LIFE   ## umur (detik); tiap serangan mengisi sendiri
+var ramp_accel := 0.0     ## fase RAMP: laju = out_speed x exp(ramp_accel x umur)
+var ramp_max_speed := 0.0 ## fase RAMP: batas atas laju
 var hum := true          ## false = tanpa dengung (attack_5 punya bunyi ledakannya sendiri)
 
 var _phase := Phase.OUT
@@ -87,6 +89,16 @@ func release_homing() -> void:
 	_held = false
 	_life = 0.0
 	_phase = Phase.HOME
+
+
+## Fase RAMP (sub_attack): arah lurus & tetap, lajunya naik EKSPONENSIAL dari
+## `speed` awal (parameter fire) sampai `max_speed`.
+func release_ramp(accel: float, max_speed: float) -> void:
+	_held = false
+	_life = 0.0
+	ramp_accel = accel
+	ramp_max_speed = max_speed
+	_phase = Phase.RAMP
 
 
 func _ready() -> void:
@@ -252,6 +264,8 @@ func _advance_phase(dt: float) -> void:
 			velocity = velocity.rotated(turn).normalized() * spd
 		Phase.STRAIGHT:
 			pass
+		Phase.RAMP:
+			velocity = velocity.normalized() * minf(out_speed * exp(ramp_accel * _life), ramp_max_speed)
 		Phase.HOME:
 			if pl == null or not pl.is_alive():
 				return
