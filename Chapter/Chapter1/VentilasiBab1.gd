@@ -23,6 +23,7 @@ extends ShipRoom
 var _sampah: Array[Node2D] = []
 var _sibuk := false
 var _nav: Bab1Navigator
+var _polish: RoomPolish
 
 
 func _ready() -> void:
@@ -33,6 +34,7 @@ func _ready() -> void:
 	_nav = Bab1Navigator.new()
 	add_child(_nav)
 	_nav.ikuti(player)
+	_polish = RoomPolish.attach(self, RoomPolish.Mode.VENTILASI)
 	var kotor := not ShipStory.ventilasi_bersih
 	_set_kotor(kotor)
 	if kotor:
@@ -130,8 +132,12 @@ func _on_tekanan(pas: bool, combo: int) -> void:
 			t.tween_property(pile, "modulate:a", 0.0, 0.3)
 		for fan in _kipas():
 			fan.dirt = 0.7 * (1.0 - float(combo) / BersihVentilasi.TARGET_BUKA)
+		if is_instance_valid(_polish):
+			_polish.kipas_pas(combo)
 		ShipCutscene.shake(self, camera, 1.2, 0.15)
 	else:
+		if is_instance_valid(_polish):
+			_polish.kipas_meleset()
 		ShipCutscene.shake(self, camera, 2.4, 0.3)
 		for pile in _sampah:
 			if pile.modulate.a < 1.0:
@@ -146,6 +152,8 @@ func _on_tekanan(pas: bool, combo: int) -> void:
 func _set_kotor(kotor: bool) -> void:
 	_zona.enabled = kotor
 	_debu.emitting = kotor
+	if is_instance_valid(_polish):
+		_polish.set_ventilasi_bersih(not kotor)
 	if kotor:
 		for fan in _kipas():
 			fan.dirt = 0.7

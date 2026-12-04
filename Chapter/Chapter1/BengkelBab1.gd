@@ -12,7 +12,13 @@ extends ShipRoom
 ##      - PUZZLE 2 "kaki ketuker": kabel ketuker antar soket; cabut dulu lalu
 ##        sambungkan ke soket kaki yang benar (juga cocok warna).
 ##   3. Dua-duanya beres -> ALARM DARURAT merah, pengumuman Reyhan, Haikal
-##      menugaskan Bara -> masuk pertarungan (babak PERANG).
+##      menugaskan Bara -> kamera ke wajah Bara ("Siap, dimengerti kapten!")
+##      -> kamera ke WAHANA (kaki naik ke kepala, mata menyala) -> PERANG.
+
+## Zoom kamera cutscene alarm (ruangan penuh kira-kira 0.5).
+const ZOOM_WAJAH := 4.0
+const ZOOM_WAHANA_KAKI := 2.6
+const ZOOM_WAHANA_KEPALA := 2.0
 
 @onready var _felix: Interactable = $Interaksi/Felix
 @onready var _tangan: Interactable = $Interaksi/PerbaikiTangan
@@ -21,6 +27,7 @@ extends ShipRoom
 
 var _sibuk := false
 var _nav: Bab1Navigator
+var _polish: RoomPolish
 
 
 func _ready() -> void:
@@ -28,6 +35,7 @@ func _ready() -> void:
 	_nav = Bab1Navigator.new()
 	add_child(_nav)
 	_nav.ikuti(player)
+	_polish = RoomPolish.attach(self, RoomPolish.Mode.BENGKEL)
 	# Selama cerita bengkel belum tuntas, pintu keluar hanya mengembalikan ke
 	# lorong (lewat titik simpan). Setelah alarm, pintu dimatikan: jalan cerita
 	# satu-satunya adalah pertarungan.
@@ -105,6 +113,8 @@ func _on_tangan(_pemain: Node2D) -> void:
 	if not is_inside_tree():
 		return
 	ShipStory.tangan_wahana_beres = true
+	if is_instance_valid(_polish):
+		_polish.set_tangan_beres()
 	Bab1Fx.teks_tengah(self, "Tangan WAHANA beres!", Color(0.6, 1.0, 0.7), 12)
 	_perbarui()
 	_perbarui_navigasi()
@@ -122,6 +132,8 @@ func _on_kaki(_pemain: Node2D) -> void:
 	if not is_inside_tree():
 		return
 	ShipStory.kaki_wahana_beres = true
+	if is_instance_valid(_polish):
+		_polish.set_kaki_beres()
 	Bab1Fx.teks_tengah(self, "Kaki WAHANA beres!", Color(0.6, 1.0, 0.7), 12)
 	_perbarui()
 	_perbarui_navigasi()
@@ -181,6 +193,8 @@ func _alarm_darurat() -> void:
 	Bab1Nav.kunci(_pintu_lorong)
 
 	var alarm := ShipCutscene.alarm_merah(self)
+	if is_instance_valid(_polish):
+		_polish.set_alarm(true)
 	var sirine := Bab1Fx.putar(self, Bab1Fx.BUNYI_ALARM, -8.0, true)
 	ShipCutscene.shake(self, camera, 2.5, 0.6)
 	await Bab1Fx.wait(self, 0.8)
@@ -199,6 +213,15 @@ func _alarm_darurat() -> void:
 	ShipCutscene.mark(self, haikal, "!", 0.6)
 	await Bab1Fx.wait(self, 0.25)
 
+	# Kamera diambil alih cutscene (ShipCamera biasanya memotret seluruh ruangan).
+	var cam := camera
+	cam.set_process(false)
+	var wajah_bara := bara.global_position + Vector2(0, -8)
+	dialog.line_started.connect(func(_i: int, baris: Dictionary) -> void:
+		if baris.get("action") == "sorot_bara":
+			# "Siap, dimengerti kapten!" — kamera mendekat ke wajah Bara.
+			Bab1Fx.sorot(self, cam, wajah_bara, ZOOM_WAJAH, 0.9))
+
 	await dialog.play([
 		ShipChars.line(ShipChars.HAIKAL,
 			"Bara, Felix lagi bersihin Batara Kala di tempat lain yang lebih ramai. Tolong kamu bersihkan yang di sekitar kapal perang kita. Ini darurat! Segera laksanakan!"),
@@ -206,13 +229,56 @@ func _alarm_darurat() -> void:
 			"Tapi capt, aku hanya menguasai dasarnya. Aku masih belum mahir."),
 		ShipChars.line(ShipChars.HAIKAL,
 			"Aku percaya padamu, Bara! Kamu pasti bisa. Aku akan membantu dengan Reyhan menggunakan kapal perang. Cukup lawan yang susah dijangkau saja!"),
-		ShipChars.line(ShipChars.BARA, "Siap, dimengerti kapten!"),
+		ShipChars.line(ShipChars.BARA, "Siap, dimengerti kapten!", {"action": "sorot_bara"}),
 	])
 	dialog.queue_free()
+	# Haikal tetap berdiri di samping Bara (tidak menghilang).
+
+	await _sorot_wahana(cam)
 	await Bab1Fx.redam(self, sirine, 0.5)
+	if is_instance_valid(_polish):
+		_polish.set_alarm(false)
 	alarm.queue_free()
 
 	await Bab1.lanjut(Bab1.PERANG)
+
+
+## Sesudah Bara menjawab: kamera berpindah ke WAHANA — dari kaki naik ke
+## kepalanya, matanya menyala — lalu layar memutih dan pertarungan dimulai.
+func _sorot_wahana(cam: Camera2D) -> void:
+	var wahana: Node2D = $Actors/Wahana
+	var kaki := wahana.global_position + Vector2(0, -30)
+	var kepala := wahana.global_position + Vector2(0, -124)
+	# Mata WAHANA: sedikit kanan-atas dari titik bidik kepala.
+	var mata := wahana.global_position + Vector2(8, -131)
+	await Bab1Fx.wait(self, 0.35)
+	# Potong cepat ke kaki WAHANA, lalu kamera naik pelan sambil menjauh sedikit.
+	await Bab1Fx.sorot(self, cam, kaki, ZOOM_WAHANA_KAKI, 0.8)
+	ShipCutscene.shake(self, cam, 1.5, 0.4)
+	await Bab1Fx.sorot(self, cam, kepala, ZOOM_WAHANA_KEPALA, 1.6, Tween.TRANS_SINE)
+	# Mata WAHANA menyala.
+	_kilau_mata(mata)
+	ShipCutscene.shake(self, cam, 3.0, 0.5)
+	await Bab1Fx.wait(self, 0.9)
+	var putih := Bab1Fx.tirai(self, Color(1, 1, 1, 0.0), 45)
+	await Bab1Fx.tween(self, putih, "color:a", 1.0, 0.45).finished
+
+
+## Kilatan kecil di mata WAHANA (digambar lewat kode, bukan aset baru).
+func _kilau_mata(di: Vector2) -> void:
+	var kilau := Node2D.new()
+	kilau.z_index = 80
+	kilau.global_position = di
+	add_child(kilau)
+	kilau.draw.connect(func() -> void:
+		kilau.draw_circle(Vector2.ZERO, 6.0, Color(0.4, 1.0, 0.9, 0.25))
+		kilau.draw_circle(Vector2.ZERO, 2.5, Color(0.8, 1.0, 1.0, 0.9))
+		kilau.draw_line(Vector2(-10, 0), Vector2(10, 0), Color(0.8, 1.0, 1.0, 0.8), 1.0)
+		kilau.draw_line(Vector2(0, -6), Vector2(0, 6), Color(0.8, 1.0, 1.0, 0.6), 1.0))
+	kilau.scale = Vector2.ONE * 0.2
+	var t := create_tween()
+	t.tween_property(kilau, "scale", Vector2.ONE * 1.3, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(kilau, "scale", Vector2.ONE, 0.2)
 
 
 ## Titik perbaikan hanya menampilkan "E"-nya selama masih ada kerjaan.

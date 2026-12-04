@@ -84,9 +84,11 @@ bilang `Bab1.lanjut(Bab1.<BABAK>)`, dan `Bab1.gd` yang memutuskan ke mana.
 | 3 | `KAMAR` | `KamarBab1.tscn` | Bara kaget bangun, Reyhan mendobrak pintu |
 | 4 | `VENTILASI` | `VentilasiBab1.tscn` | minigame bar hijau: 3 tekanan pas, "BRESHH!" + combo |
 | 5 | `LORONG` | `LorongBab1.tscn` | Haikal memanggil Bara ke bengkel |
-| 6 | `BENGKEL` | `BengkelBab1.tscn` | Felix memberi tugas, 2 puzzle kabel, lalu alarm darurat |
+| 6 | `BENGKEL` | `BengkelBab1.tscn` | Felix memberi tugas, 2 puzzle kabel, alarm darurat, lalu cutscene kamera: wajah Bara ("Siap, dimengerti kapten!") → WAHANA (kaki ke kepala, mata menyala) |
 | 7 | `PERANG` | `PerangBab1.tscn` | 5 Batara Kala dalam 3 gelombang, meriam Reyhan di gelombang 3 |
-| 8 | `PENUTUP` | `PenutupBab1.tscn` | foto bersama, lalu bocoran Bab 2 |
+| 8 | `PENUTUP` | `PenutupBab1.tscn` | hanggar W.A.H.A.N.A. (dibangun lewat kode): WAHANA mendarat, Bara melompat turun, kru menyambut dari atas; lalu bocoran Bab 2 |
+
+Karakter selain Bara (Reyhan di kamar, Haikal di lorong & bengkel) **tidak menghilang** setelah dialog: mereka tetap berdiri di tempatnya.
 
 ### Isi folder `Chapter1/`
 
@@ -172,7 +174,7 @@ Tidak menghalangi (semuanya sudah jalan), tapi kalau nanti gambarnya jadi:
 | Yang masih kotak/placeholder | Cara memasang gambarnya |
 |---|---|
 | Bara di dalam kapal (masih ikon Godot) | `DalamKapal/Shared/PlayerBara.tscn` → `texture` |
-| Bara & Felix di kotak dialog + foto penutup | `DalamKapal/Shared/ShipChars.gd` → `TEX_*` |
-| Foto rangkulan di penutup | `PenutupBab1.tscn` → `foto_bersama` di Inspector (kalau diisi, susunan per-karakter dilewati) |
+| Bara & Felix di kotak dialog + hanggar penutup | `DalamKapal/Shared/ShipChars.gd` → `TEX_*` |
+| Tata letak hanggar penutup (posisi WAHANA, kru, perabot) | `PenutupBab1.gd` → konstanta `POS_*`, `_perabot()` |
 | Sampah di ventilasi (poligon cokelat) | `VentilasiBab1.gd` → `_buat_sampah()` |
 | Papan & kabel di puzzle | `minigame/PuzzleKabel.gd` → `_draw()` |

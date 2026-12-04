@@ -81,7 +81,7 @@ func _mainkan_haikal() -> void:
 	])
 	dialog.queue_free()
 
-	ShipCutscene.leave(self, haikal)
+	# Haikal TETAP berdiri di lorong (tidak menghilang) setelah memanggil Bara.
 	_set_bengkel_terbuka(true)
 	_perbarui_navigasi()
 	Bab1.simpan(Bab1.LORONG)   # titik simpan: Haikal sudah memanggil
