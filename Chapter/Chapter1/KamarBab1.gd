@@ -140,8 +140,8 @@ func _mainkan_bangun() -> void:
 		ShipChars.line(ShipChars.BARA, "Mimpi apa aku barusan...", {"thought": true}),
 	])
 
-	# Reyhan pergi; kendali kembali ke pemain.
-	ShipCutscene.leave(self, reyhan)
+	# Reyhan TETAP berdiri di pintu (tidak menghilang): kapal ini ada orangnya,
+	# bukan panggung yang kosong begitu dialognya habis. Kendali kembali ke pemain.
 	bara.global_position = posisi_berdiri
 	sprite_bara.rotation = 0.0
 	sprite_bara.position = Vector2.ZERO

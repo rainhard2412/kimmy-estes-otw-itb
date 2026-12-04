@@ -114,3 +114,16 @@ static func teks_tengah(host: Node, teks: String, warna: Color, ukuran := 14,
 	t.tween_interval(lama)
 	t.tween_property(label, "modulate:a", 0.0, 0.25)
 	t.tween_callback(cl.queue_free)
+
+
+## Kamera cutscene: geser + zoom halus ke `titik` (koordinat dunia). Matikan
+## dulu _process kamera ruangan (cam.set_process(false)) supaya tidak melawan.
+static func sorot(host: Node, cam: Camera2D, titik: Vector2, zoom: float, lama: float,
+		trans := Tween.TRANS_CUBIC) -> void:
+	if not is_instance_valid(cam):
+		return
+	cam.position_smoothing_enabled = false
+	var t := host.create_tween().set_parallel(true)
+	t.tween_property(cam, "global_position", titik, lama).set_trans(trans).set_ease(Tween.EASE_IN_OUT)
+	t.tween_property(cam, "zoom", Vector2.ONE * zoom, lama).set_trans(trans).set_ease(Tween.EASE_IN_OUT)
+	await t.finished
