@@ -31,6 +31,7 @@ var _musik: AudioStreamPlayer
 
 func _siapkan() -> void:
 	waves = Bab1Waves.ch1_final()
+	collect_drops = true   # pertarungan sungguhan: bahan dibawa pulang ke kapal
 
 
 func _ready() -> void:

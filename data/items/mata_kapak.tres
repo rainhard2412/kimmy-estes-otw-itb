@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/ItemData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "mata_kapak"
+display_name = "Mata Kapak"
+description = "Bilah tumpul dari kapak Batara Kala. Berat dan masih tajam di satu sisi."
+kind = 0
+color = Color(0.8, 0.28, 0.26, 1)

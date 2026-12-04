@@ -71,7 +71,7 @@ static func tombak_test() -> Array[WaveData]:
 static func cradle_test() -> Array[WaveData]:
 	var out: Array[WaveData] = [
 		_wave([cradle()], "A CRADLE",
-			"kepalanya aman, TANGANNYA yang melukai. Tangan terangkat = cakaran datang"),
+			"Siapkan dashmu..."),
 	]
 	return out
 
@@ -201,6 +201,7 @@ static func _copy_into_arena(src: EnemyData) -> ArenaEnemyData:
 	d.telegraphs = src.telegraphs
 	d.windup_text = src.windup_text
 	d.unit_scene = src.unit_scene
+	d.drops = src.drops
 	return d
 
 

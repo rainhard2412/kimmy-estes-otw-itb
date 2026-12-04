@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/ItemData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ujung_tombak"
+display_name = "Ujung Tombak"
+description = "Ujung tombak yang patah saat menyeruduk. Logamnya aneh, tidak berkarat."
+kind = 0
+color = Color(0.85, 0.65, 0.2, 1)

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/ItemData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "pelat_kalpataru"
+display_name = "Pelat Kalpataru"
+description = "RESEP CONTOH. Pelat tambal buatan sendiri; belum ada gunanya, cuma untuk menguji meja rakit."
+kind = 1
+color = Color(0.45, 0.85, 1, 1)

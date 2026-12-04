@@ -14,20 +14,37 @@ uniform float intensity : hint_range(0.0, 4.0) = 1.0;
 // Lebar inti putih relatif terhadap pita.
 uniform float core_ratio : hint_range(0.0, 1.0) = 0.35;
 // Getaran energi yang mengalir sepanjang sinar.
-uniform float scroll_speed = 6.0;
-uniform float wave_density = 18.0;
-uniform float wave_strength : hint_range(0.0, 1.0) = 0.25;
+uniform float scroll_speed = 10.0;
+uniform float wave_density = 32.0;
+uniform float wave_strength : hint_range(0.0, 1.0) = 0.55;
 // Kedip cepat (0 = tanpa kedip).
 uniform float flicker : hint_range(0.0, 1.0) = 0.12;
 // Panjang sinar dalam px, supaya pola gelombang tidak ikut meregang.
 uniform float beam_length = 1400.0;
+// Riak yang merambat dari pangkal: ripple_pos = posisi muka gelombang (px dari
+// pangkal, < 0 = tidak ada), ripple_amp = simpangan melintang di pangkal (0..1,
+// pecahan setengah tinggi rect), meluruh sejauh ripple_decay px & ekornya
+// ripple_trail px di belakang muka; ripple_wavelength = panjang gelombang (px).
+uniform float ripple_pos = -1.0;
+uniform float ripple_amp = 0.0;
+uniform float ripple_decay = 350.0;
+uniform float ripple_trail = 260.0;
+uniform float ripple_wavelength = 70.0;
 
 void fragment() {
-	float across = abs(UV.y - 0.5) * 2.0;          // 0 di tengah, 1 di tepi rect
+	float along_px = UV.x * beam_length;
+	// Muka gelombang menyapu sinar: di belakang muka (d >= 0) sinar bergoyang
+	// melintang, amplitudo terbesar di pangkal dan menyusut ke ujung.
+	float rd = ripple_pos - along_px;
+	float y_off = 0.0;
+	if (rd >= 0.0 && ripple_pos >= 0.0) {
+		float env = exp(-along_px / ripple_decay) * exp(-rd / ripple_trail) * smoothstep(0.0, 12.0, rd);
+		y_off = ripple_amp * env * sin(rd / ripple_wavelength * 6.2831);
+	}
+	float across = abs((UV.y - 0.5) * 2.0 - y_off); // 0 di tengah, 1 di tepi rect
 	float half_w = max(width, 0.0001);
 	float d = across / half_w;                      // 0 di tengah, 1 di tepi pita
 
-	float along_px = UV.x * beam_length;
 	float wave = sin(along_px / wave_density - TIME * scroll_speed * 6.2831);
 	float wobble = 1.0 + wave * wave_strength;
 

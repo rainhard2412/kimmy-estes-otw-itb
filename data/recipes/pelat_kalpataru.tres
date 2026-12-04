@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RecipeData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://data/RecipeData.gd" id="1"]
+[ext_resource type="Resource" path="res://data/items/serpihan_kala.tres" id="2"]
+[ext_resource type="Resource" path="res://data/items/mata_kapak.tres" id="3"]
+[ext_resource type="Resource" path="res://data/items/pelat_kalpataru.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Pelat Kalpataru (contoh)"
+inputs = {
+ExtResource("2"): 3,
+ExtResource("3"): 1
+}
+output = ExtResource("4")
+output_amount = 1

@@ -916,6 +916,10 @@ func test_cradle_attacks() -> void:
 		if c.state == ArenaEnemy.State.RECOVER:
 			break
 	var rn := ArenaConfig.CRADLE_RING_COUNT
+	var any_hum := false
+	for st in c._swarm_stars:
+		any_hum = any_hum or (is_instance_valid(st) and st.hum)
+	check(not any_hum and last_n > 0, "attack_5: bintang ledakan tanpa dengung (bunyinya dari play_burst_sfx)")
 	check(ring_angles.size() == ArenaConfig.CRADLE_RING_BURSTS and last_n == rn * ArenaConfig.CRADLE_RING_BURSTS,
 		"attack_5: %d ledakan x %d bintang (dapat %d ledakan, %d bintang)" % [ArenaConfig.CRADLE_RING_BURSTS, rn, ring_angles.size(), last_n])
 	# Pergeseran antar ledakan = CRADLE_RING_ROTATION (-1 = setengah celah).
@@ -971,10 +975,13 @@ func test_cradle_attacks() -> void:
 		pl.global_position += c._cradle.hand_center(true) - pl.center()
 		var hp_before := pl.hp
 		c._cradle_contact(pl)
-		if atk == &"attack_4":
-			check(pl.hp == hp_before, "tangan tidak melukai selama attack_4 (hitbox mati)")
+		if atk == &"attack":
+			check(pl.hp == hp_before, "tangan TIDAK melukai saat windup cakaran")
+			c.state = ArenaEnemy.State.ATTACK
+			c._cradle_contact(pl)
+			check(pl.hp < hp_before, "tangan melukai saat cakaran (attack)")
 		else:
-			check(pl.hp < hp_before, "tangan tetap melukai saat cakaran")
+			check(pl.hp == hp_before, "tangan tidak melukai saat %s" % atk)
 	a.invincible = true
 	# Cradle mati -> semua bintangnya ikut hilang (maksimal setelah beberapa frame).
 	c._invuln = 0.0
@@ -1000,6 +1007,10 @@ func test_cradle_lasers() -> void:
 	l.tell(1.0)
 	l.advance(0.0)
 	var w_tell := l.current_half_width()
+	l.tell(0.5)
+	l.advance(0.0)
+	check(l.current_half_width() > 11.0,
+		"laser: tell melebar cepat (eksponen), separuh tell sudah hampir penuh (%.1f)" % l.current_half_width())
 	l.fire()
 	l.advance(0.0)
 	var w_fire := l.current_half_width()
@@ -1047,6 +1058,7 @@ func test_cradle_lasers() -> void:
 	var shots_at: Array[float] = []
 	var last_shots := 0
 	var fire_anim_at := -1.0
+	var homing_seen := 0
 	for i in 900:
 		await get_tree().physics_frame
 		if c.state == ArenaEnemy.State.ATTACK and c._shots_done > last_shots:
@@ -1054,6 +1066,9 @@ func test_cradle_lasers() -> void:
 				fire_anim_at = c._cradle.anim_position()
 			shots_at.append(c._state_time)
 			last_shots = c._shots_done
+			for st in c._swarm_stars:
+				if is_instance_valid(st) and st._phase == CradleStar.Phase.HOME:
+					homing_seen += 1
 		# Selama tell Cradle sengaja DIAM (garis bidiknya harus beku), jadi yang
 		# diperiksa hanya saat ia bebas mengikuti Bara.
 		if c._laser_locked == Vector2.INF and c._laser_snap_t > ArenaConfig.CRADLE_LASER_SNAP_TIME + 0.02 				and (c.state == ArenaEnemy.State.WINDUP or c.state == ArenaEnemy.State.ATTACK):
@@ -1076,7 +1091,11 @@ func test_cradle_lasers() -> void:
 	for i in range(1, shots_at.size()):
 		gap_ok = gap_ok and absf((shots_at[i] - shots_at[i - 1]) - ArenaConfig.CRADLE_LASER_INTERVAL) < 0.05
 	check(gap_ok, "attack_6: jeda antar tembakan = CRADLE_LASER_INTERVAL")
+	# Satu siklus animasi = satu interval, jadi penanda lewat tiap INTERVAL detik.
+	check(absf(c._cradle.pose_length(&"attack_6_shoot") / c._cradle_attack_speed() - ArenaConfig.CRADLE_LASER_INTERVAL) < 0.001,
+		"attack_6: siklus animasi diputar = CRADLE_LASER_INTERVAL")
 	check(c._laser == null or not is_instance_valid(c._laser), "garis bidik hilang setelah serangan selesai")
+	check(homing_seen > 0, "attack_6: tembakan melepas bintang besar yang mengejar Bara pelan-pelan")
 
 	# Bidikan: mengikuti Bara saat belum terkunci, lalu MENEBAK saat tell mulai.
 	pl.global_position = Vector2(480, 300)

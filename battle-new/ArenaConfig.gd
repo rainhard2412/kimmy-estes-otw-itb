@@ -179,7 +179,7 @@ const CRADLE_HAND_RADIUS := 95.0
 ## Jari-jari lingkaran yang diputarinya di sekitar Bara.
 const CRADLE_ORBIT_RANGE := 130.0
 ## Kecepatan melayang mengelilingi Bara.
-const CRADLE_SPEED := 70.0
+const CRADLE_SPEED := 180.0
 const CRADLE_ACCEL := 300.0
 ## Arah putar berganti setiap sekian detik (acak dalam rentang ini).
 const CRADLE_TURN_EVERY := Vector2(2.4, 4.5)
@@ -192,12 +192,19 @@ const CRADLE_COOLDOWN := 1.0
 const CRADLE_ATTACK_MIN_RANGE := 0.7
 ## Mengangkat tangan: lama ancang-ancang = lama animasi `windup`, dikali ini.
 const CRADLE_WINDUP_MULT := 1.0
+## Anti-cheese: selama ancang-ancang cakaran (`attack`), kalau Bara lebih dekat
+## dari FLEE_RANGE (pusat ke pusat, px) Cradle kabur menjauh dengan laju FLEE_SPEED
+## (percepatan FLEE_ACCEL). Bara yang menempel di kepala tidak terjangkau tangan.
+## ANGKA AWAL, belum disetel.
+const CRADLE_FLEE_RANGE := 200.0
+const CRADLE_FLEE_SPEED := 500.0
+const CRADLE_FLEE_ACCEL := 2500.0
 ## Saat mencakar ia melayang MENGEJAR Bara, sedikit lebih cepat dari Bara.
 ## 1.12 x PLAYER_MAX_SPEED: cukup untuk menyusul, tidak mustahil dihindari
 ## (Bara masih punya dash).
 const CRADLE_CLAW_SPEED_MULT := 3.0
 ## Lama mencakar sambil mengejar (detik). Animasi `attack` di-loop selama ini.
-const CRADLE_CLAW_TIME := 1.0
+const CRADLE_CLAW_TIME := 2.0
 ## Dorongan saat cakaran kena.
 const CRADLE_KNOCKBACK := 150.0
 ## Daftar animasi serangan. Menambah serangan = buat animasi di
@@ -219,12 +226,12 @@ const CRADLE_BEAM_STAR_RADIUS := 12.0
 ## tampak saat mengisi". Kecilkan kalau sinarnya terasa tidak adil.
 const CRADLE_BEAM_HALF_WIDTH := 12.0
 ## Berapa kali menembak dalam satu serangan attack_2.
-const CRADLE_BEAM_SHOTS := 2
+const CRADLE_BEAM_SHOTS := 4
 ## JEDA antar tembakan attack_2 (detik, dihitung dari satu tembakan ke
 ## berikutnya). 0 = pakai panjang satu siklus animasi `attack_2_shoot` apa
 ## adanya. Isi angka untuk mengatur ritme tembakan tanpa mengubah animasi:
 ## animasi dipercepat/diperlambat supaya satu siklus = jeda ini.
-const CRADLE_BEAM_SHOT_INTERVAL := 0.85
+const CRADLE_BEAM_SHOT_INTERVAL := 1.0
 ## Lama sinar tampak di layar setelah ditembak sebelum memudar (detik). Visual
 ## saja, tidak melukai selama ini.
 const CRADLE_BEAM_LINGER := 0.3
@@ -254,13 +261,36 @@ const CRADLE_SWARM_CHASE_SPEED := 300.0
 ## Pengejaran (homing) BERHENTI kira-kira sekian detik sebelum mengenai Bara,
 ## jadi dodge di saat terakhir selalu berhasil (jendela homing "hampir kena").
 const CRADLE_SWARM_HOME_STOP_LEAD := 0.1
-## Umur maksimum bintang (detik) supaya tidak ada yatim yang hidup selamanya.
+## Umur bintang attack_4 (gerombolan & ledakan kepala), detik; juga umur bawaan.
+## Umur serangan lain: CRADLE_RING_LIFE (attack_5), CRADLE_LASER_STAR_LIFE (attack_6).
 const CRADLE_SWARM_MAX_LIFE := 5.0
 
 ## Bintang MENYEBAR RADIAL (seperti kipas) ke kedua sisi Cradle, bukan dua
 ## berkas lurus. Sudut sebarnya: 0 = lurus ke samping, makin besar makin
 ## melebar ke depan/belakang. Setengah-sudut tiap kipas, dalam DERAJAT.
 const CRADLE_SWARM_SPREAD_DEGREES := 20.0
+
+# --- A Cradle: suara bintang (bintang bisa puluhan sekaligus, jadi dibatasi) ---
+const CRADLE_STAR_SPAWN_SFX := preload("res://asset/a-cradle/sfx/star-spawn.ogg")
+const CRADLE_STAR_LOOP_SFX := preload("res://asset/a-cradle/sfx/star_loop.ogg")
+## Volume (dB). Spawn: jarak minimal antar bunyi spawn (detik, bintang yang
+## muncul lebih rapat dari ini diam, supaya gerombolan tidak jadi satu letupan).
+## Loop: maksimum bintang yang boleh berdengung bersamaan (sisanya diam).
+## ANGKA AWAL, belum disetel.
+const CRADLE_STAR_SPAWN_DB := -14.0
+const CRADLE_STAR_SPAWN_MIN_GAP := 0.04
+const CRADLE_STAR_LOOP_DB := -4.0
+const CRADLE_STAR_LOOP_VOICES := 3
+## Tiap bintang mulai berbunyi setelah jeda acak ini (detik), dan nadanya
+## diacak sedikit: tanpa itu puluhan bunyi yang sama menumpuk jadi satu letupan.
+const CRADLE_STAR_SFX_DELAY := Vector2(0.02, 0.1)
+const CRADLE_STAR_SFX_PITCH := Vector2(0.9, 1.15)
+## attack_5: tiap ledakan membunyikan bunyi spawn sebanyak ini (tanpa dengung),
+## masing-masing mulai berselang acak dalam rentang STAGGER (detik) dari yang
+## sebelumnya. DB lebih kecil karena beberapa bunyi bertumpuk. ANGKA AWAL.
+const CRADLE_RING_SFX_COUNT := 5
+const CRADLE_RING_SFX_STAGGER := Vector2(0.03, 0.08)
+const CRADLE_RING_SFX_DB := -18.0
 
 # --- A Cradle: attack_4 ledakan kedua (dari atas kepala) ---
 ## Saat gerombolan pertama terbang (penanda star_fly_out), sekian bintang
@@ -278,7 +308,7 @@ const CRADLE_HEAD_BURST_CENTER := Vector2(0.0, -110.0)
 ## saat animasi melewati penanda `start_shoot`, sisanya tiap RING_INTERVAL. Ledakan ke-2, ke-4, ... diputar setengah celah (180/COUNT derajat)
 ## supaya bintangnya tepat di celah ledakan sebelumnya.
 ## Jumlah ledakan dalam satu serangan.
-const CRADLE_RING_BURSTS := 12
+const CRADLE_RING_BURSTS := 36
 ## Jeda antar ledakan (detik).
 const CRADLE_RING_INTERVAL := 0.15
 ## Bintang per ledakan (satu lingkaran penuh).
@@ -286,9 +316,11 @@ const CRADLE_RING_COUNT := 14
 ## Putaran tiap ledakan dari ledakan sebelumnya (DERAJAT, menumpuk: ledakan
 ## ke-k diputar k x ini). -1 = otomatis setengah celah (180/COUNT), jadi
 ## bintangnya tepat menutup celah ledakan sebelumnya.
-const CRADLE_RING_ROTATION := 120.0
+const CRADLE_RING_ROTATION := 80.0
 ## Laju bintang (px/detik). Terbang lurus, tidak mengejar.
 const CRADLE_RING_SPEED := 100.0
+## Umur bintang attack_5 (detik) sebelum lenyap sendiri.
+const CRADLE_RING_LIFE := 15.0
 ## Pusat ledakan, PIXEL GAMBAR KEPALA dari pusatnya (sama seperti
 ## CRADLE_HEAD_BURST_CENTER).
 const CRADLE_RING_CENTER := Vector2(0.0, 0.0)
@@ -304,13 +336,13 @@ const CRADLE_LASER_SNAP_TIME := 0.4
 ## bidikan DIKUNCI pada tebakan posisi Bara: Bara + kecepatannya x TELL_TIME x
 ## ini. 1.0 = tebakan pas untuk Bara yang lurus terus (= kena kalau tidak belok
 ## di saat terakhir). Bukan lagi "jauh menebak", tapi "seberapa percaya tebakan".
-const CRADLE_LASER_LEAD_SCALE := 1.5
+const CRADLE_LASER_LEAD_SCALE := 2.0
 ## Kepekaan bidikan: kecepatan Bara dirata-rata selama ini (detik) sebelum
 ## dipakai menebak. Kecil = cepat bereaksi tapi gelisah; besar = tenang/lambat.
 const CRADLE_LASER_VELOCITY_WINDOW := 0.02
 ## Kecepatan tangan (dan garis bidik) berbelok mengikuti Bara. Makin besar
 ## makin lekat; kecil = garis tertinggal & menyapu pelan. 0 = seketika.
-const CRADLE_LASER_TURN_SPEED := 0.0
+const CRADLE_LASER_TURN_SPEED := 8.0
 ## Setelah menembak, tangan DIAM (tidak membidik Bara) sampai sekian detik
 ## sebelum tembakan berikutnya, lalu mulai membidik lagi ("mengisi"). Jadi
 ## tangan yang bergerak membidik = tembakan sebentar lagi. Termasuk TELL_TIME
@@ -331,6 +363,22 @@ const CRADLE_LASER_REST_HALF_WIDTH := 1.5
 ## Lama laser menyala setelah ditembak sebelum surut jadi garis bidik (detik).
 ## Visual saja: yang melukai hanya satu uji garis saat ditembak.
 const CRADLE_LASER_LINGER := 0.45
+## Panjang gelombang riak yang merambat di sepanjang laser saat ditembak (px,
+## dari puncak ke puncak). Kecil = riak rapat; besar = ayunan lebar & landai.
+const CRADLE_LASER_RIPPLE_WAVELENGTH := 80.0
+## Bintang besar yang muncul sepanjang garis laser tiap tembakan lalu pelan-pelan
+## membelok mengejar Bara (tanpa berhenti mengejar). Radius = hitbox. 0 bintang
+## = matikan. Mulai di START px dari ujung jari, berjarak SPACING; yang jatuh di
+## luar arena dilewati. ANGKA AWAL, belum disetel.
+const CRADLE_LASER_STAR_COUNT := 5
+const CRADLE_LASER_STAR_RADIUS := 20.0
+const CRADLE_LASER_STAR_START := 20.0
+const CRADLE_LASER_STAR_SPACING := 200.0
+const CRADLE_LASER_STAR_SPEED := 35.0
+## Kecepatan belok (rad/detik). Kecil = lambat & mudah dihindari.
+const CRADLE_LASER_STAR_TURN := 50.0
+## Umur bintang attack_6 (detik) sebelum lenyap sendiri.
+const CRADLE_LASER_STAR_LIFE := 1.5
 const CRADLE_LASER_DAMAGE := 8
 const CRADLE_LASER_KNOCKBACK := 140.0
 
