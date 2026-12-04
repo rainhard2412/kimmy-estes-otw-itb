@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://b8cldl1n3frst"]
+
+[ext_resource type="Script" uid="uid://bsaqip7ghmo04" path="res://data/WeaponData.gd" id="1"]
+[ext_resource type="Script" uid="uid://cfl6f8mt7q2lh" path="res://data/weapons/ColdLineAction.gd" id="2"]
+
+[sub_resource type="Resource" id="Resource_coldline"]
+script = ExtResource("2")
+spread_degrees = 43.0
+speed = 450.0
+sprite_scale = 0.5
+muzzle_offset = 30.0
+cooldown = 0.4
+repeat_on_hold = true
+own_sfx = true
+
+[resource]
+script = ExtResource("1")
+slot = 0
+action = SubResource("Resource_coldline")
+id = "cold_line"
+display_name = "Cold Line"
+description = "Pemancar es tua. Satu tekan menyemburkan tiga garis beku yang membuka seperti kipas. Dipasang di LMB."
+kind = 1
+color = Color(0.55, 0.9, 1, 1)

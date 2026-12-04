@@ -5,7 +5,7 @@
 
 [sub_resource type="Resource" id="Resource_masamura"]
 script = ExtResource("2")
-slash1_damage = 15
+slash1_damage = 24
 slash2_damage = 18
 slash1_lifesteal = 0.31
 slash2_lifesteal = 0.29
@@ -16,8 +16,9 @@ slash1_arc_degrees = 200.0
 slash2_reach = 150.0
 slash2_arc_degrees = 30.0
 fx_scale = 2.67
-cooldown = 2.35
-mana_cost = 33.0
+cooldown = 3.3
+mana_cost = 60.0
+own_sfx = true
 
 [resource]
 script = ExtResource("1")

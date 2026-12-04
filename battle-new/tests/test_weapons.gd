@@ -16,6 +16,8 @@ extends Node
 ##   - Masamura: kedua tebasan kena, lifesteal menyembuhkan (tebasan kedua
 ##     lebih banyak), satu musuh kena sekali per tebasan, tidak bisa ditahan,
 ##     frame 7 tidak melukai, cooldown dihitung sejak ditekan
+##   - Cold Line: satu tekan = 3 pancaran es membuka seperti kipas, tiap
+##     pancaran 3 damage
 
 const ArenaScene := preload("res://battle-new/BattleArena.tscn")
 const MASAMURA := "res://data/items/masamura.tres"
@@ -23,7 +25,7 @@ const MASAMURA := "res://data/items/masamura.tres"
 var failures := 0
 var checks := 0
 var sections_done := 0
-const EXPECTED_SECTIONS := 7
+const EXPECTED_SECTIONS := 8
 
 
 func check(cond: bool, msg: String) -> void:
@@ -57,6 +59,9 @@ func _ready() -> void:
 	print("
 === A Certain Lance di arena ===")
 	await test_lance(); sections_done += 1
+	print("
+=== Cold Line di arena ===")
+	await test_cold_line(); sections_done += 1
 	check(sections_done == EXPECTED_SECTIONS, "setiap bagian tes selesai sampai akhir")
 	print("\n%d pemeriksaan, %s" % [checks, "SEMUA LULUS" if failures == 0 else "%d GAGAL" % failures])
 	get_tree().quit(1 if failures else 0)
@@ -375,6 +380,17 @@ func test_masamura() -> void:
 	check(act.is_running(), "aksi berjalan")
 	check(is_equal_approx(pl.cd_skill1, act.cooldown), "cooldown dihitung sejak ditekan")
 	check(dmg.size() == 1, "tebasan 1 langsung kena sekali (%d)" % dmg.size())
+	check(a.fx_layer().get_children().any(func(n: Node) -> bool:
+		return n is AudioStreamPlayer and n.stream == MasamuraAction.SFX_HIT),
+		"bunyi murasama-hit diputar saat musuh kena")
+	# Batas bunyi "kena": tebasan yang mengenai banyak musuh tidak menumpuk.
+	act.max_hit_sounds = 2
+	for i in 5:
+		act._play_hit_sfx(pl)
+	check(act._hit_sounds_playing(pl) == 2, "5x kena bersamaan -> cuma 2 bunyi (%d)" % act._hit_sounds_playing(pl))
+	check(a.fx_layer().get_children().any(func(n: Node) -> bool:
+		return n is AudioStreamPlayer and n.stream == MasamuraAction.SFX_SLASH1),
+		"bunyi tebasan 1 diputar saat ditekan")
 	check(dmg[0] == act.slash1_damage, "damage tebasan 1 = %d" % act.slash1_damage)
 	check(pl.hp > hp_before, "lifesteal tebasan 1 menyembuhkan Bara")
 	var heal1 := pl.hp - hp_before
@@ -552,6 +568,17 @@ func test_lance() -> void:
 	check(pl.center().x > start_x + 20.0, "Bara menerjang maju (%.0f px)" % (pl.center().x - start_x))
 	check(e1.hp <= 500 - 2 * act.damage, "musuh 1 kena berulang: multi-hit (%d dmg)" % (500 - e1.hp))
 	check(e2.hp < 500, "musuh 2 juga kena: tusukan menembus (%d dmg)" % (500 - e2.hp))
+	check(a.fx_layer().get_children().any(func(n: Node) -> bool:
+		return n is Polygon2D and n.polygon.size() == 8),
+		"bintang 4 sudut muncul saat musuh kena tombak")
+	# Ukuran bintang ikut star_length / star_width (bentuk polygon, sebelum mengecil).
+	act.star_length = 200.0
+	act.star_width = 80.0
+	act._spawn_star(pl, pl.center())
+	var big: Polygon2D = a.fx_layer().get_children().filter(func(n: Node) -> bool:
+		return n is Polygon2D).back()
+	check(is_equal_approx(big.polygon[0].x, 100.0) and is_equal_approx(big.polygon[2].y, -40.0),
+		"star_length & star_width mengubah ukuran bintang (%s)" % str(big.polygon))
 	check((500 - e1.hp) % act.damage == 0, "tiap ketukan = damage penuh")
 	check(pl.hp == hp_before + 2 * act.lifesteal_flat,
 		"lifesteal hanya ketukan pertama: 2 musuh = 2 HP walau kena berkali-kali (%d)" % (pl.hp - hp_before))
@@ -584,6 +611,64 @@ func test_lance() -> void:
 	await frames(3)
 	check(not act.is_running(), "Bara mati -> tusukan dibatalkan")
 
+	await kill_arena(a)
+	Inventory.clear()
+
+
+func test_cold_line() -> void:
+	Inventory.clear()
+	var w := Inventory.item("cold_line") as WeaponData
+	check(w != null and w.slot == WeaponData.Slot.LMB, "Cold Line terbaca & memakai LMB")
+	check(w.action is ColdLineAction, "action = ColdLineAction")
+	var act := w.action as ColdLineAction
+	check(act.damage == 3 and act.count == 3, "3 pancaran, 3 damage tiap pancaran")
+	Inventory.add(w, 1)
+	Inventory.equip(w)
+	var kapak: EnemyData = load("res://data/enemies/kapak.tres")
+	var out := await arena_with([kapak])
+	var a: BattleArena = out[0]
+	var pl: ArenaPlayer = out[1]
+	var e: ArenaEnemy = out[2]
+	var auto_before := ArenaInput.auto_aim
+	ArenaInput.auto_aim = false
+	ArenaInput.aim_mode = ArenaInput.Aim.FACING
+	pl.facing = Vector2.RIGHT
+	park(e)
+	place_in_front(pl, e, 400.0, Vector2.UP)   # jauh dari jalur: hitung peluru dulu
+
+	var before := a.projectile_layer().get_child_count()
+	check(pl.try_attack(), "LMB menembak Cold Line")
+	var shots: Array = a.projectile_layer().get_children().slice(before)
+	check(shots.size() == 3, "3 pancaran keluar (%d)" % shots.size())
+	var angles: Array[float] = []
+	for p: ArenaProjectile in shots:
+		angles.append(rad_to_deg(p.velocity.angle()))
+		check(p.damage == 3 and p.sprite_texture == ColdLineAction.FROST, "pancaran 3 damage + gambar es")
+	angles.sort()
+	check(absf(angles[1]) < 0.01 and is_equal_approx(angles[2] - angles[1], angles[1] - angles[0])
+		and angles[2] - angles[0] > 1.0, "membuka seperti kipas simetris (%s)" % str(angles))
+	check(a.fx_layer().get_children().any(func(n: Node) -> bool:
+		return n is AudioStreamPlayer and n.stream == ColdLineAction.SFX_SHOOT and n.playing),
+		"bunyi arrow-shoot diputar")
+	check(is_equal_approx(pl.cd_attack, act.cooldown), "cooldown dari .tres")
+	check(not pl.try_attack(), "masih cooldown -> tidak menembak")
+	check(is_equal_approx((shots[0] as ArenaProjectile).max_life, act.lifetime), "umur peluru dari .tres")
+
+	# Satu pancaran (yang tengah) kena musuh di depan: 3 damage.
+	await frames(60)
+	place_in_front(pl, e, 50.0)
+	e._invuln = 0.0
+	var dmg: Array[int] = []
+	var tap := func(_who: ArenaActor, n: int) -> void: dmg.append(n)
+	e.damaged.connect(tap)
+	check(pl.try_attack(), "tembak lagi ke musuh di depan")
+	await frames(30)
+	check(dmg.size() >= 1 and dmg[0] == 3, "pancaran yang kena = 3 damage (%s)" % str(dmg))
+	# Peluru yang masih terbang jangan memanggil lambda ini setelah tes bubar.
+	e.damaged.disconnect(tap)
+
+	ArenaInput.auto_aim = auto_before
+	ArenaInput.aim_mode = ArenaInput.Aim.AUTO
 	await kill_arena(a)
 	Inventory.clear()
 

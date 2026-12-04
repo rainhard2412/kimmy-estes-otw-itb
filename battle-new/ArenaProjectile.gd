@@ -33,6 +33,8 @@ var homing_target: Node2D = null
 ## alih-alih panah/bola yang digambar kode. Diskalakan supaya sisi pendek
 ## gambarnya = diameter tabrakan (2 x radius).
 var sprite_texture: Texture2D = null
+## Warna ekor peluru Bara (panah musuh selalu ungu).
+var trail_color := ORB_COLOR
 ## Kecepatan belok maksimum, radian per detik.
 var homing_turn := 3.2
 var arena: BattleArena = null
@@ -185,7 +187,7 @@ func _draw() -> void:
 		var a := to_local(_trail[i])
 		var b := to_local(_trail[i + 1])
 		var k := float(i + 1) / float(n)
-		var col := ARROW_COLOR if team == Team.ENEMY else ORB_COLOR
+		var col := ARROW_COLOR if team == Team.ENEMY else trail_color
 		draw_line(a, b, Color(col.r, col.g, col.b, 0.55 * k), maxf(radius * 1.4 * k, 1.0))
 	if sprite_texture != null:
 		return   # gambar sprite sudah dipasang di _ready

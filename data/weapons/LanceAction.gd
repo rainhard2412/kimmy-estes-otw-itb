@@ -72,6 +72,20 @@ extends WeaponAction
 ## mengacaknya sedikit (0.06 = +-6%). 0 = tanpa acak.
 @export_range(0.0, 0.5, 0.01) var hit_pitch_jitter := 0.06
 
+@export_group("Bintang kena")
+## Bintang merah empat sudut yang muncul di musuh tiap ketukan: langsung besar,
+## lalu mengecil pelan sampai hilang. Memanjang searah tusukan.
+@export var star_enabled := true
+@export var star_length := 46.0
+@export var star_width := 14.0
+## Tebal pinggang bintang (0..1 dari ukuran); kecil = sudut lebih runcing.
+@export_range(0.05, 1.0, 0.01) var star_waist := 0.18
+@export var star_color := Color(1.0, 0.12, 0.18, 0.95)
+## Lama mengecil sampai tak terlihat (detik).
+@export var star_shrink_time := 0.45
+## Putaran acak saat muncul (derajat, +/-), dari arah tusukan.
+@export_range(0.0, 180.0, 1.0) var star_random_rotation := 15.0
+@export_group("")
 @export_group("Debug")
 ## Tampilkan hitbox (busur merah) saat menusuk. Matikan sebelum rilis.
 @export var show_hitbox := false
@@ -157,10 +171,9 @@ func stop(player: ArenaPlayer) -> void:
 		# Biarkan kelopak yang sudah lahir memudar sendiri, jangan dihapus mendadak.
 		_petals.emitting = false
 		var p := _petals
-		p.get_tree().create_timer(petal_lifetime + 0.2).timeout.connect(
-			func() -> void:
-				if is_instance_valid(p):
-					p.queue_free())
+		# Callable ke method node (bukan lambda): Godot memutusnya sendiri kalau
+		# node-nya sudah hilang duluan (mis. arena ditutup), tanpa error.
+		p.get_tree().create_timer(petal_lifetime + 0.2).timeout.connect(p.queue_free)
 	_petals = null
 	if player != null and is_instance_valid(player) and player.is_alive() 			and player.state == ArenaPlayer.State.WEAPON:
 		player.state = ArenaPlayer.State.FREE
@@ -258,6 +271,8 @@ func _hit_arc(player: ArenaPlayer, dt: float) -> void:
 			# Tiap ketukan berbunyi; pitch-nya diacak sedikit biar tidak monoton.
 			var jitter := randf_range(-hit_pitch_jitter, hit_pitch_jitter)
 			_play_sfx(player, SFX_HIT, hit_volume_db, hit_pitch * (1.0 + jitter))
+			if star_enabled:
+				_spawn_star(player, e.center())
 			if e not in _healed:
 				_healed.append(e)
 				player.heal(lifesteal_flat)
@@ -314,3 +329,23 @@ func _make_petals(_player: ArenaPlayer) -> GPUParticles2D:
 	p.global_position = _tip_position()
 	p.emitting = true
 	return p
+
+
+## Bintang merah empat sudut di titik kena: muncul penuh, mengecil ke nol.
+func _spawn_star(player: ArenaPlayer, at: Vector2) -> void:
+	var hl := star_length * 0.5
+	var hw := star_width * 0.5
+	var wx := hl * star_waist
+	var wy := hw * star_waist
+	var star := Polygon2D.new()
+	star.polygon = PackedVector2Array([
+		Vector2(hl, 0), Vector2(wx, -wy), Vector2(0, -hw), Vector2(-wx, -wy),
+		Vector2(-hl, 0), Vector2(-wx, wy), Vector2(0, hw), Vector2(wx, wy)])
+	star.color = star_color
+	star.global_position = at
+	star.rotation = _dir.angle() + deg_to_rad(randf_range(-star_random_rotation, star_random_rotation))
+	star.z_index = 9
+	player.arena.fx_layer().add_child(star)
+	var t := star.create_tween()
+	t.tween_property(star, "scale", Vector2.ZERO, maxf(star_shrink_time, 0.01)) 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	t.tween_callback(star.queue_free)
