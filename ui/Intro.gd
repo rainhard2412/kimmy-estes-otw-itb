@@ -108,8 +108,7 @@ func _build() -> void:
 	_paint = _full_rect(IntroPaint.new()) as IntroPaint
 
 	# Suara dari file (asset/SFX/intro). File belum ada = bunyinya dilewati.
-	for i in IntroSfx.SPLAT_COUNT:
-		_sfx_splats.append(IntroSfx.splat(i))
+	_sfx_splats.append(IntroSfx.splat())
 	_sfx_black = IntroSfx.black_hit()
 	_sfx_whoosh = IntroSfx.whoosh()
 	_sfx_chime = IntroSfx.chime()

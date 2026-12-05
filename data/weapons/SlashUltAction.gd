@@ -26,6 +26,16 @@ const SFX_FINALE_2 := preload("res://asset/SFX/ult-slash/masamura-ult-finale-2-2
 @export var finale_knockback := 210.0
 ## Besar seluruh VFX di dunia arena.
 @export var vfx_scale := 1.0
+@export_group("Waktu VFX")
+## Lama tebasan beruntun sebelum sabetan pembelah layar (detik).
+@export var buildup_time := 5.0
+## Interval capai interval_end pada detik ini (lalu tetap sampai buildup_time).
+@export var ramp_time := 2.0
+## Jarak antar sabetan di awal dan di akhir buildup (detik).
+@export var interval_start := 0.4
+@export var interval_end := 0.02
+## Lama freeze-frame sebelum percikan (detik).
+@export var freeze_time := 0.75
 @export_group("Bunyi")
 ## Pitch tiap sabetan kecil diacak di antara dua angka ini.
 @export_range(0.4, 2.5, 0.01) var slash_pitch_min := 0.85
@@ -75,6 +85,12 @@ func _run(player: ArenaPlayer) -> void:
 	vfx.get_node("Background").free()
 	vfx.scale = Vector2.ONE * vfx_scale
 	vfx.position = player.center()
+	# Timing dari .tres menimpa nilai yang tersimpan di scene VFX.
+	vfx.buildup_time = buildup_time
+	vfx.ramp_time = ramp_time
+	vfx.interval_start = interval_start
+	vfx.interval_end = interval_end
+	vfx.freeze_time = freeze_time
 	vfx.slashed.connect(func(s: Node2D) -> void:
 		_play_sfx(player, SFX_SLASH, randf_range(slash_pitch_min, slash_pitch_max), slash_duck(_voices(player, SFX_SLASH)))
 		_hit_line(player, s))

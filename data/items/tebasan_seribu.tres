@@ -8,10 +8,14 @@ script = ExtResource("2")
 first_damage = 12.0
 decay = 0.85
 hit_width = 10.0
+buildup_time = 3.0
+ramp_time = 1.5
+interval_end = 0.01
 slash_pitch_min = 0.79
 slash_pitch_max = 1.5499999999999998
+slash_duck_db = 1.5
 cooldown = 14.0
-mana_cost = 60.0
+mana_cost = 100.0
 own_sfx = true
 
 [resource]

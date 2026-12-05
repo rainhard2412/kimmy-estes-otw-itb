@@ -5,5 +5,5 @@
 [node name="SlashUltTest" type="Node" unique_id=1634644387]
 script = ExtResource("1")
 weapon_path = "res://data/items/tebasan_seribu.tres"
-lawan = 2
+lawan = 3
 invincible = true

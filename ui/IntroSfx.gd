@@ -4,13 +4,12 @@ extends RefCounted
 ## mengembalikan null, dan bunyi itu dilewati (tidak ada error).
 ##
 ## Daftar file yang dipakai:
-##     splat_1.ogg .. splat_6.ogg   cat tumpah
+##     splat.ogg                    cat tumpah (variasi dari pitch di Intro.gd)
 ##     black_hit.ogg                hantaman cat hitam
 ##     whoosh.ogg                   desir layar putih
 ##     chime.ogg                    denting logo studio
 
 const DIR := "res://asset/SFX/intro/"
-const SPLAT_COUNT := 6
 
 
 static func _load(name: String) -> AudioStream:
@@ -18,8 +17,8 @@ static func _load(name: String) -> AudioStream:
 	return load(path) if ResourceLoader.exists(path) else null
 
 
-static func splat(index: int) -> AudioStream:
-	return _load("splat_%d" % (absi(index) % SPLAT_COUNT + 1))
+static func splat() -> AudioStream:
+	return _load("splat")
 
 
 static func black_hit() -> AudioStream:
