@@ -7,7 +7,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 
-	var sb: TextureButton = menu.get_node("StartArea/StartButton")
+	var sb: TextureButton = menu.get_node("StartArea/Rows/StartButton")
 	var mask: BitMap = sb.texture_click_mask
 	print("click_mask_size=", mask.get_size())
 	print("click_mask_center=", mask.get_bit(960, 476))

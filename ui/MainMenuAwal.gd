@@ -62,10 +62,13 @@ const LOADING_MIN_TIME := 2.0
 @onready var _shade: ColorRect = $BackgroundShade
 @onready var _starfield := $Starfield as MenuStarfield
 @onready var _character: TextureRect = $CharacterArt
-@onready var _judul: Label = $Judul
+@onready var _judul: TextureRect = $Judul
 @onready var _top_right: VBoxContainer = $TopRightMenu
 @onready var _start_area: Control = $StartArea
-@onready var _start_button: TextureButton = $StartArea/StartButton
+@onready var _start_button: Button = $StartArea/Rows/StartButton
+@onready var _setting_menu_button: Button = $StartArea/Rows/SettingMenuButton
+@onready var _kredit_menu_button: Button = $StartArea/Rows/KreditMenuButton
+@onready var _quit_menu_button: Button = $StartArea/Rows/QuitMenuButton
 @onready var _footer: Label = $Footer
 
 @onready var _settings_button: TextureButton = $TopRightMenu/SettingsButton
@@ -85,6 +88,9 @@ const LOADING_MIN_TIME := 2.0
 @onready var _story_button: Button = $ModePanel/StoryButton
 @onready var _endless_button: Button = $ModePanel/EndlessButton
 @onready var _mode_back_button: Button = $ModePanel/BackButton
+@onready var _chapter1_button: Button = $ModePanel/StoryButton/Chapter1Button
+@onready var _crafting_button: Button = $ModePanel/CraftingButton
+@onready var _collection_button: Button = $ModePanel/CollectionButton
 
 @onready var _settings_panel: Control = $SettingsPanel
 @onready var _settings_back_button: Button = $SettingsPanel/Panel/BackButton
@@ -119,6 +125,13 @@ var _lanjutkan := false
 var _simpanan_dipilih := false
 ## Kotak pilihan LANJUT / MULAI BARU (dibuat lewat kode saat pertama dibutuhkan).
 var _kotak_simpanan: Control
+## Panel tambahan dari RemakeTotal.pdf (dibuat lewat kode agar scene tetap ringan).
+var _crafting_panel: Control
+var _collection_panel: Control
+var _craft_rows: VBoxContainer
+## Collection: 4 kotak di kanan, diisi barang di tas (bab yang dipilih di kiri).
+var _collection_slots: Array[Control] = []
+var _collection_chapter := 1
 
 var _t := 0.0
 var _mouse := Vector2.ZERO
@@ -134,7 +147,6 @@ func _ready() -> void:
 	_skin_card(_story_button, story_button_texture, story_button_hover_texture)
 	_skin_card(_endless_button, endless_button_texture, endless_button_hover_texture)
 	_dress_cards()
-	_setup_start_click_mask()
 	if ship_texture:
 		_ship.texture = ship_texture
 	_side_ship.texture = side_ship_texture
@@ -169,6 +181,14 @@ func _ready() -> void:
 	for b in [_settings_button, _credits_button, _quit_button]:
 		b.mouse_entered.connect(_on_icon_hover.bind(b, true))
 		b.mouse_exited.connect(_on_icon_hover.bind(b, false))
+	# Baris menu lain membesar sedikit saat disorot (START sudah di atas).
+	for b: Button in [_setting_menu_button, _kredit_menu_button, _quit_menu_button]:
+		b.focus_mode = Control.FOCUS_NONE
+		b.mouse_entered.connect(_on_menu_row_hover.bind(b, true))
+		b.mouse_exited.connect(_on_menu_row_hover.bind(b, false))
+	# Tumbuh dari tepi kiri (tengah tinggi), supaya teksnya tetap rata kiri.
+	for b: Button in [_start_button, _setting_menu_button, _kredit_menu_button, _quit_menu_button]:
+		b.pivot_offset = Vector2(0.0, b.size.y * 0.5)
 	for b in [_story_button, _endless_button]:
 		# Hover == focus, so mouse and keyboard share one highlight.
 		b.mouse_entered.connect(_focus_card.bind(b))
@@ -186,12 +206,24 @@ func _ready() -> void:
 	_settings_button.pressed.connect(_open_panel.bind(_settings_panel))
 	_credits_button.pressed.connect(_open_panel.bind(_credits_panel))
 	_quit_button.pressed.connect(_on_quit_pressed)
+	# Teks menu di PDF memakai tombol sendiri; ikon lama tetap terhubung.
+	_setting_menu_button.pressed.connect(_open_panel.bind(_settings_panel))
+	_kredit_menu_button.pressed.connect(_open_panel.bind(_credits_panel))
+	_quit_menu_button.pressed.connect(_on_quit_pressed)
 	_settings_back_button.pressed.connect(_close_panel.bind(_settings_panel))
 	_credits_back_button.pressed.connect(_close_panel.bind(_credits_panel))
 
 	_volume_slider.value_changed.connect(_on_volume_changed)
 	_fullscreen_check.toggled.connect(_on_fullscreen_toggled)
 	_volume_slider.value = 100.0
+
+	_chapter1_button.pressed.connect(func(): _choose_mode(true))
+	_crafting_button.pressed.connect(_open_crafting_panel)
+	_collection_button.pressed.connect(_open_collection_panel)
+	_endless_button.disabled = true  # COMBAT terbuka setelah Chapter 2 (PDF)
+	_build_extra_panels()
+	Inventory.changed.connect(_refresh_crafting_rows)
+	Inventory.changed.connect(_refresh_collection)
 
 	resized.connect(_update_pivots)
 
@@ -281,19 +313,6 @@ func _skin_card(card: Button, normal: Texture2D, hover: Texture2D) -> void:
 			child.hide()
 
 
-## Mask klik START: semua area tombol boleh diklik, termasuk celah antar titik.
-func _setup_start_click_mask() -> void:
-	if _start_button.texture_normal == null:
-		return
-	# Ukuran kanvas standar 1920x1080 dipertahankan agar tes lama yang membaca
-	# BitMap tidak error; seluruh area diisi putih supaya tombol mudah diklik.
-	var img := Image.create(1920, 1080, false, Image.FORMAT_RGBA8)
-	img.fill(Color.WHITE)
-	var mask := BitMap.new()
-	mask.create_from_image_alpha(img)
-	_start_button.texture_click_mask = mask
-
-
 func _play_intro() -> void:
 	_intro_playing = true
 	# 1) Layar masih hitam: hanya judul yang muncul (digambar di atas lapisan hitam).
@@ -379,21 +398,38 @@ func _tween_to(
 
 # ------------------------------------------------------------------ hover fx
 
-func _on_start_hover(hovered: bool) -> void:
+## Pembesaran satu baris menu saat disorot. Kecil saja (6%) dan tumbuh dari
+## tepi kiri, jadi barisnya tetap rata kiri dan tidak menutupi baris lain.
+const MENU_HOVER_SCALE := 1.06
+
+
+## Satu baris menu (START / SETTING / KREDIT / QUIT) disorot mouse.
+func _on_menu_row_hover(button: Button, hovered: bool) -> void:
 	if _phase != Phase.IDLE:
 		return
-	_tween_to(_start_area, "scale", _start_base_scale * (1.07 if hovered else 1.0),
-		0.2, 0.0, Tween.TRANS_BACK)
-	_tween_to(_start_button, "modulate",
-		Color(1.3, 1.3, 1.35) if hovered else Color.WHITE, 0.15)
+	_tween_to(button, "scale", Vector2.ONE * (MENU_HOVER_SCALE if hovered else 1.0),
+		0.18, 0.0, Tween.TRANS_SINE)
+	_tween_to(button, "modulate",
+		Color(1.25, 1.25, 1.3) if hovered else Color.WHITE, 0.15)
+
+
+func _on_start_hover(hovered: bool) -> void:
+	_on_menu_row_hover(_start_button, hovered)
+
+
+## Kembalikan semua baris menu ke ukuran & warna normal.
+func _reset_menu_rows() -> void:
+	for b: Button in [_start_button, _setting_menu_button, _kredit_menu_button, _quit_menu_button]:
+		_tween_to(b, "scale", Vector2.ONE, 0.12)
+		_tween_to(b, "modulate", Color.WHITE, 0.12)
 
 
 ## Feedback saat tombol START ditekan: sedikit mengecil lalu kembali saat dilepas.
 func _on_start_button_down() -> void:
 	if _phase != Phase.IDLE:
 		return
-	_tween_to(_start_area, "scale", _start_base_scale * 0.97, 0.08)
-	_tween_to(_start_button, "modulate", Color(1.55, 1.55, 1.6), 0.08)
+	_tween_to(_start_button, "scale", Vector2.ONE * 0.98, 0.08)
+	_tween_to(_start_button, "modulate", Color(1.5, 1.5, 1.55), 0.08)
 
 
 func _on_start_button_up() -> void:
@@ -443,8 +479,8 @@ func _on_start_pressed() -> void:
 	_phase = Phase.MODE
 	if _pulse_tween:
 		_pulse_tween.kill()
+	_reset_menu_rows()
 	_start_button.disabled = true
-	_start_button.modulate = Color(1, 1, 1, 0.5)
 	_start_button.self_modulate.a = 1.0
 	_start_area.scale = _start_base_scale
 
@@ -462,6 +498,8 @@ func _open_mode_panel() -> void:
 	_mode_panel.show()
 	# PilihMode.pdf tidak menampilkan judul besar; latarkannya saja yang tetap.
 	_tween_to(_judul, "modulate:a", 0.0, 0.2)
+	# Footer hanya ada di halaman 1 PDF.
+	_tween_to(_footer, "modulate:a", 0.0, 0.2)
 	_tween_to(_mode_panel, "modulate:a", 1.0, 0.01)
 	_mode_dim.modulate.a = 0.0
 	_tween_to(_mode_dim, "modulate:a", 1.0, 0.3)
@@ -500,12 +538,13 @@ func _close_mode_panel() -> void:
 
 	_start_area.show()
 	_start_button.disabled = false
-	_start_button.modulate = Color.WHITE
+	_reset_menu_rows()
 	_start_button.self_modulate.a = 1.0
 	_start_button_pulse()
 	_tween_to(_start_area, "modulate:a", 1.0, 0.25, 0.1)
 	_tween_to(_judul, "scale", _judul_base_scale, 0.4, 0.0, Tween.TRANS_CUBIC)
 	_tween_to(_judul, "modulate:a", 1.0, 0.25)
+	_tween_to(_footer, "modulate:a", 1.0, 0.25)
 	_tween_to(_top_right, "modulate:a", 1.0, 0.25)
 	_top_right.mouse_filter = Control.MOUSE_FILTER_PASS
 	for b in [_settings_button, _credits_button, _quit_button]:
@@ -800,7 +839,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 		Phase.MODE:
 			if event.is_action_pressed("ui_cancel"):
-				if _kotak_simpanan != null and _kotak_simpanan.visible:
+				var halaman := _extra_open()
+				if halaman != null:
+					_close_extra_panel(halaman)
+				elif _kotak_simpanan != null and _kotak_simpanan.visible:
 					_tutup_simpanan()
 				else:
 					_close_mode_panel()
@@ -981,3 +1023,256 @@ func _draw_card_icon(cv: Control, jenis: int) -> void:
 			var sisi := (ujung - pangkal).normalized().orthogonal() * 2.2
 			var guard := pangkal + (ujung - pangkal) * 0.2
 			cv.draw_line(guard - sisi, guard + sisi, col, 1.0)
+
+
+# ------------------------------------------------------------------ panel tambahan (RemakeTotal.pdf)
+#
+# Halaman 3 (CRAFTING) & 4 (COLLECTION) di RemakeTotal.pdf. Ukuran PDF 1440x810
+# = persis 4,5x viewport 320x180, jadi semua angka di bawah = koordinat PDF / 4,5.
+# Teks ditulis di ukuran poin PDF lalu diperkecil 1/4,5 (PDF_SCALE) supaya jarak
+# antarhuruf (tracking) sama persis — Godot hanya mendukung spacing bilangan bulat.
+
+const PDF_SCALE := 1.0 / 4.5
+const TEX_HEADER := preload("res://asset/RemakeTotal/HeaderBarRound.png")
+const TEX_CRAFT_FRAME := preload("res://asset/RemakeTotal/CraftPanelAlpha.png")
+const TEX_COLL_FRAME := preload("res://asset/RemakeTotal/CollectionFrame.png")
+const TEX_COLL_SLOT := preload("res://asset/RemakeTotal/CollectionSlot.png")
+const FONT_OPENSANS := preload("res://asset/Font/OpenSans/OpenSans-Bold.woff")
+
+
+## Label di ukuran poin PDF, diperkecil ke viewport. `rect` dalam px viewport.
+func _pdf_label(text: String, font: Font, pt: int, rect: Rect2,
+		align := HORIZONTAL_ALIGNMENT_CENTER, color := Color.WHITE) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.position = rect.position
+	l.size = rect.size / PDF_SCALE
+	l.scale = Vector2.ONE * PDF_SCALE
+	l.horizontal_alignment = align
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_override("font", font)
+	l.add_theme_font_size_override("font_size", pt)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(0, 0.02, 0.05, 0.5))
+	l.add_theme_constant_override("outline_size", 4)
+	return l
+
+
+func _tex_rect(tex: Texture2D, rect: Rect2, alpha := 1.0) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = tex
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_SCALE
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	t.position = rect.position
+	t.size = rect.size
+	t.self_modulate.a = alpha
+	return t
+
+
+## Kerangka bersama halaman 3 & 4: latar Bumi tetap terlihat, tombol BACK abu
+## di pojok kiri atas, dan bilah judul di tengah atas.
+func _extra_page(title: String, title_rect: Rect2) -> Control:
+	var page := Control.new()
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	page.mouse_filter = Control.MOUSE_FILTER_STOP
+	page.hide()
+	add_child(page)
+
+	# Bilah judul (HeaderBar.png, pt 496..944 x -17..55).
+	page.add_child(_tex_rect(TEX_HEADER, Rect2(110.4, -4.0, 99.6, 16.0), 0.45))
+	page.add_child(_pdf_label(title, _mode_tab_font(), 29, title_rect))
+
+	# BACK: kotak abu membulat yang keluar dari tepi kiri atas (pt -22..146 x -25..52).
+	var back := Button.new()
+	back.name = "Back"
+	back.focus_mode = Control.FOCUS_ALL
+	back.position = Vector2(-4.9, -5.6)
+	back.size = Vector2(37.3, 17.1)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		back.add_theme_stylebox_override(st, _mode_back_button.get_theme_stylebox(st))
+	back.add_child(_pdf_label("BACK", _mode_tab_font(), 23, Rect2(4.9, 6.2, 31.0, 6.4)))
+	back.pressed.connect(func(): _close_extra_panel(page))
+	back.mouse_entered.connect(back.grab_focus)
+	page.add_child(back)
+	return page
+
+
+## Poppins + tracking yang sama dengan tombol BACK / CRAFTING / COLLECTION.
+func _mode_tab_font() -> Font:
+	var teks: Label = _mode_back_button.get_node_or_null("Teks")
+	if teks != null:
+		return teks.get_theme_font("font")
+	return Bab1Font.font("regular")
+
+
+func _build_extra_panels() -> void:
+	# --- Halaman 3: CRAFTING. Bingkai CraftPanel.png (pt 20..1420 x -68..927);
+	# isi mockup di PDF hanya contoh, jadi di atas bingkai kita taruh resep asli.
+	_crafting_panel = _extra_page("CRAFTING", Rect2(142.7, 3.3, 34.4, 8.9))
+	# Bingkai di bawah bilah judul & BACK (urutan gambar seperti di PDF).
+	var bingkai := _tex_rect(TEX_CRAFT_FRAME, Rect2(4.4, -15.1, 311.2, 221.1))
+	_crafting_panel.add_child(bingkai)
+	_crafting_panel.move_child(bingkai, 0)
+	# Tutup isi mockup dengan warna dasar panel, sisakan tepi bingkainya.
+	var isi := Panel.new()
+	isi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	isi.position = Vector2(24.0, 19.0)
+	isi.size = Vector2(272.0, 152.0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.063, 0.075, 0.106, 1.0)
+	sb.set_corner_radius_all(3)
+	isi.add_theme_stylebox_override("panel", sb)
+	_crafting_panel.add_child(isi)
+	_crafting_panel.move_child(isi, 1)
+
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(30.0, 24.0)
+	scroll.size = Vector2(260.0, 142.0)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_crafting_panel.add_child(scroll)
+	_craft_rows = VBoxContainer.new()
+	_craft_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_craft_rows.add_theme_constant_override("separation", 3)
+	scroll.add_child(_craft_rows)
+	_refresh_crafting_rows()
+
+	# --- Halaman 4: COLLECTION. Kartu kaca kiri (daftar chapter) & kanan (4 kotak).
+	_collection_panel = _extra_page("COLLECTION", Rect2(138.2, 2.9, 43.6, 8.9))
+	_collection_panel.add_child(_tex_rect(TEX_COLL_FRAME, Rect2(2.0, 21.6, 108.0, 153.1)))
+	_collection_panel.add_child(_tex_rect(TEX_COLL_FRAME, Rect2(90.2, 16.2, 232.7, 164.2)))
+	var y_bab := [52.4, 77.9, 103.4, 129.0]
+	for i in 4:
+		var b := Button.new()
+		b.name = "Chapter%d" % (i + 1)
+		b.position = Vector2(26.0, y_bab[i] - 5.0)
+		b.size = Vector2(60.0, 10.0)
+		b.flat = true
+		b.focus_mode = Control.FOCUS_ALL
+		b.add_theme_stylebox_override("focus", _mode_back_button.get_theme_stylebox("focus"))
+		b.add_child(_pdf_label("Chapter %d" % (i + 1), FONT_OPENSANS, 35, Rect2(0, 0, 60.0, 10.0)))
+		b.pressed.connect(_pilih_bab_koleksi.bind(i + 1))
+		b.mouse_entered.connect(b.grab_focus)
+		_collection_panel.add_child(b)
+	var kotak := [
+		Rect2(111.3, 43.3, 90.9, 46.2), Rect2(210.0, 43.3, 90.7, 46.2),
+		Rect2(110.4, 108.7, 90.9, 46.4), Rect2(210.0, 108.7, 90.7, 46.4),
+	]
+	_collection_slots.clear()
+	for r: Rect2 in kotak:
+		var slot := _tex_rect(TEX_COLL_SLOT, r)
+		_collection_panel.add_child(slot)
+		_collection_slots.append(slot)
+	_refresh_collection()
+
+
+## Isi 4 kotak COLLECTION. Barang belum punya data "dari bab berapa", jadi
+## Chapter 1 menampilkan isi tas sekarang; bab yang belum dibuka tetap kosong.
+func _refresh_collection() -> void:
+	var ids: Array = []
+	if _collection_chapter == 1:
+		for id in Inventory.counts:
+			ids.append(id)
+	for i in _collection_slots.size():
+		var slot := _collection_slots[i]
+		for c in slot.get_children():
+			c.queue_free()
+		if i >= ids.size():
+			continue
+		var it := Inventory.item(ids[i])
+		var nama := it.label() if it != null else String(ids[i])
+		var sz := slot.size
+		slot.add_child(_pdf_label("%s\nx%d" % [nama, Inventory.counts[ids[i]]], FONT_OPENSANS, 26,
+			Rect2(4.0, 4.0, sz.x - 8.0, sz.y - 8.0), HORIZONTAL_ALIGNMENT_CENTER,
+			Color(0.2, 0.22, 0.26, 1.0)))
+
+
+func _pilih_bab_koleksi(bab: int) -> void:
+	_collection_chapter = bab
+	_refresh_collection()
+
+
+func _refresh_crafting_rows() -> void:
+	if _craft_rows == null:
+		return
+	for c in _craft_rows.get_children():
+		c.queue_free()
+	var resep := Inventory.all_recipes()
+	if resep.is_empty():
+		_craft_rows.add_child(_pdf_label("Belum ada resep", FONT_OPENSANS, 29,
+			Rect2(0, 0, 260.0, 12.0)))
+		return
+	for recipe in resep:
+		var r: RecipeData = recipe
+		# Satu baris = kartu gelap ala slot di mockup: nama, bahan, tombol RAKIT.
+		var row := Panel.new()
+		row.custom_minimum_size = Vector2(258.0, 22.0)
+		var rs := StyleBoxFlat.new()
+		rs.bg_color = Color(0.09, 0.1, 0.13, 1.0)
+		rs.border_color = Color(0.36, 0.38, 0.44, 0.9)
+		rs.set_border_width_all(1)
+		rs.set_corner_radius_all(2)
+		row.add_theme_stylebox_override("panel", rs)
+		row.add_child(_pdf_label(r.label(), FONT_OPENSANS, 28, Rect2(5.0, 2.0, 84.0, 18.0),
+			HORIZONTAL_ALIGNMENT_LEFT))
+		var mats: PackedStringArray = []
+		for it in r.inputs:
+			mats.append("%s %d/%d" % [it.label(), Inventory.count(it), r.inputs[it]])
+		var bahan := _pdf_label("  ".join(mats), Bab1Font.font("regular"), 22,
+			Rect2(92.0, 2.0, 124.0, 18.0), HORIZONTAL_ALIGNMENT_LEFT, Color(0.78, 0.8, 0.86))
+		# Resep berbahan banyak: potong teksnya, jangan menimpa tombol RAKIT.
+		bahan.clip_text = true
+		row.add_child(bahan)
+		var cb := Button.new()
+		cb.position = Vector2(220.0, 4.0)
+		cb.size = Vector2(34.0, 14.0)
+		cb.disabled = not Inventory.can_craft(r)
+		cb.focus_mode = Control.FOCUS_ALL
+		for st in ["normal", "hover", "pressed", "focus"]:
+			cb.add_theme_stylebox_override(st, _mode_back_button.get_theme_stylebox(st))
+		cb.add_theme_stylebox_override("disabled", _mode_back_button.get_theme_stylebox("normal"))
+		cb.modulate.a = 0.45 if cb.disabled else 1.0
+		cb.add_child(_pdf_label("RAKIT", _mode_tab_font(), 23, Rect2(0, 0.4, 34.0, 13.2)))
+		cb.pressed.connect(func(): Inventory.craft(r); _refresh_crafting_rows())
+		row.add_child(cb)
+		_craft_rows.add_child(row)
+
+
+func _open_extra(panel: Control) -> void:
+	if _phase != Phase.MODE:
+		return
+	for p in [_crafting_panel, _collection_panel]:
+		p.hide()
+	# Halaman 3 & 4 menggantikan kartu mode (latar Bumi tetap).
+	_mode_panel.hide()
+	panel.show()
+	panel.modulate.a = 0.0
+	_tween_to(panel, "modulate:a", 1.0, 0.18)
+	get_viewport().gui_release_focus()
+
+
+func _open_crafting_panel() -> void:
+	_refresh_crafting_rows()
+	_open_extra(_crafting_panel)
+
+
+func _open_collection_panel() -> void:
+	_refresh_collection()
+	_open_extra(_collection_panel)
+
+
+func _close_extra_panel(panel: Control) -> void:
+	panel.hide()
+	if _phase == Phase.MODE:
+		_mode_panel.show()
+		_mode_panel.modulate.a = 1.0
+		_story_button.grab_focus()
+
+
+func _extra_open() -> Control:
+	for p in [_crafting_panel, _collection_panel]:
+		if p != null and p.visible:
+			return p
+	return null

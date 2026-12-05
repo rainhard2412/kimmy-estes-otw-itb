@@ -6,7 +6,7 @@ func _ready() -> void:
 	add_child(menu)
 	await get_tree().create_timer(1.0).timeout
 	var area: Control = menu.get_node("StartArea")
-	var sb: TextureButton = menu.get_node("StartArea/StartButton")
+	var sb: TextureButton = menu.get_node("StartArea/Rows/StartButton")
 	print("area visible=", area.visible, " mod=", area.modulate, " scale=", area.scale, " pos=", area.position, " size=", area.size)
 	print("start visible=", sb.visible, " self_mod=", sb.self_modulate, " mod=", sb.modulate, " scale=", sb.scale, " pos=", sb.position, " size=", sb.size)
 	print("start texture=", sb.texture_normal, " disabled=", sb.disabled, " mask=", sb.texture_click_mask)

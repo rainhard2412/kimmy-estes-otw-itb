@@ -28,7 +28,7 @@ func _ready() -> void:
 			moved += 1
 	print("side_pos=", first, " frames_moved=", moved)
 
-	menu.get_node("StartArea/StartButton").pressed.emit()
+	menu.get_node("StartArea/Rows/StartButton").pressed.emit()
 	await _wait(0.6)
 	menu.get_node("ModePanel/EndlessButton").pressed.emit()
 	await _wait(2.2)

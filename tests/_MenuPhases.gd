@@ -20,7 +20,7 @@ func _ready() -> void:
 	await _wait(2.2)
 	await _shot("1_idle")
 
-	menu.get_node("StartArea/StartButton").pressed.emit()
+	menu.get_node("StartArea/Rows/StartButton").pressed.emit()
 	await _wait(0.6)
 	menu.get_node("ModePanel/EndlessButton").grab_focus()
 	await _wait(0.3)
