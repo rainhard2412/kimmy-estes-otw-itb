@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+; BABAK 2 Bab 3 - ANJUNGAN: kapal rusak pasca-Bab 2 (Adegan 1) + kemunculan
+; Roiyan & penyerahan benih Kalpataru (Adegan 2). Scene TURUNAN dari
+; DalamKapal/RuangKendali/RuangKendali.tscn (file aslinya tidak diubah).
+
+[ext_resource type="PackedScene" path="res://DalamKapal/RuangKendali/RuangKendali.tscn" id="1_kendali"]
+[ext_resource type="Script" path="res://Chapter/Chapter3/AnjunganBab3.gd" id="2_cerita"]
+
+[node name="AnjunganBab3" instance=ExtResource("1_kendali")]
+script = ExtResource("2_cerita")
+player = NodePath("Actors/Player")
+camera = NodePath("Camera2D")
+default_spawn = "DariLorong"

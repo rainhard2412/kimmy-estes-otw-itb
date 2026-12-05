@@ -1,0 +1,375 @@
+[gd_scene load_steps=24 format=3]
+
+; RUANG KENDALI (anjungan) — kemudi & navigasi kapal Wijayakusuma.
+; Ruangan dasar; Bab 3 memakainya lewat scene turunan (AnjunganBab3, EpilogBab3).
+; Peta dibangun dari ShipTileSet & perabot asset/Topdown yang sudah ada:
+; tidak ada aset gambar baru. Ukuran lambung 14x10 tile = 448x320 px, pintu di
+; dinding bawah (tile 6-7) menuju LorongKapal, sesuai ShipLayout.ROOMS.
+
+[ext_resource type="Script" path="res://DalamKapal/RuangKendali/RuangKendali.gd" id="1_room"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/SpaceBackground.gd" id="2_space"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/Nebula Blue.png" id="3_nebula"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/Stars Small_2.png" id="4_stars_far"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/Stars Small_1.png" id="5_stars_mid"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/Stars-Big_1_2_PC.png" id="6_stars_near"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/RoomPeek.gd" id="7_peek"]
+[ext_resource type="TileSet" path="res://DalamKapal/Shared/ShipTileSet.tres" id="8_tileset"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/ProximityDoor.gd" id="9_door"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/Pintu-ketutup full_20261128183640.png" id="10_door_closed"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/pintu-setengahketutup_20261128183616.png" id="11_door_half"]
+[ext_resource type="Texture2D" path="res://asset/FelixArea/pintu-full kebuka_20261128183923.png" id="12_door_open"]
+[ext_resource type="PackedScene" path="res://DalamKapal/Shared/PlayerBara.tscn" id="13_player"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/Interactable.gd" id="14_interact"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/ExitDoor.gd" id="15_exit"]
+[ext_resource type="Script" path="res://DalamKapal/Shared/ShipCamera.gd" id="16_camera"]
+[ext_resource type="Texture2D" path="res://asset/Topdown/chairDesk.png" id="17_chair"]
+[ext_resource type="Texture2D" path="res://asset/Topdown/desk.png" id="18_desk"]
+[ext_resource type="Texture2D" path="res://asset/Topdown/computerScreen.png" id="19_screen"]
+[ext_resource type="Texture2D" path="res://asset/Topdown/computerKeyboard.png" id="20_keyboard"]
+[ext_resource type="Texture2D" path="res://asset/Topdown/cardboardBoxClosed.png" id="21_box"]
+[ext_resource type="Texture2D" path="res://asset/Topdown/trashcan.png" id="22_trash"]
+[ext_resource type="Texture2D" path="res://asset/Topdown/pottedPlant.png" id="23_plant"]
+
+[sub_resource type="RectangleShape2D" id="Shape_48x18"]
+size = Vector2(48, 18)
+
+[sub_resource type="RectangleShape2D" id="Shape_20x14"]
+size = Vector2(20, 14)
+
+[sub_resource type="RectangleShape2D" id="Shape_14x12"]
+size = Vector2(14, 12)
+
+[sub_resource type="RectangleShape2D" id="Shape_13x10"]
+size = Vector2(13, 10)
+
+[sub_resource type="RectangleShape2D" id="Shape_32x14"]
+size = Vector2(32, 14)
+
+[sub_resource type="RectangleShape2D" id="Shape_48x10"]
+size = Vector2(48, 10)
+
+[sub_resource type="RectangleShape2D" id="Shape_40x26"]
+size = Vector2(40, 26)
+
+[sub_resource type="RectangleShape2D" id="Shape_56x30"]
+size = Vector2(56, 30)
+
+[node name="RuangKendali" type="Node2D" node_paths=PackedStringArray("player", "camera")]
+script = ExtResource("1_room")
+player = NodePath("Actors/Player")
+camera = NodePath("Camera2D")
+default_spawn = "DariLorong"
+
+[node name="SpaceBackground" type="Node2D" parent="."]
+texture_filter = 4
+script = ExtResource("2_space")
+
+[node name="Nebula" type="Parallax2D" parent="SpaceBackground"]
+scroll_scale = Vector2(0.05, 0.05)
+repeat_size = Vector2(1024, 1024)
+repeat_times = 2
+screen_offset = Vector2(64, -16)
+
+[node name="Sprite" type="Sprite2D" parent="SpaceBackground/Nebula"]
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("3_nebula")
+centered = false
+
+[node name="StarsFar" type="Parallax2D" parent="SpaceBackground"]
+modulate = Color(0.8, 0.85, 1, 0.6)
+scroll_scale = Vector2(0.15, 0.15)
+repeat_size = Vector2(512, 512)
+repeat_times = 2
+screen_offset = Vector2(64, -16)
+
+[node name="Sprite" type="Sprite2D" parent="SpaceBackground/StarsFar"]
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("4_stars_far")
+centered = false
+
+[node name="StarsMid" type="Parallax2D" parent="SpaceBackground"]
+modulate = Color(0.9, 0.95, 1, 0.8)
+scroll_scale = Vector2(0.35, 0.35)
+repeat_size = Vector2(640, 640)
+repeat_times = 2
+screen_offset = Vector2(64, -16)
+
+[node name="Sprite" type="Sprite2D" parent="SpaceBackground/StarsMid"]
+scale = Vector2(0.3125, 0.3125)
+texture = ExtResource("5_stars_mid")
+centered = false
+
+[node name="StarsNear" type="Parallax2D" parent="SpaceBackground"]
+scroll_scale = Vector2(0.65, 0.65)
+repeat_size = Vector2(768, 768)
+repeat_times = 2
+screen_offset = Vector2(64, -16)
+
+[node name="Sprite" type="Sprite2D" parent="SpaceBackground/StarsNear"]
+scale = Vector2(0.375, 0.375)
+texture = ExtResource("6_stars_near")
+centered = false
+
+[node name="PeekLorong" type="Node2D" parent="."]
+script = ExtResource("7_peek")
+this_room = "RuangKendali"
+neighbour_room = "LorongKapal"
+door_center = Vector2(208, 320)
+
+[node name="Ship" type="Node2D" parent="."]
+
+[node name="Floor" type="TileMapLayer" parent="Ship"]
+tile_map_data = PackedByteArray("AAABAAEAAAABAAEAAAABAAIAAAABAAEAAAABAAMAAAABAAEAAAABAAQAAAABAAEAAAABAAUAAAABAAEAAAABAAYAAAABAAEAAAABAAcAAAABAAEAAAABAAgAAAABAAEAAAACAAEAAAABAAEAAAACAAIAAAABAAEAAAACAAMAAAABAAEAAAACAAQAAAABAAEAAAACAAUAAAABAAEAAAACAAYAAAABAAEAAAACAAcAAAABAAEAAAACAAgAAAABAAEAAAADAAEAAAABAAEAAAADAAIAAAABAAEAAAADAAMAAAABAAEAAAADAAQAAAABAAEAAAADAAUAAAABAAEAAAADAAYAAAABAAEAAAADAAcAAAABAAEAAAADAAgAAAABAAEAAAAEAAEAAAABAAEAAAAEAAIAAAABAAEAAAAEAAMAAAABAAEAAAAEAAQAAAABAAEAAAAEAAUAAAABAAEAAAAEAAYAAAABAAEAAAAEAAcAAAABAAEAAAAEAAgAAAABAAEAAAAFAAEAAAABAAEAAAAFAAIAAAABAAEAAAAFAAMAAAABAAEAAAAFAAQAAAABAAEAAAAFAAUAAAABAAEAAAAFAAYAAAABAAEAAAAFAAcAAAABAAEAAAAFAAgAAAABAAEAAAAGAAEAAAABAAEAAAAGAAIAAAABAAEAAAAGAAMAAAABAAEAAAAGAAQAAAABAAEAAAAGAAUAAAABAAEAAAAGAAYAAAABAAEAAAAGAAcAAAABAAEAAAAGAAgAAAABAAEAAAAHAAEAAAABAAEAAAAHAAIAAAABAAEAAAAHAAMAAAABAAEAAAAHAAQAAAABAAEAAAAHAAUAAAABAAEAAAAHAAYAAAABAAEAAAAHAAcAAAABAAEAAAAHAAgAAAABAAEAAAAIAAEAAAABAAEAAAAIAAIAAAABAAEAAAAIAAMAAAABAAEAAAAIAAQAAAABAAEAAAAIAAUAAAABAAEAAAAIAAYAAAABAAEAAAAIAAcAAAABAAEAAAAIAAgAAAABAAEAAAAJAAEAAAABAAEAAAAJAAIAAAABAAEAAAAJAAMAAAABAAEAAAAJAAQAAAABAAEAAAAJAAUAAAABAAEAAAAJAAYAAAABAAEAAAAJAAcAAAABAAEAAAAJAAgAAAABAAEAAAAKAAEAAAABAAEAAAAKAAIAAAABAAEAAAAKAAMAAAABAAEAAAAKAAQAAAABAAEAAAAKAAUAAAABAAEAAAAKAAYAAAABAAEAAAAKAAcAAAABAAEAAAAKAAgAAAABAAEAAAALAAEAAAABAAEAAAALAAIAAAABAAEAAAALAAMAAAABAAEAAAALAAQAAAABAAEAAAALAAUAAAABAAEAAAALAAYAAAABAAEAAAALAAcAAAABAAEAAAALAAgAAAABAAEAAAAMAAEAAAABAAEAAAAMAAIAAAABAAEAAAAMAAMAAAABAAEAAAAMAAQAAAABAAEAAAAMAAUAAAABAAEAAAAMAAYAAAABAAEAAAAMAAcAAAABAAEAAAAMAAgAAAABAAEAAAAGAAkAAAABAAEAAAAHAAkAAAABAAEAAAA=")
+tile_set = ExtResource("8_tileset")
+
+[node name="Hull" type="TileMapLayer" parent="Ship"]
+tile_map_data = PackedByteArray("AAAAAAAAAAADAAAAAAAAAAEAAAADAAEAAAAAAAIAAAADAAEAAAAAAAMAAAADAAEAAAAAAAQAAAAGAAIAAAAAAAUAAAADAAEAAAAAAAYAAAADAAEAAAAAAAcAAAADAAEAAAAAAAgAAAADAAEAAAAAAAkAAAADAAIAAAABAAAAAAAEAAAAAAABAAkAAAAEAAIAAAACAAAAAAAEAAAAAAACAAkAAAAEAAIAAAADAAAAAAAGAAIAAAADAAkAAAAEAAIAAAAEAAAAAAAEAAAAAAAEAAkAAAAEAAIAAAAFAAAAAAAIAAIAAAAFAAkAAAAEAAIAAAAGAAAAAAAEAAAAAAAHAAAAAAAEAAAAAAAIAAAAAAAEAAAAAAAIAAkAAAAEAAIAAAAJAAAAAAAGAAIAAAAJAAkAAAAEAAIAAAAKAAAAAAAEAAAAAAAKAAkAAAAEAAIAAAALAAAAAAAIAAIAAAALAAkAAAAEAAIAAAAMAAAAAAAEAAAAAAAMAAkAAAAEAAIAAAANAAAAAAAFAAAAAAANAAEAAAAFAAEAAAANAAIAAAAFAAEAAAANAAMAAAAFAAEAAAANAAQAAAAFAAEAAAANAAUAAAAIAAIAAAANAAYAAAAFAAEAAAANAAcAAAAFAAEAAAANAAgAAAAFAAEAAAANAAkAAAAFAAIAAAA=")
+tile_set = ExtResource("8_tileset")
+
+[node name="Props" type="TileMapLayer" parent="Ship"]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAABAAEAAAAFAAMAAAAMAAEAAAAFAAMAAAABAAMAAAADAAMAAAABAAUAAAAEAAMAAAAMAAMAAAAEAAMAAAAMAAUAAAADAAMAAAABAAgAAAAJAAIAAAAMAAgAAAAIAAMAAAAEAAgAAAAAAAMAAAAJAAgAAAACAAMAAAA=")
+tile_set = ExtResource("8_tileset")
+
+[node name="Furniture" type="Node2D" parent="Ship"]
+y_sort_enabled = true
+
+[node name="MejaNavigasi" type="Node2D" parent="Ship/Furniture"]
+position = Vector2(224, 118)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/MejaNavigasi"]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+texture = ExtResource("18_desk")
+
+[node name="Detail1" type="Sprite2D" parent="Ship/Furniture/MejaNavigasi"]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+position = Vector2(2, -7)
+texture = ExtResource("19_screen")
+
+[node name="Detail2" type="Sprite2D" parent="Ship/Furniture/MejaNavigasi"]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+position = Vector2(0, 4)
+texture = ExtResource("20_keyboard")
+
+[node name="Body" type="StaticBody2D" parent="Ship/Furniture/MejaNavigasi"]
+
+[node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/MejaNavigasi/Body"]
+position = Vector2(0, 2)
+shape = SubResource("Shape_48x18")
+
+[node name="KursiKemudi" type="Node2D" parent="Ship/Furniture"]
+position = Vector2(224, 148)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/KursiKemudi"]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+texture = ExtResource("17_chair")
+
+[node name="Body" type="StaticBody2D" parent="Ship/Furniture/KursiKemudi"]
+
+[node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/KursiKemudi/Body"]
+position = Vector2(0, 3)
+shape = SubResource("Shape_20x14")
+
+[node name="MejaKiri" type="Node2D" parent="Ship/Furniture"]
+position = Vector2(104, 118)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/MejaKiri"]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+texture = ExtResource("18_desk")
+
+[node name="Detail1" type="Sprite2D" parent="Ship/Furniture/MejaKiri"]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+position = Vector2(-4, -7)
+texture = ExtResource("19_screen")
+
+[node name="Body" type="StaticBody2D" parent="Ship/Furniture/MejaKiri"]
+
+[node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/MejaKiri/Body"]
+position = Vector2(0, 2)
+shape = SubResource("Shape_48x18")
+
+[node name="KursiKiri" type="Node2D" parent="Ship/Furniture"]
+position = Vector2(104, 148)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/KursiKiri"]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+texture = ExtResource("17_chair")
+
+[node name="Body" type="StaticBody2D" parent="Ship/Furniture/KursiKiri"]
+
+[node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/KursiKiri/Body"]
+position = Vector2(0, 3)
+shape = SubResource("Shape_20x14")
+
+[node name="MejaKanan" type="Node2D" parent="Ship/Furniture"]
+position = Vector2(344, 118)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/MejaKanan"]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+texture = ExtResource("18_desk")
+
+[node name="Detail1" type="Sprite2D" parent="Ship/Furniture/MejaKanan"]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+position = Vector2(4, -7)
+texture = ExtResource("19_screen")
+
+[node name="Body" type="StaticBody2D" parent="Ship/Furniture/MejaKanan"]
+
+[node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/MejaKanan/Body"]
+position = Vector2(0, 2)
+shape = SubResource("Shape_48x18")
+
+[node name="KursiKanan" type="Node2D" parent="Ship/Furniture"]
+position = Vector2(344, 148)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/KursiKanan"]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+texture = ExtResource("17_chair")
+
+[node name="Body" type="StaticBody2D" parent="Ship/Furniture/KursiKanan"]
+
+[node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/KursiKanan/Body"]
+position = Vector2(0, 3)
+shape = SubResource("Shape_20x14")
+
+[node name="KardusLogistik" type="Node2D" parent="Ship/Furniture"]
+position = Vector2(60, 262)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/KardusLogistik"]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+texture = ExtResource("21_box")
+
+[node name="Body" type="StaticBody2D" parent="Ship/Furniture/KardusLogistik"]
+
+[node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/KardusLogistik/Body"]
+position = Vector2(0, 1)
+shape = SubResource("Shape_14x12")
+
+[node name="TempatSampah" type="Node2D" parent="Ship/Furniture"]
+position = Vector2(390, 262)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/TempatSampah"]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+texture = ExtResource("22_trash")
+
+[node name="Body" type="StaticBody2D" parent="Ship/Furniture/TempatSampah"]
+
+[node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/TempatSampah/Body"]
+position = Vector2(0, 1)
+shape = SubResource("Shape_13x10")
+
+[node name="TanamanSudut" type="Node2D" parent="Ship/Furniture"]
+position = Vector2(60, 70)
+
+[node name="Sprite" type="Sprite2D" parent="Ship/Furniture/TanamanSudut"]
+modulate = Color(0.86, 0.9, 1, 1)
+texture_filter = 1
+texture = ExtResource("23_plant")
+
+[node name="Body" type="StaticBody2D" parent="Ship/Furniture/TanamanSudut"]
+
+[node name="Collision" type="CollisionShape2D" parent="Ship/Furniture/TanamanSudut/Body"]
+position = Vector2(0, 4)
+shape = SubResource("Shape_13x10")
+
+[node name="Doors" type="Node2D" parent="."]
+
+[node name="PintuLorong" type="Node2D" parent="Doors"]
+position = Vector2(208, 302)
+script = ExtResource("9_door")
+closed_texture = ExtResource("10_door_closed")
+half_texture = ExtResource("11_door_half")
+open_texture = ExtResource("12_door_open")
+near_distance = 60.0
+half_distance = 28.0
+block_size = Vector2(32, 14)
+block_offset = Vector2(0, 8)
+
+[node name="Actors" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Player" parent="Actors" instance=ExtResource("13_player")]
+position = Vector2(208, 272)
+
+[node name="Interaksi" type="Node2D" parent="."]
+
+[node name="KursiReyhan" type="Area2D" parent="Interaksi"]
+position = Vector2(224, 148)
+script = ExtResource("14_interact")
+label_text = "Kursi kemudi"
+debug_message = "Kursi kemudi Reyhan. Sandarannya masih miring ke kiri, kebiasaan dia."
+hint_offset = Vector2(0, -26)
+
+[node name="Collision" type="CollisionShape2D" parent="Interaksi/KursiReyhan"]
+shape = SubResource("Shape_40x26")
+
+[node name="JendelaDepan" type="Area2D" parent="Interaksi"]
+position = Vector2(208, 40)
+script = ExtResource("14_interact")
+label_text = "Jendela anjungan"
+debug_message = "Sabuk asteroid di luar. Pecahan batu melayang tenang, seperti tidak terjadi apa-apa."
+hint_offset = Vector2(0, -22)
+
+[node name="Collision" type="CollisionShape2D" parent="Interaksi/JendelaDepan"]
+shape = SubResource("Shape_56x30")
+
+[node name="Exits" type="Node2D" parent="."]
+
+[node name="KeLorong" type="Area2D" parent="Exits"]
+position = Vector2(208, 321)
+script = ExtResource("15_exit")
+target_room = "LorongKapal"
+target_spawn = "DariRuangKendali"
+
+[node name="Collision" type="CollisionShape2D" parent="Exits/KeLorong"]
+shape = SubResource("Shape_32x14")
+
+[node name="Backstop" type="StaticBody2D" parent="Exits/KeLorong"]
+
+[node name="Collision" type="CollisionShape2D" parent="Exits/KeLorong/Backstop"]
+position = Vector2(0, 14)
+shape = SubResource("Shape_48x10")
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="DariLorong" type="Marker2D" parent="Spawns"]
+position = Vector2(208, 272)
+
+[node name="Markers" type="Node2D" parent="."]
+
+[node name="PosisiHaikal" type="Marker2D" parent="Markers"]
+position = Vector2(168, 196)
+
+[node name="PosisiReyhan" type="Marker2D" parent="Markers"]
+position = Vector2(248, 186)
+
+[node name="PosisiFelix" type="Marker2D" parent="Markers"]
+position = Vector2(300, 206)
+
+[node name="PosisiBara" type="Marker2D" parent="Markers"]
+position = Vector2(208, 240)
+
+[node name="PintuLabBawah" type="Marker2D" parent="Markers"]
+position = Vector2(388, 286)
+
+[node name="PosisiRoiyan" type="Marker2D" parent="Markers"]
+position = Vector2(356, 254)
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(224, 160)
+script = ExtResource("16_camera")
+room_rect = Rect2(0, 0, 448, 320)
+space_margin = 40.0
+peek_bottom = 40.0

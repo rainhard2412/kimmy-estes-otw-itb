@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+; BABAK 6 Bab 3 - EPILOG: anjungan sunyi, jaket Reyhan, foto polaroid penutup.
+; Scene TURUNAN dari DalamKapal/RuangKendali/RuangKendali.tscn (tidak diubah).
+
+[ext_resource type="PackedScene" path="res://DalamKapal/RuangKendali/RuangKendali.tscn" id="1_kendali"]
+[ext_resource type="Script" path="res://Chapter/Chapter3/EpilogBab3.gd" id="2_cerita"]
+
+[node name="EpilogBab3" instance=ExtResource("1_kendali")]
+script = ExtResource("2_cerita")
+player = NodePath("Actors/Player")
+camera = NodePath("Camera2D")
+default_spawn = "DariLorong"

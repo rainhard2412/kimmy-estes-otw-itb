@@ -137,6 +137,12 @@ this_room = "LorongKapal"
 neighbour_room = "RuangVentilasi"
 door_center = Vector2(336, 160)
 
+[node name="PeekBengkel" type="Node2D" parent="."]
+script = ExtResource("7_m3sem")
+this_room = "LorongKapal"
+neighbour_room = "BengkelWahana"
+door_center = Vector2(848, 160)
+
 [node name="Ship" type="Node2D" parent="." unique_id=685564524]
 
 [node name="Floor" type="TileMapLayer" parent="Ship" unique_id=515111799]

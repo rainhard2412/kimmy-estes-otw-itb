@@ -1,7 +1,8 @@
 class_name BersihVentilasi
 extends Control
-## MINIGAME MEMBERSIHKAN VENTILASI (Bab 1). Digambar seluruhnya lewat kode,
-## tidak ada aset baru.
+## MINIGAME MEMBERSIHKAN VENTILASI (Bab 1). UI-nya (bar, kotoran, kerak, lap)
+## digambar lewat kode, TAPI kipasnya memakai gambar buatan tangan dari scene
+## ventilasi (asset/FelixArea/Untitled85_*, 4 frame) — bukan kipas gambar kode.
 ##
 ## Tiga tahap, makin "tangan kotor":
 ##
@@ -30,6 +31,14 @@ signal tekanan(pas: bool, combo: int)
 signal tahap_berganti(tahap: int)
 
 enum Tahap { BUKA, ANGKAT, GOSOK, BERES }
+
+## Gambar kipas buatan tangan (sama dengan scene ventilasi): 4 frame berputar.
+const KIPAS_FRAME := [
+	"res://asset/FelixArea/Untitled85_20261128174512.png",
+	"res://asset/FelixArea/Untitled85_20261128174442.png",
+	"res://asset/FelixArea/Untitled85_20261128174318.png",
+	"res://asset/FelixArea/Untitled85_20261128174345.png",
+]
 
 # ------------------------------------------------------------------ angka
 
@@ -82,6 +91,14 @@ var _kisi := Rect2()
 var _tong := Rect2()
 var _rng := RandomNumberGenerator.new()
 
+## Gambar tutup ventilasi tertutup (tahap 1), dari aset yang sudah ada.
+const TUTUP_TEX := "res://asset/FelixArea/vent_closed.png"
+
+## Kipas buatan tangan: gambar 4 frame yang diputar bergantian.
+var _kipas_tex: Array[Texture2D] = []
+var _kipas_frame := 0.0
+var _tutup_tex: Texture2D
+
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -93,9 +110,24 @@ func start() -> void:
 	combo = 0
 	combo_terbaik = 0
 	meleset = 0
+	_muat_kipas()
 	_layout()
 	_mulai_buka()
 	show()
+
+
+## Muat gambar kipas buatan tangan (4 frame). Kalau filenya hilang, daftarnya
+## kosong dan _gambar_kisi() memakai gambaran sederhana sebagai cadangan.
+func _muat_kipas() -> void:
+	if not _kipas_tex.is_empty():
+		return
+	for p: String in KIPAS_FRAME:
+		if ResourceLoader.exists(p):
+			_kipas_tex.append(load(p) as Texture2D)
+		else:
+			push_warning("BersihVentilasi: gambar kipas tidak ada: %s" % p)
+	if _tutup_tex == null and ResourceLoader.exists(TUTUP_TEX):
+		_tutup_tex = load(TUTUP_TEX) as Texture2D
 
 
 # ------------------------------------------------------------------ tata letak
@@ -320,6 +352,10 @@ func _ambil_kotoran() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	# Kipas berputar: makin lancar pengerjaan tahapnya, makin kencang. Dipakai
+	# sebagai frame gambar buatan tangan (4 frame).
+	var laju: float = [2.5, 4.0, 8.0, 20.0][tahap]
+	_kipas_frame = fmod(_kipas_frame + delta * laju, 4.0)
 	_getar = maxf(_getar - delta * 12.0, 0.0)
 	_pesan_sisa = maxf(_pesan_sisa - delta, 0.0)
 	for p in _percik:
@@ -397,31 +433,32 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-## Kisi kipas: kotak gelap + bilah berputar (pelan saat kotor).
+## Kipas ventilasi: GAMBAR BUATAN TANGAN (4 frame, sama dengan scene
+## ventilasi), diputar bergantian. Makin bersih = makin kencang. Saat masih
+## kotor, gambarnya diredupkan (kesan berdebu).
 func _gambar_kisi() -> void:
-	draw_rect(_kisi, Color(0.04, 0.05, 0.09))
-	draw_rect(_kisi, Color(0.35, 0.42, 0.58), false, 1.5)
-	var c := _kisi.get_center()
-	var r := _kisi.size.x * 0.42
-	var laju: float = [0.3, 0.6, 1.4, 4.0][tahap]
-	for i in 4:
-		var a := _t * laju + TAU * i / 4.0
-		var p1 := c + Vector2.from_angle(a) * r
-		var p2 := c + Vector2.from_angle(a + 0.45) * r * 0.8
-		draw_colored_polygon(PackedVector2Array([c, p1, p2]), Color(0.42, 0.55, 0.72, 0.85))
-	draw_circle(c, 4.0, Color(0.6, 0.68, 0.8))
-	# Garis kisi di atasnya.
-	for k in range(1, 6):
-		var x := _kisi.position.x + _kisi.size.x * k / 6.0
-		draw_line(Vector2(x, _kisi.position.y), Vector2(x, _kisi.end.y), Color(0.25, 0.3, 0.42, 0.7), 1.0)
+	if _kipas_tex.is_empty():
+		# Cadangan kalau gambar kipas hilang: kotak gelap saja (tanpa menggambar
+		# kipas lewat kode — gambar aslinya yang dipakai).
+		draw_rect(_kisi, Color(0.04, 0.05, 0.09))
+		draw_rect(_kisi, Color(0.35, 0.42, 0.58), false, 1.5)
+		return
+	var tex: Texture2D = _kipas_tex[int(_kipas_frame) % _kipas_tex.size()]
+	# Makin kotor, makin redup (mengikuti VentFan.gd di ruangan).
+	var kotor: float = [1.0, 0.7, 0.35, 0.0][tahap]
+	var terang := lerpf(1.0, 0.78, kotor)
+	# Pixel art: tanpa penghalusan, sama seperti kipas di scene ventilasi.
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	draw_texture_rect(tex, _kisi, false, Color(terang, terang, terang))
 
 
-## Tahap 1: tutup ventilasi dengan 3 baut; baut yang sudah lepas hilang.
+## Tahap 1: tutup ventilasi (gambar yang sudah ada) dengan 3 baut; baut yang
+## sudah lepas hilang.
 func _gambar_tutup() -> void:
-	draw_rect(_kisi.grow(-2.0), Color(0.3, 0.34, 0.42, 0.85))
-	for k in range(1, 8):
-		var y := _kisi.position.y + _kisi.size.y * k / 8.0
-		draw_line(Vector2(_kisi.position.x + 6, y), Vector2(_kisi.end.x - 6, y), Color(0.18, 0.2, 0.26), 2.0)
+	if _tutup_tex != null:
+		draw_texture_rect(_tutup_tex, _kisi, false)
+	else:
+		draw_rect(_kisi.grow(-2.0), Color(0.3, 0.34, 0.42, 0.85))
 	var baut := [_kisi.position + Vector2(8, 8), Vector2(_kisi.end.x - 8, _kisi.position.y + 8),
 		Vector2(_kisi.get_center().x, _kisi.end.y - 8)]
 	for i in baut.size():

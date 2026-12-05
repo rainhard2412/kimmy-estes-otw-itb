@@ -273,6 +273,55 @@ babak ke `Chapter/Chapter2/tests/_foto/`.
 
 ---
 
+## BAB 3 — "Tuhan, apakah ini takdirnya?" (Wijayakusuma / Kalpataru)
+
+Urutan babaknya ada di **`Chapter3/Bab3.gd`** (pola sama dengan Bab 1 & 2:
+satu tempat untuk urutan cerita + titik simpannya). Dimasuki dari simpanan
+"Bab 2 tamat" lewat `BabFlow.gd`, jadi tas & senjata Bara terbawa.
+
+| # | Babak | Scene | Isi |
+|---|---|---|---|
+| 1 | JUDUL | `JudulBab3.tscn` | layar hitam "CHAPTER 3 / TUHAN, APAKAH INI TAKDIRNYA?" |
+| 2 | ANJUNGAN | `AnjunganBab3.tscn` | **Adegan 1**: kapal rusak pasca-Bab 2 (dek temaram, lampu darurat oranye berkedip, mesin melemah, lambung gemeretak, percikan listrik, tanpa musik). **Adegan 2**: palka lab bawah macet lalu terbuka paksa, kru ambil postur tempur, Roiyan (kru ke-5) keluar dari kabut CO2 membawa benih Kalpataru & menitipkannya ke Bara |
+| 3 | PELARIAN | `PelarianBab3.tscn` | **Adegan 3**: pengejaran 90 detik di sabuk asteroid, sudut pandang dari belakang kapal. Kemudi pitch & yaw, meriam haluan (SPASI), Batara Kala menyalip di atas dan menyeruduk dengan garis peringatan merah 1.5 detik |
+| 4 | BOS | `BosBab3.tscn` | **Adegan 4**: mesin samping meledak, Bara mengamankan benih & meluncur dengan WAHANA. Lawan bos 1 **fase 1 saja** (bos 2 belum ada). HP bos 15% → raungan + laser pemusnah → kontrol dikunci |
+| 5 | PENGORBANAN | `PengorbananBab3.tscn` | **Adegan 5**: kapal kargo Reyhan menghantam dada Batara Kala, slow-motion di kokpit Reyhan, 1.5 detik audio sunyi, lalu DUARRR + gelombang kejut |
+| 6 | EPILOG | `EpilogBab3.tscn` | **Adegan 6**: anjungan sunyi (debu melayang, desah pendingin), Bara free-roam memeriksa jaket Reyhan, dolly out, foto polaroid + "Good bye, pilot from Wijayakusuma." |
+
+Peta baru: **`DalamKapal/RuangKendali/`** (anjungan, 14×10 tile). Dulu "rencana,
+terkunci" di DENAH.md; sekarang dibuat dari ShipTileSet & perabot `asset/Topdown`
+yang sudah ada. `AnjunganBab3` & `EpilogBab3` adalah scene **turunan** darinya —
+file aslinya tidak diubah, sama seperti pola Bab 1 & 2.
+
+```bash
+# tes otomatis seluruh Bab 3 (45 pemeriksaan, tanpa jendela)
+"$GODOT" --headless --path . res://Chapter/Chapter3/tests/TesBab3.tscn
+# langsung ke satu babak
+"$GODOT" --path . res://Chapter/Chapter3/PelarianBab3.tscn
+```
+
+### Bunyi Bab 3
+
+Semua di **`asset/SFX/bab3/`** (19 file), dipetakan di **`Chapter3/Bab3Sfx.gd`**.
+Semuanya **diunduh dari OpenGameArt, lisensi CC0 — bukan AI, bukan dibuat lewat
+kode**. Sumber, pembuat, lisensi & bukti halamannya dicatat di
+`D:\claude work space\assetFelix.md` (+ folder `assetFelix_bukti_lisensi\`).
+**Belum ada yang pernah didengarkan manusia** — kalau ada yang tidak cocok,
+tukar dengan kolom *Cadangan* di assetFelix.md.
+
+### Yang masih sementara di Bab 3
+
+| Yang sementara | Cara menggantinya |
+|---|---|
+| **Roiyan** masih logo Godot | `Chapter3/Bab3Chars.gd` → `TEX_ROIYAN` |
+| **Bos 2** belum ada, dipakai bos 1 fase 1 | `BosBab3.gd` → `phase2_enabled` & gambar di `Pelarian3Art.gd` |
+| Jaket Reyhan = sprite gantungan jas diwarnai cokelat | `EpilogBab3.gd` → `_pasang_jaket()` |
+| Pot benih Kalpataru = `plantSmall1.png` + cahaya hijau | `AnjunganBab3.gd` → `_buat_pot()` |
+| Reyhan di kokpit = potongan badan atas dari 1 pose berdiri | `PengorbananBab3.gd` → `POTONG_REYHAN` |
+| WAHANA dari samping belum ada (dipakai kapal induk dikecilkan) | `PengorbananBab3.gd` → `_bangun_aktor()` |
+
+---
+
 ## Aset yang masih placeholder
 
 Tidak menghalangi (semuanya sudah jalan), tapi kalau nanti gambarnya jadi:
