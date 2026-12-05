@@ -13,10 +13,22 @@ extends Node2D
 ## kiri/kanan untuk PINDAH LAJUR, bukan bergerak bebas. Ini membuat serangan
 ## mudah dibaca: satu serangan = satu/dua lajur tertutup.
 ##
-## Serangan (dipilih acak, tidak pernah menutup SEMUA lajur):
+## BARIS (5 Des 2026 sesi 4, pemilik: "player bukan hanya kanan kiri tapi bisa
+## naik turun juga untuk menghindari serangannya"): selain lajur, ada ROWS baris
+## ketinggian berjarak ROW_GAP px DI SEKITAR garis dasar lorong yang naik.
+## ATAS/BAWAH memindahkan baris. Jadi sekarang ada kisi LANES x ROWS tempat
+## berdiri, dan serangan bisa menutup LAJUR (kolom) atau BARIS (ketinggian) —
+## jauh lebih sulit daripada hanya kiri/kanan.
+##
+## Kamera mengikuti GARIS DASAR lorong (bukan Bara), jadi saat Bara pindah baris
+## dia benar-benar bergerak di layar — kalau kamera mengikutinya, perpindahan
+## baris tidak akan terlihat sama sekali.
+##
+## Serangan (dipilih acak, tidak pernah menutup SEMUA petak yang terjangkau):
 ##   LASER  satu-dua lajur disinari dari atas (amora_laser.gdshader)
-##   AURA   ledakan aura di satu lajur (aura_blast.gdshader)
+##   AURA   ledakan aura di satu petak (aura_blast.gdshader)
 ##   WALL   dinding berlubang datang dari depan: Bara harus di lubangnya
+##   BARIS  pita mendatar menutup satu/dua BARIS: Bara harus naik/turun
 ##
 ## Semua visual dari shader/kode. Tidak ada gambar.
 
@@ -24,7 +36,7 @@ signal escaped
 ## Satu serangan lorong dimulai (dipakai tes/foto): daftar lajur yang kena.
 signal attack_started(lanes: Array)
 
-enum Kind { LASER, AURA, WALL }
+enum Kind { LASER, AURA, WALL, ROW }
 
 var arena: LastBossArena = null
 var boss: LastBoss = null
@@ -32,6 +44,9 @@ var boss: LastBoss = null
 ## Lajur Bara sekarang (0..LANES-1) dan lajur tujuan.
 var lane := 0
 var _lane_x := 0.0
+## Baris Bara sekarang (0..ROWS-1) dan ketinggian terinterpolasinya.
+var row := 0
+var _row_off := 0.0
 ## Ketinggian Bara di lorong (dunia). Disimpan sendiri, bukan dibaca dari Bara,
 ## supaya input atas/bawah atau dorongan kena serangan tidak menggesernya.
 var _run_y := 0.0
@@ -48,6 +63,15 @@ var _strikes: Array[LastBossChaseStrike] = []
 ## Sudah pernah menekan tombol serang? (untuk pesan "tidak ada gunanya")
 var _tried_attack := false
 var _hint_shown := false
+## Lorong ini berada di DIMENSI PUTIH (latar putih): garis & partikel memakai
+## warna GELAP supaya terbaca di atas putih (warna terang lama hilang di putih).
+var white_dimension := true
+## PORTAL KABUR di ujung lorong (asset/LastBoss/efekSerangan/portalkaburfase3.png).
+## Mendekat seiring waktu; saat waktu habis Bara masuk ke dalamnya.
+var _portal: Sprite2D = null
+const PORTAL_TEX := preload("res://asset/LastBoss/efekSerangan/portalkaburfase3.png")
+## Lebar portal di layar (px) saat sudah dekat.
+const PORTAL_SIZE := 150.0
 
 
 static func make(arena_node: LastBossArena, boss_node: LastBoss, seed_value := 0) -> LastBossChase:
@@ -76,6 +100,16 @@ func _ready() -> void:
 	else:
 		lane = int(LastBossConfig.LANES / 2)
 	_lane_x = lane_x(lane)
+	# Mulai di baris tengah (garis dasar lorong).
+	row = int(LastBossConfig.ROWS / 2)
+	_row_off = row_offset(row)
+	# Portal kabur: di ujung lorong, jauh di depan, makin dekat seiring waktu.
+	_portal = Sprite2D.new()
+	_portal.texture = PORTAL_TEX
+	_portal.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_portal.z_index = -2   # di belakang serangan & Bara
+	_portal.modulate.a = 0.0
+	add_child(_portal)
 	set_physics_process(true)
 
 
@@ -97,6 +131,31 @@ func lane_at(x: float) -> int:
 	var mid := float(LastBossConfig.LANES - 1) * 0.5
 	var i := int(round((x - _center_x) / LastBossConfig.LANE_GAP + mid))
 	return clampi(i, 0, LastBossConfig.LANES - 1)
+
+
+## Geseran ketinggian baris `i` dari garis dasar lorong (px). Baris 0 = paling
+## ATAS (lebih jauh ke depan), baris terakhir = paling BAWAH.
+func row_offset(i: int) -> float:
+	var mid := float(LastBossConfig.ROWS - 1) * 0.5
+	return (float(i) - mid) * LastBossConfig.ROW_GAP
+
+
+## Garis dasar lorong (y dunia) — ikut naik bersama scroll. Kamera mengikuti
+## garis ini, bukan Bara, supaya perpindahan baris terlihat di layar.
+func baseline_y() -> float:
+	return _run_y
+
+
+## Ketinggian (y dunia) baris `i` sekarang.
+func row_y(i: int) -> float:
+	return _run_y + row_offset(i)
+
+
+## Baris terdekat dari ketinggian y dunia.
+func row_at(y: float) -> int:
+	var mid := float(LastBossConfig.ROWS - 1) * 0.5
+	var i := int(round((y - _run_y) / LastBossConfig.ROW_GAP + mid))
+	return clampi(i, 0, LastBossConfig.ROWS - 1)
 
 
 ## Seberapa jauh fase ini sudah berjalan (0..1). Dipakai menaikkan tekanan.
@@ -129,6 +188,7 @@ func _physics_process(delta: float) -> void:
 	_read_input()
 	_move_player(dt)
 	_chase_boss(dt)
+	_tick_portal()
 	_tick_attacks(dt)
 	_prune()
 	queue_redraw()
@@ -137,22 +197,58 @@ func _physics_process(delta: float) -> void:
 		_finish()
 
 
-## Kiri/kanan = pindah lajur (satu tekan = satu lajur). Dash dipakai untuk
-## pindah DUA lajur sekaligus — tetap berguna, jadi pemain tidak merasa lumpuh.
+## PORTAL KABUR di ujung lorong: muncul samar di paruh akhir lalu MEMBESAR &
+## mendekat, jadi pemain melihat ke mana dia berlari. Tepat di akhir (FLEE_TIME)
+## Bara masuk ke dalamnya.
+func _tick_portal() -> void:
+	if _portal == null or not is_instance_valid(_portal):
+		return
+	var p := pressure()
+	# Mulai terlihat di 55% perjalanan.
+	var k := clampf((p - 0.55) / 0.45, 0.0, 1.0)
+	_portal.modulate.a = k * 0.95
+	if k <= 0.0:
+		return
+	# Dari jauh di depan (atas) mendekat ke ketinggian Bara.
+	var ahead := lerpf(520.0, 60.0, k)
+	_portal.global_position = Vector2(_center_x, _run_y - ahead)
+	var want := PORTAL_SIZE * lerpf(0.35, 1.0, k)
+	var s := want / float(maxi(PORTAL_TEX.get_width(), 1))
+	_portal.scale = Vector2.ONE * s
+	_portal.rotation = _t * 0.5
+
+
+## Kiri/kanan = pindah lajur, ATAS/BAWAH = pindah baris (satu tekan = satu
+## petak). Dash melompati satu petak tambahan ke arah terakhir yang ditekan —
+## tetap berguna, jadi pemain tidak merasa lumpuh.
 func _read_input() -> void:
 	if Input.is_action_just_pressed(ArenaInput.LEFT):
 		lane = maxi(lane - 1, 0)
 	elif Input.is_action_just_pressed(ArenaInput.RIGHT):
 		lane = mini(lane + 1, LastBossConfig.LANES - 1)
+	# ATAS = ke depan (baris lebih kecil), BAWAH = ke belakang.
+	if Input.is_action_just_pressed(ArenaInput.UP):
+		row = maxi(row - 1, 0)
+	elif Input.is_action_just_pressed(ArenaInput.DOWN):
+		row = mini(row + 1, LastBossConfig.ROWS - 1)
 	if Input.is_action_just_pressed(ArenaInput.DASH):
-		# Dash melompati satu lajur tambahan ke arah terakhir yang ditekan.
-		var dir := 0
+		# Dash melompati satu petak tambahan ke arah yang sedang ditekan
+		# (mendatar lebih diutamakan; kalau tidak ada, tegak).
+		var dx := 0
 		if Input.is_action_pressed(ArenaInput.LEFT):
-			dir = -1
+			dx = -1
 		elif Input.is_action_pressed(ArenaInput.RIGHT):
-			dir = 1
-		if dir != 0:
-			lane = clampi(lane + dir * 2, 0, LastBossConfig.LANES - 1)
+			dx = 1
+		var dy := 0
+		if Input.is_action_pressed(ArenaInput.UP):
+			dy = -1
+		elif Input.is_action_pressed(ArenaInput.DOWN):
+			dy = 1
+		if dx != 0:
+			lane = clampi(lane + dx * 2, 0, LastBossConfig.LANES - 1)
+		if dy != 0:
+			row = clampi(row + dy * 2, 0, LastBossConfig.ROWS - 1)
+		if dx != 0 or dy != 0:
 			var s := arena.sfx()
 			if s != null:
 				s.dash()
@@ -163,10 +259,10 @@ func _read_input() -> void:
 		arena.show_hint("serangan tidak ada artinya... TERUS LARI!", 2.5)
 	if not _hint_shown and _t > 0.5:
 		_hint_shown = true
-		arena.show_hint("KIRI/KANAN pindah lajur — DASH lompat dua lajur!", 4.0)
+		arena.show_hint("KIRI/KANAN & ATAS/BAWAH menghindar — DASH lompat dua petak!", 4.0)
 
 
-## Bara ditempel ke lajurnya dan ikut naik bersama lorong.
+## Bara ditempel ke petak (lajur x baris) dan ikut naik bersama lorong.
 func _move_player(dt: float) -> void:
 	var pl := _player()
 	if pl == null:
@@ -174,10 +270,14 @@ func _move_player(dt: float) -> void:
 	var want_x := lane_x(lane)
 	_lane_x = move_toward(_lane_x, want_x,
 		(LastBossConfig.LANE_GAP / maxf(LastBossConfig.LANE_SHIFT, 0.01)) * dt)
-	# Bara terbang ke atas bersama lorong; posisi y-nya tetap di layar karena
-	# kamera ikut naik (lihat LastBossArena._update_camera saat chase aktif).
+	var want_off := row_offset(row)
+	_row_off = move_toward(_row_off, want_off,
+		(LastBossConfig.ROW_GAP / maxf(LastBossConfig.ROW_SHIFT, 0.01)) * dt)
+	# Garis dasar lorong terbang ke atas; Bara duduk di baris-nya relatif itu.
+	# Kamera mengikuti garis dasar (lihat LastBossArena._update_camera), jadi
+	# geseran baris benar-benar terlihat di layar.
 	_run_y -= scroll_speed() * dt
-	pl.global_position = Vector2(_lane_x, _run_y)
+	pl.global_position = Vector2(_lane_x, _run_y + _row_off)
 	pl.velocity = Vector2.ZERO
 	pl.knock = Vector2.ZERO
 	# Tanpa ini batas arena menahan Bara: lorong memang keluar dari arena.
@@ -186,12 +286,12 @@ func _move_player(dt: float) -> void:
 
 
 ## Amora membayang di belakang (bawah layar), ikut naik — terasa dikejar.
+## Mengikuti garis dasar (bukan Bara), supaya tidak ikut naik-turun saat Bara
+## pindah baris.
 func _chase_boss(_dt: float) -> void:
-	var pl := _player()
-	if pl == null or boss == null or not is_instance_valid(boss):
+	if boss == null or not is_instance_valid(boss):
 		return
-	boss.global_position = Vector2(_center_x,
-		pl.global_position.y + LastBossConfig.PHASE3_CHASE_BEHIND)
+	boss.global_position = Vector2(_center_x, _run_y + LastBossConfig.PHASE3_CHASE_BEHIND)
 
 
 # ------------------------------------------------------------------ serangan
@@ -212,6 +312,15 @@ func _spawn_attack() -> void:
 	if pl == null:
 		return
 	var p := pressure()
+	var telegraph := lerpf(LastBossConfig.LANE_TELEGRAPH, LastBossConfig.LANE_TELEGRAPH_END, p)
+	# BARIS: pita mendatar menutup satu/dua BARIS — memaksa naik/turun. Sejak
+	# awal sudah muncul (bukan hanya di akhir) supaya atas/bawah benar-benar
+	# dipakai, dan makin sering seiring tekanan.
+	if _rng.randf() < lerpf(0.22, 0.38, p):
+		var rows := _pick_rows(1 if p < 0.55 else _rng.randi_range(1, 2))
+		if not rows.is_empty():
+			_launch(Kind.ROW, rows, telegraph)
+			return
 	# Makin ke akhir makin banyak lajur tertutup, tapi SELALU menyisakan jalan.
 	var max_block := 1 if p < 0.35 else (2 if p < 0.75 else 3)
 	var block := _pick_lanes(_rng.randi_range(1, max_block))
@@ -224,14 +333,43 @@ func _spawn_attack() -> void:
 		block = block.slice(0, 1)   # aura selalu satu lajur
 	elif roll < 0.45 and p > 0.35:
 		kind = Kind.WALL
-	var telegraph := lerpf(LastBossConfig.LANE_TELEGRAPH, LastBossConfig.LANE_TELEGRAPH_END, p)
+	_launch(kind, block, telegraph)
+
+
+func _launch(kind: Kind, block: Array, telegraph: float) -> void:
 	var s := LastBossChaseStrike.make(self, kind, block, telegraph)
+	# AURA mengunci ke BARIS Bara saat ini (ledakan di satu petak, bukan satu
+	# lajur penuh) — jadi bisa dihindari dengan pindah lajur ATAU baris.
+	s.row_hint = row
 	add_child(s)
 	_strikes.append(s)
 	attack_started.emit(block)
 	var sfx := arena.sfx()
 	if sfx != null:
 		sfx.tick()
+
+
+## Pilih `count` BARIS untuk ditutup, SELALU menyisakan minimal satu baris aman
+## yang bisa dicapai Bara (+-2 baris = semua baris, karena dash lompat dua).
+## Sama seperti `_pick_lanes`: tanpa jaminan ini kabur jadi tidak adil.
+func _pick_rows(count: int) -> Array:
+	var n := LastBossConfig.ROWS
+	count = clampi(count, 1, n - 1)
+	var reachable: Array = []
+	for d in [-2, -1, 0, 1, 2]:
+		var i: int = row + int(d)
+		if i >= 0 and i < n:
+			reachable.append(i)
+	var all: Array = []
+	for i in n:
+		all.append(i)
+	for _try in 20:
+		all.shuffle()
+		var pick: Array = all.slice(0, count)
+		for i: int in reachable:
+			if not pick.has(i):
+				return pick
+	return [all[0]]
 
 
 ## Pilih `count` lajur untuk ditutup, SELALU menyisakan minimal satu lajur aman
@@ -289,22 +427,24 @@ func _finish() -> void:
 ## Lorong digambar lewat kode: dinding energi di kedua sisi + garis lajur yang
 ## mengalir ke bawah (memberi rasa KECEPATAN), semua bergerak bersama `scrolled`.
 func _draw() -> void:
-	var pl := _player()
-	if pl == null:
-		return
 	var n := LastBossConfig.LANES
 	var left := lane_x(0) - LastBossConfig.LANE_GAP * 0.5
 	var right := lane_x(n - 1) + LastBossConfig.LANE_GAP * 0.5
-	var y0 := pl.global_position.y - 260.0
-	var y1 := pl.global_position.y + 220.0
+	# Digambar relatif GARIS DASAR (bukan Bara): Bara bergeser naik/turun antar
+	# baris, dan lorongnya sendiri tidak ikut bergeser.
+	var y0 := _run_y - 260.0
+	var y1 := _run_y + 220.0
+
+	# Di DIMENSI PUTIH warna terang lama hilang di latar putih: pakai ungu tua.
+	var wd := white_dimension
+	var lane_col := Color(0.35, 0.2, 0.6, 0.28) if wd else Color(0.55, 0.35, 0.95, 0.16)
+	var lane_mine := Color(0.45, 0.15, 0.75, 0.55) if wd else Color(0.9, 0.75, 1.0, 0.3)
 
 	# Garis lajur: putus-putus yang mengalir ke bawah.
 	for i in n:
 		var x := lane_x(i)
 		var is_mine := i == lane
-		var col := Color(0.55, 0.35, 0.95, 0.16)
-		if is_mine:
-			col = Color(0.9, 0.75, 1.0, 0.3)
+		var col := lane_mine if is_mine else lane_col
 		# Potongan garis bergerak: offset mengikuti scrolled.
 		var seg := 26.0
 		var off := fposmod(scrolled, seg * 2.0)
@@ -316,22 +456,47 @@ func _draw() -> void:
 	# Dinding energi di kedua sisi (keluar lajur = masuk dinding).
 	for wx in [left, right]:
 		var a := 0.5 + 0.2 * sin(_t * 5.0 + wx * 0.05)
-		draw_line(to_local(Vector2(wx, y0)), to_local(Vector2(wx, y1)),
-			Color(1.2, 0.5, 1.4, a * 0.5), 3.0)
-		draw_line(to_local(Vector2(wx, y0)), to_local(Vector2(wx, y1)),
-			Color(2.0, 1.6, 2.4, a), 1.0)
+		if wd:
+			draw_line(to_local(Vector2(wx, y0)), to_local(Vector2(wx, y1)),
+				Color(0.5, 0.1, 0.55, a * 0.5), 3.0)
+			draw_line(to_local(Vector2(wx, y0)), to_local(Vector2(wx, y1)),
+				Color(0.85, 0.2, 0.9, a), 1.0)
+		else:
+			draw_line(to_local(Vector2(wx, y0)), to_local(Vector2(wx, y1)),
+				Color(1.2, 0.5, 1.4, a * 0.5), 3.0)
+			draw_line(to_local(Vector2(wx, y0)), to_local(Vector2(wx, y1)),
+				Color(2.0, 1.6, 2.4, a), 1.0)
 
 	# Bintang/partikel yang melesat ke bawah: penanda kecepatan.
+	var streak := Color(0.3, 0.2, 0.5, 0.32) if wd else Color(1.0, 0.9, 1.0, 0.3)
 	for i in 28:
 		var h := fposmod(float(i) * 97.3, 1.0)
 		var x := lerpf(left + 6.0, right - 6.0, h)
 		var speed := 1.4 + fposmod(float(i) * 0.41, 1.0) * 1.6
 		var y := y0 + fposmod(float(i) * 61.7 + scrolled * speed, y1 - y0)
 		var len_ := 6.0 + speed * 5.0
-		draw_line(to_local(Vector2(x, y)), to_local(Vector2(x, y + len_)),
-			Color(1.0, 0.9, 1.0, 0.3), 1.0)
+		draw_line(to_local(Vector2(x, y)), to_local(Vector2(x, y + len_)), streak, 1.0)
 
-	# Penanda lajur Bara: panah kecil di bawahnya (membantu membaca posisi).
+	# Penanda PETAK Bara: titik di lajur + garis baris, membantu membaca posisi
+	# sekarang ada dua sumbu (lajur & baris).
 	var mx := lane_x(lane)
-	var my := pl.global_position.y + 16.0
-	draw_circle(to_local(Vector2(mx, my)), 2.5, Color(1.6, 1.4, 2.0, 0.8))
+	var my := _run_y + _row_off
+	var mark_col := Color(0.5, 0.1, 0.7, 0.9) if wd else Color(1.6, 1.4, 2.0, 0.8)
+	draw_circle(to_local(Vector2(mx, my + 16.0)), 2.5, mark_col)
+
+	# Garis BARIS: tiga ketinggian tempat Bara bisa berdiri. Yang sedang dipakai
+	# lebih terang. Tanpa ini pemain tidak tahu ada sumbu atas/bawah.
+	for i in LastBossConfig.ROWS:
+		var ry := _run_y + row_offset(i)
+		var mine := i == row
+		var rc: Color
+		if wd:
+			rc = Color(0.45, 0.15, 0.75, 0.5) if mine else Color(0.35, 0.25, 0.6, 0.22)
+		else:
+			rc = Color(0.85, 0.7, 1.0, 0.22) if mine else Color(0.55, 0.4, 0.9, 0.1)
+		# Putus-putus mendatar, tidak sampai menutupi lorong.
+		var seg2 := 18.0
+		var x := left + 4.0
+		while x < right - 4.0:
+			draw_line(to_local(Vector2(x, ry)), to_local(Vector2(x + seg2 * 0.5, ry)), rc, 1.0)
+			x += seg2

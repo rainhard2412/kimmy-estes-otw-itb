@@ -28,6 +28,8 @@ const BEAM_LENGTH := 620.0
 const BEAM_HALF_WIDTH := 16.0
 ## Setengah tebal dinding yang melukai (px).
 const WALL_HALF_HEIGHT := 13.0
+## Setengah tebal pita BARIS yang melukai (px).
+const ROW_HALF_HEIGHT := 15.0
 ## Dari sejauh ini di depan Bara dinding mulai datang (px).
 const WALL_START_AHEAD := 230.0
 ## Kecepatan dinding mendekat RELATIF Bara (px/dtk). Ditambah kecepatan lorong.
@@ -36,9 +38,11 @@ const FADE_TIME := 0.3
 
 var chase: LastBossChase = null
 var kind := 0
-## Lajur yang tertutup serangan ini.
+## Lajur yang tertutup serangan ini. Untuk BARIS (Kind.ROW) berisi nomor BARIS.
 var lanes: Array = []
 var telegraph := 0.95
+## AURA: baris tempat ledakan (petak = lajur x baris). Diisi lorong saat lahir.
+var row_hint := 0
 
 var step := Step.TELEGRAPH
 var _t := 0.0
@@ -75,6 +79,8 @@ func _ready() -> void:
 			_build_aura()
 		LastBossChase.Kind.WALL:
 			_build_wall()
+		LastBossChase.Kind.ROW:
+			_build_rows()
 	set_physics_process(true)
 
 
@@ -84,9 +90,12 @@ func _player() -> ArenaActor:
 	return chase._player()
 
 
-## Tinggi y tempat serangan dipasang: sedikit di atas Bara supaya terlihat
-## datang dari depan (Bara berlari ke atas).
+## Tinggi y tempat serangan dipasang = GARIS DASAR lorong (bukan Bara). Bara
+## sekarang bisa pindah BARIS; kalau serangan mengikuti Bara, dia tidak akan
+## pernah bisa menghindar dengan naik/turun.
 func _anchor_y() -> float:
+	if chase != null and is_instance_valid(chase):
+		return chase.baseline_y()
 	var pl := _player()
 	return pl.center().y if pl != null else global_position.y
 
@@ -114,7 +123,8 @@ func _build_lasers() -> void:
 func _build_aura() -> void:
 	var i: int = lanes[0]
 	var r := LastBossConfig.LANE_GAP * 1.15
-	var at := Vector2(chase.lane_x(i), _anchor_y())
+	# Ledakan di satu PETAK: lajur `i`, baris `row_hint`.
+	var at := Vector2(chase.lane_x(i), _anchor_y() + chase.row_offset(row_hint))
 	var mark := LastBossShade.zone_circle(r, Color(1.0, 0.45, 0.2), 1)
 	LastBossShade.place(mark, at)
 	add_child(mark)
@@ -127,11 +137,40 @@ func _build_aura() -> void:
 	_aura_at = at
 
 
+## BARIS: pita MENDATAR sepanjang lorong yang menutup satu/dua BARIS ketinggian.
+## Bara harus pindah ATAS/BAWAH. Tanda dulu (pita pucat), lalu laser mendatar.
+func _build_rows() -> void:
+	var span := _row_span()
+	for i: int in lanes:
+		var y := _anchor_y() + chase.row_offset(i)
+		var mark := LastBossShade.zone_band(span, ROW_HALF_HEIGHT * 2.4,
+			Color(0.5, 0.9, 1.0), 1)
+		LastBossShade.place(mark, Vector2(chase.lane_x(0) + span * 0.5 - LastBossConfig.LANE_GAP * 0.5, y))
+		add_child(mark)
+		_marks.append(mark)
+		var beam := LastBossShade.laser(span, ROW_HALF_HEIGHT * 3.2, 2)
+		LastBossShade.place_laser(beam, Vector2(_row_left(), y))
+		LastBossShade.set_param(beam, "width", (ROW_HALF_HEIGHT * 2.0) / (ROW_HALF_HEIGHT * 3.2))
+		LastBossShade.set_param(beam, "charge", 0.0)
+		LastBossShade.set_param(beam, "seed", float(i) * 3.3)
+		add_child(beam)
+		_beams.append(beam)
+
+
+## Lebar lorong yang ditutupi pita baris (sedikit lebih lebar dari lajur tepi).
+func _row_span() -> float:
+	var n := LastBossConfig.LANES
+	return (chase.lane_x(n - 1) - chase.lane_x(0)) + LastBossConfig.LANE_GAP * 2.0
+
+
+func _row_left() -> float:
+	return chase.lane_x(0) - LastBossConfig.LANE_GAP
+
+
 ## Dinding: satu potongan per lajur tertutup. Tanda bahaya (garis tipis) muncul
 ## di lajur itu sepanjang jalur Bara, lalu dinding laser datang dari depan.
 func _build_wall() -> void:
-	var pl := _player()
-	_wall_y = (pl.global_position.y if pl != null else 0.0) - WALL_START_AHEAD
+	_wall_y = _anchor_y() - WALL_START_AHEAD
 	var seg_w := LastBossConfig.LANE_GAP * 0.92
 	for i: int in lanes:
 		var x := chase.lane_x(i)
@@ -179,27 +218,35 @@ func _physics_process(delta: float) -> void:
 				queue_free()
 
 
-## LASER & AURA mengikuti KETINGGIAN Bara. Bara naik 140-220 px/dtk, jadi
-## serangan yang dipasang di satu ketinggian sudah tertinggal jauh di belakang
-## sebelum tandanya habis (auranya bahkan tidak terlihat lagi — terbukti di foto
-## 33_lorong_aura_serang). Yang menentukan bahaya memang LAJUR (x), bukan
-## ketinggian, jadi y-nya dikunci ke Bara. DINDING dikecualikan: ketinggian
-## justru inti serangannya.
+## LASER tegak & AURA & BARIS mendatar dipaku ke GARIS DASAR lorong (bukan Bara).
+## Bara kini bisa pindah BARIS atas/bawah; kalau serangan mengikuti ketinggian
+## Bara, naik/turun tidak akan pernah menghindar apa pun. Lajur (x) untuk laser
+## tegak dan baris (y) untuk pita mendatar yang menentukan bahaya — keduanya
+## tetap di tempat relatif garis dasar yang naik. DINDING tetap bergerak sendiri.
 func _follow_player() -> void:
 	if kind == LastBossChase.Kind.WALL:
 		return
-	var pl := _player()
-	if pl == null:
+	if chase == null or not is_instance_valid(chase):
 		return
-	var y := pl.center().y
-	for m in _marks:
-		LastBossShade.place_y(m, y)
-	for n in _beams.size():
-		# Laser tegak: pangkal di atas layar, ujung jauh di bawah Bara.
-		LastBossShade.place_laser(_beams[n],
-			Vector2(chase.lane_x(int(lanes[n])), y - BEAM_LENGTH * 0.5))
+	var base := chase.baseline_y()
+	if kind == LastBossChase.Kind.ROW:
+		for n in _beams.size():
+			var y := base + chase.row_offset(int(lanes[n]))
+			LastBossShade.place_laser(_beams[n], Vector2(_row_left(), y))
+		for mi in _marks.size():
+			LastBossShade.place_y(_marks[mi], base + chase.row_offset(int(lanes[mi])))
+		return
+	if kind == LastBossChase.Kind.LASER:
+		# Laser tegak memenuhi SELURUH tinggi, jadi tetap mengenai lajurnya di
+		# ketinggian mana pun — dipaku ke garis dasar supaya tandanya tak melayang.
+		for m in _marks:
+			LastBossShade.place_y(m, base)
+		for n in _beams.size():
+			LastBossShade.place_laser(_beams[n],
+				Vector2(chase.lane_x(int(lanes[n])), base - BEAM_LENGTH * 0.5))
 	if _aura != null:
-		_aura_at.y = y
+		# Aura tetap di petak (lajur x baris) tempat ia lahir, relatif garis dasar.
+		_aura_at.y = base + chase.row_offset(row_hint)
 		LastBossShade.place(_aura, _aura_at)
 
 
@@ -256,12 +303,11 @@ func _tick_strike() -> void:
 	if kind == LastBossChase.Kind.WALL:
 		# Dinding mendekat: relatif Bara ia turun WALL_CLOSE_SPEED px/dtk. Bara
 		# sendiri naik scroll_speed, jadi di dunia dinding naik lebih lambat.
-		var pl0 := _player()
 		var speed := chase.scroll_speed() - WALL_CLOSE_SPEED
 		_wall_y -= speed * get_physics_process_delta_time()
 		for b in _wall_beams:
 			LastBossShade.place_y(b, _wall_y)
-		if pl0 != null and _wall_y > pl0.global_position.y + 60.0:
+		if _wall_y > chase.baseline_y() + 90.0:
 			_t = strike_time()   # sudah lewat: selesai
 	if _hit_done:
 		return
@@ -294,5 +340,12 @@ func _hits(pl: ArenaActor) -> bool:
 				return false
 			for i: int in lanes:
 				if absf(pl.center().x - chase.lane_x(i)) <= LastBossConfig.LANE_GAP * 0.46:
+					return true
+		LastBossChase.Kind.ROW:
+			# Pita mendatar: kena kalau Bara ada di salah satu BARIS tertutup
+			# (ketinggian), di lajur mana pun.
+			var base := chase.baseline_y()
+			for i: int in lanes:
+				if absf(pl.center().y - (base + chase.row_offset(i))) <= ROW_HALF_HEIGHT + pl.radius:
 					return true
 	return false

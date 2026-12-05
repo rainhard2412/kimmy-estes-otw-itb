@@ -173,7 +173,7 @@ func _tick_sleep(dt: float) -> void:
 	# Bos sedang teleport: jangan bangun. Tangan menempel di badan bos, jadi
 	# kalau bangun di tengah teleport ia ikut terbawa ke tempat baru dengan
 	# bidikan lama dan menampar ke arah kosong.
-	if boss.is_teleporting():
+	if boss.is_teleporting() or boss.is_hidden():
 		_dwell = 0.0
 		return
 	var near := pc.distance_to(boss.global_position) <= LastBossConfig.HAND_RANGE

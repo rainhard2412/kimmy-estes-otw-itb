@@ -139,6 +139,8 @@ func _erupt() -> void:
 	var la := last_arena()
 	if la != null:
 		la.shake_screen(10.0, 0.6)
+		# Aba-aba selesai: tiang NAIK -> layar hitam-putih kembali BERWARNA.
+		la.set_gray(0.0, 1.0 / maxf(LastBossConfig.NOVA_GRAY_OUT, 0.05))
 	var s := sfx()
 	if s != null:
 		s.ult()

@@ -85,8 +85,12 @@ const COMBO_CHANCE := 0.4
 ## Saat marah, lebih sering lagi.
 const COMBO_CHANCE_ENRAGED := 0.6
 ## Skill yang BOLEH jadi partner kombo: hanya yang tidak memindah/teleport bos
-## (bukan sweep/planet), supaya badan bos tetap diam dan adil.
-const COMBO_POOL: Array[StringName] = [&"eye", &"portal", &"lightning", &"bigeye", &"blackhole", &"nova"]
+## (bukan sweep/planet), supaya badan bos tetap diam dan adil. SUPER NOVA juga
+## DIKECUALIKAN (permintaan pemilik 5 Des 2026 sesi 4): nova hanya boleh keluar
+## SENDIRIAN — mata/portal tidak boleh mensummonnya, karena nova punya animasi
+## muncul khusus (hitam-putih seluruh layar) yang tidak masuk akal kalau tumpang
+## tindih dengan skill lain.
+const COMBO_POOL: Array[StringName] = [&"eye", &"portal", &"lightning", &"bigeye", &"blackhole"]
 ## Skill yang MEMICU kemungkinan kombo saat dipakai.
 const COMBO_TRIGGERS: Array[StringName] = [&"eye", &"portal"]
 
@@ -520,6 +524,15 @@ const HAND_ARM_SEGMENT := 46.0
 const LANES := 5
 ## Jarak antar lajur (px). 5 lajur x 54 = 216 px, pas di layar 320 px lebar.
 const LANE_GAP := 54.0
+## BARIS (ketinggian): permintaan pemilik 5 Des 2026 sesi 4 — "player bukan hanya
+## kanan kiri tapi bisa naik turun juga untuk menghindari serangannya." Bara bisa
+## pindah ATAS/BAWAH di antara ROWS baris (relatif garis dasar lorong yang naik),
+## jadi serangan bisa menutup lajur ATAU baris. Ganjil = ada baris tengah.
+const ROWS := 3
+## Jarak antar baris (px layar dunia).
+const ROW_GAP := 46.0
+## Lama Bara pindah satu baris (detik).
+const ROW_SHIFT := 0.14
 ## Lama Bara pindah satu lajur (detik). Pendek = terasa tangkas.
 const LANE_SHIFT := 0.16
 ## Kecepatan kamera/lorong naik (px/dtk). Makin cepat = makin panik.
@@ -547,3 +560,40 @@ const FLEE_WHITEOUT := 1.2
 ## true  = pemain memegang kontrol & harus menghindar sendiri.
 ## false = sinematik murni: Bara lolos sendiri tanpa lorong.
 const FLEE_PLAYER_CONTROL := true
+
+# ------------------------------------------------------------------ ABA-ABA / LOADING TIAP SKILL (5 Des 2026 sesi 4)
+# Permintaan pemilik: "tiap skill ada loading-nya dulu atau gerakan dulu sebelum
+# skill." Tiap skill punya animasi pembuka khas SEBELUM bahayanya keluar. Ini
+# TAMBAHAN di atas SKILL_WINDUP (pose + getar), jadi skill tidak langsung
+# meledak. Durasi sengaja pendek supaya tidak terasa lamban (pemilik: "jangan
+# langsung lama skillnya langsung keluar").
+
+## MATA: partikel merah berputar mengelilingi Amora lalu TERHISAP ke matanya,
+## baru bola-bola keluar. Lama putaran partikel sebelum bola pertama.
+const EYE_CHARGE_TIME := 0.75
+## Jumlah partikel merah yang mengitari lalu masuk ke mata.
+const EYE_CHARGE_PARTICLES := 18
+## Jari-jari awal cincin partikel (px dunia) sebelum terhisap ke mata.
+const EYE_CHARGE_RADIUS := 52.0
+
+## LUBANG HITAM: Amora LENYAP (tersedot "masuk ke lubang") selama BH_HIDE_TIME,
+## lalu lubang-lubang muncul dengan aba-aba dan Amora muncul lagi saat itu.
+## Selama bersembunyi dia kebal (tidak ada badan untuk dikenai).
+const BH_HIDE_TIME := 0.45
+## Jumpscare saat laser lubang hitam menembak: layar GELAP sekejap lalu balik.
+const BH_JUMPSCARE_DARK := 0.09
+const BH_JUMPSCARE_FADE := 0.14
+
+## PETIR: percikan/kilat kecil menyambar-nyambar dulu di sekitar Bara sebagai
+## aba-aba, baru jaring sinar besar keluar. Lama pratanda petir.
+const LIGHTNING_CHARGE_TIME := 0.6
+## Jumlah kilat kecil pratanda.
+const LIGHTNING_CHARGE_SPARKS := 7
+
+## SUPER NOVA: layar player jadi HITAM-PUTIH dulu, indikator muncul, lalu saat
+## tiang NAIK hitam-putihnya hilang. Lama layar menjadi hitam-putih penuh.
+const NOVA_GRAY_IN := 0.45
+## Hitam-putih mulai memudar saat tiang mulai naik (RISE); lama pudarnya.
+const NOVA_GRAY_OUT := 0.5
+## Seberapa pekat hitam-putihnya (1 = penuh).
+const NOVA_GRAY_AMOUNT := 1.0
