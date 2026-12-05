@@ -1,0 +1,184 @@
+[gd_scene format=3 uid="uid://drfgn5ksy7rak"]
+
+[ext_resource type="Script" uid="uid://50dm8guo824r" path="res://try/slash/SlashVFX.gd" id="1"]
+[ext_resource type="Shader" uid="uid://df81ove0w77j2" path="res://try/slash/Slash.gdshader" id="2"]
+[ext_resource type="Shader" uid="uid://idcq1knrnljs" path="res://try/slash/Streak.gdshader" id="3"]
+[ext_resource type="Shader" uid="uid://c436iacg7dqds" path="res://try/slash/ScreenSplit.gdshader" id="4"]
+
+[sub_resource type="ShaderMaterial" id="mat_a"]
+shader = ExtResource("2")
+shader_parameter/rim_color = Color(1, 0.96, 0.92, 1)
+shader_parameter/body_color = Color(0.95, 0.22, 0.16, 1)
+shader_parameter/inner_color = Color(0.3, 0.02, 0.03, 1)
+shader_parameter/progress = 0.6
+shader_parameter/arc_start = 4.2
+shader_parameter/arc_span = 4.6
+shader_parameter/trail_length = 0.75
+shader_parameter/radius = 0.94
+shader_parameter/thickness = 0.38
+shader_parameter/rim_sharpness = 9.0
+shader_parameter/streak_density = 70.0
+shader_parameter/streak_strength = 0.55
+shader_parameter/intensity = 1.3
+shader_parameter/fill_color = Color(0.35, 0.03, 0.04, 1)
+shader_parameter/fill_alpha = 0.4
+
+[sub_resource type="ShaderMaterial" id="mat_b"]
+shader = ExtResource("2")
+shader_parameter/rim_color = Color(1, 0.96, 0.92, 1)
+shader_parameter/body_color = Color(0.95, 0.22, 0.16, 1)
+shader_parameter/inner_color = Color(0.3, 0.02, 0.03, 1)
+shader_parameter/progress = 0.6
+shader_parameter/arc_start = 0.6
+shader_parameter/arc_span = 4.4
+shader_parameter/trail_length = 0.75
+shader_parameter/radius = 0.94
+shader_parameter/thickness = 0.32
+shader_parameter/rim_sharpness = 9.0
+shader_parameter/streak_density = 70.0
+shader_parameter/streak_strength = 0.55
+shader_parameter/intensity = 1.3
+shader_parameter/fill_color = Color(0.35, 0.03, 0.04, 1)
+shader_parameter/fill_alpha = 0.4
+
+[sub_resource type="CanvasItemMaterial" id="mat_add"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="grad_flash"]
+colors = PackedColorArray(1, 0.9, 0.85, 1, 1, 0.25, 0.15, 0)
+
+[sub_resource type="GradientTexture2D" id="tex_flash"]
+gradient = SubResource("grad_flash")
+width = 40
+height = 40
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Gradient" id="grad_spark"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 0.3, 0.2, 0)
+
+[sub_resource type="GradientTexture2D" id="tex_spark"]
+gradient = SubResource("grad_spark")
+width = 1
+height = 8
+fill_from = Vector2(0.5, 1)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="ShaderMaterial" id="mat_streak"]
+shader = ExtResource("3")
+shader_parameter/core_color = Color(1, 0.96, 0.92, 1)
+shader_parameter/glow_color = Color(1, 0.25, 0.18, 1)
+shader_parameter/intensity = 1.6
+shader_parameter/falloff = 1.6
+
+[sub_resource type="ShaderMaterial" id="mat_split"]
+shader = ExtResource("4")
+shader_parameter/center = Vector2(0.5, 0.5)
+shader_parameter/angle = 0.0
+shader_parameter/amount = 0.0
+shader_parameter/slide = 0.0
+shader_parameter/invert = 0.0
+shader_parameter/gap_color = Color(0, 0, 0, 1)
+shader_parameter/seam_color = Color(1, 0.85, 0.8, 1)
+
+[node name="SlashVFX" type="Node2D" unique_id=522576164]
+script = ExtResource("1")
+buildup_time = 2.0
+interval_end = 0.02
+shake_strength = 0.26
+split_time = 0.5
+finale_split = 10.0
+finale_slide = 100.0
+
+[node name="Background" type="ColorRect" parent="." unique_id=1859827304]
+offset_left = -400.0
+offset_top = -300.0
+offset_right = 400.0
+offset_bottom = 300.0
+color = Color(0.06, 0.07, 0.1, 1)
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=2122156299]
+
+[node name="SlashA" type="Node2D" parent="." unique_id=1534614474]
+position = Vector2(-22, -4)
+rotation = -0.55
+scale = Vector2(0.5, 0.95)
+
+[node name="Arc" type="ColorRect" parent="SlashA" unique_id=249275623]
+material = SubResource("mat_a")
+offset_left = -100.0
+offset_top = -100.0
+offset_right = 100.0
+offset_bottom = 100.0
+mouse_filter = 2
+
+[node name="SlashB" type="Node2D" parent="." unique_id=125957418]
+position = Vector2(24, 8)
+rotation = 1.0
+scale = Vector2(0.46, 0.85)
+
+[node name="Arc" type="ColorRect" parent="SlashB" unique_id=1835358620]
+material = SubResource("mat_b")
+offset_left = -100.0
+offset_top = -100.0
+offset_right = 100.0
+offset_bottom = 100.0
+mouse_filter = 2
+
+[node name="Flash" type="Sprite2D" parent="." unique_id=580016032]
+modulate = Color(1, 1, 1, 0)
+material = SubResource("mat_add")
+texture = SubResource("tex_flash")
+
+[node name="InitSparks" type="CPUParticles2D" parent="." unique_id=63996359]
+material = SubResource("mat_add")
+emitting = false
+amount = 90
+texture = SubResource("tex_spark")
+lifetime = 0.74
+one_shot = true
+explosiveness = 0.95
+particle_flag_align_y = true
+spread = 180.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 500.0
+initial_velocity_max = 700.0
+damping_min = 50.0
+damping_max = 100.0
+scale_amount_min = 0.5
+scale_amount_max = 1.2
+color = Color(1, 0.45, 0.35, 1)
+
+[node name="StreakA" type="Node2D" parent="." unique_id=522851567]
+modulate = Color(1, 1, 1, 0)
+
+[node name="Line" type="ColorRect" parent="StreakA" unique_id=1831743293]
+material = SubResource("mat_streak")
+offset_left = -400.0
+offset_top = -1.5
+offset_right = 400.0
+offset_bottom = 1.5
+mouse_filter = 2
+
+[node name="StreakB" type="Node2D" parent="." unique_id=866034635]
+modulate = Color(1, 1, 1, 0)
+
+[node name="Line" type="ColorRect" parent="StreakB" unique_id=1637103371]
+material = SubResource("mat_streak")
+offset_left = -400.0
+offset_top = -1.5
+offset_right = 400.0
+offset_bottom = 1.5
+mouse_filter = 2
+
+[node name="SplitLayer" type="CanvasLayer" parent="." unique_id=1913408484]
+
+[node name="Split" type="ColorRect" parent="SplitLayer" unique_id=458694733]
+material = SubResource("mat_split")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

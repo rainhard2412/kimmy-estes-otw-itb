@@ -28,10 +28,10 @@ var _white: ColorRect
 var _paint: IntroPaint
 var _fade: ColorRect
 
-var _sfx_splats: Array[AudioStreamWAV] = []
-var _sfx_black: AudioStreamWAV
-var _sfx_whoosh: AudioStreamWAV
-var _sfx_chime: AudioStreamWAV
+var _sfx_splats: Array[AudioStream] = []
+var _sfx_black: AudioStream
+var _sfx_whoosh: AudioStream
+var _sfx_chime: AudioStream
 var _players: Array[AudioStreamPlayer] = []
 
 var _warn_box: VBoxContainer
@@ -107,9 +107,9 @@ func _build() -> void:
 
 	_paint = _full_rect(IntroPaint.new()) as IntroPaint
 
-	# Suara dibuat lewat kode.
-	for i in 6:
-		_sfx_splats.append(IntroSfx.splat(i * 31 + 5))
+	# Suara dari file (asset/SFX/intro). File belum ada = bunyinya dilewati.
+	for i in IntroSfx.SPLAT_COUNT:
+		_sfx_splats.append(IntroSfx.splat(i))
 	_sfx_black = IntroSfx.black_hit()
 	_sfx_whoosh = IntroSfx.whoosh()
 	_sfx_chime = IntroSfx.chime()
@@ -191,6 +191,8 @@ func _wait(sec: float) -> void:
 
 ## Mainkan suara di player yang sedang kosong.
 func _play(stream: AudioStream, db := 0.0, pitch := 1.0) -> AudioStreamPlayer:
+	if stream == null:
+		return null
 	var p: AudioStreamPlayer = _players[0]
 	for cand in _players:
 		if not cand.playing:

@@ -80,7 +80,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	for b in ["lmb", "rmb"]:
+	for b in ["lmb", "rmb", "ult"]:
 		var w := Inventory.weapon_on(b)
 		if w != null and w.action != null:
 			_weapons[b] = w
@@ -278,7 +278,7 @@ func _use_weapon(button: String) -> bool:
 	var act: WeaponAction = _actions.get(button)
 	if act == null or not is_alive() or state != State.FREE:
 		return false
-	var cd := cd_attack if button == "lmb" else cd_skill1
+	var cd: float = {"lmb": cd_attack, "rmb": cd_skill1, "ult": cd_ult}[button]
 	if cd > 0.0 or mana < act.mana_cost or act.is_running():
 		return false
 	if not act.start(self, aim_direction(), button):
@@ -286,10 +286,10 @@ func _use_weapon(button: String) -> bool:
 	spend_mana(act.mana_cost)
 	_calm = 0.0
 	# Cooldown mulai dihitung sejak DITEKAN (bukan sejak animasinya habis).
-	if button == "lmb":
-		cd_attack = act.cooldown
-	else:
-		cd_skill1 = act.cooldown
+	match button:
+		"lmb": cd_attack = act.cooldown
+		"rmb": cd_skill1 = act.cooldown
+		"ult": cd_ult = act.cooldown
 	return true
 
 
@@ -404,6 +404,11 @@ func _process_skill1(dt: float) -> void:
 
 
 # ------------------------------------------------------------------ ultimate
+
+## Ultimate dari senjata slot ULT (mis. tebasan beruntun), bukan drum.
+func try_ult_weapon() -> bool:
+	return _use_weapon("ult")
+
 
 ## Bisa dipakai? (mana & cooldown siap)
 func can_ult() -> bool:
