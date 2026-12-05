@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+; BABAK 4 Bab 2 - Bengkel: rakit senjata + pengumuman pusat. Scene TURUNAN dari
+; DalamKapal/BengkelWahana/BengkelWahana.tscn (file aslinya tidak diubah).
+
+[ext_resource type="PackedScene" path="res://DalamKapal/BengkelWahana/BengkelWahana.tscn" id="1_bengkel"]
+[ext_resource type="Script" path="res://Chapter/Chapter2/BengkelBab2.gd" id="2_cerita"]
+
+[node name="BengkelBab2" instance=ExtResource("1_bengkel")]
+script = ExtResource("2_cerita")
+player = NodePath("Actors/Player")
+camera = NodePath("Camera2D")
+default_spawn = "DariLorong"

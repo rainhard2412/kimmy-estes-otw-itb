@@ -1,26 +1,41 @@
 class_name AmoraDefeat
 extends Node2D
-## ANIMASI KALAH AMORA (wujud Aeon) — dipicu saat HP bos habis, gaya "Aeon"
-## seperti di HSR. Semua digambar/dianimasikan lewat kode; wujud galaksi bos
-## memakai shader last-bos/shaders/galaxy_body.gdshader.
+## FASE 3 AMORA — HP habis BUKAN berarti Amora mati. Wujud sejatinya bangkit,
+## Bara sadar dia tidak punya peluang, lalu KABUR. Semua digambar/dianimasikan
+## lewat kode; wujud galaksi memakai shader last-bos/shaders/galaxy_body.gdshader.
 ##
 ## URUTAN (lihat enum Step):
-##   RISE     waktu melambat, kamera mundur, Amora membesar & naik, tubuhnya
+##   RISE     waktu berhenti, kamera mundur, Amora membesar & naik, tubuhnya
 ##            perlahan menjadi GALAKSI, rambut & pakaian menjadi MERAH
 ##   GRIP     dua tangan raksasa + kubus rubik rangka 3x3 mengelilingi robot
 ##            Bara (seperti akan menggenggam, tapi belum tergenggam penuh)
+##   PHASE3   wujud FASE 3 bangkit: membesar lagi (PHASE3_GROW). Kalau pemilik
+##            sudah menaruh asset/LastBoss/fase3.png, gambar itu yang dipakai
+##            (lihat LastBossArt.phase3_texture); kalau belum, wujud galaksi.
+##   FLEE     **BARA KABUR.** Pemain MEMEGANG KONTROL (gerak + dash) tapi
+##            SERANGANNYA DIMATIKAN — arena dipindah ke State.INTRO, dan semua
+##            serangan di BattleArena dijaga `state != State.FIGHT`. Jadi
+##            frustrasi Bara jadi frustrasi pemain: tombol serang tidak berguna,
+##            yang tersisa hanya berlari. Amora melayang mengejar pelan (tidak
+##            melukai). Lolos kalau cukup jauh / sampai tepi arena; kalau waktu
+##            habis Bara kabur sendiri (tidak ada game over — ini jalan cerita).
 ##   WHITEOUT layar memutih
 ##   WHITE    hening sejenak di DIMENSI PUTIH, lalu selesai (signal `finished`)
 ##
-## Pemicu: LastBoss._die() membuat node ini alih-alih langsung MENANG. Setelah
-## `finished`, arena melanjutkan ke layar menang seperti biasa.
+## Pemicu: LastBoss._die() -> LastBossArena._on_boss_died() membuat node ini.
+## Setelah `finished`, arena melanjutkan ke layar menang seperti biasa.
 
 signal finished
+## Fase kabur dimulai (dipakai tes / skrip foto).
+signal flee_started
+## Bara berhasil lolos (atau waktunya habis dan dia kabur sendiri).
+signal fled(escaped: bool)
 
-enum Step { RISE, GRIP, WHITEOUT, WHITE, DONE }
+enum Step { RISE, GRIP, PHASE3, FLEE, WHITEOUT, WHITE, DONE }
 
 const RISE_TIME := 3.2
 const GRIP_TIME := 3.4
+const PHASE3_TIME := 2.6
 const WHITEOUT_TIME := 1.1
 const WHITE_TIME := 2.0
 
@@ -46,6 +61,15 @@ var _cam_base_zoom := Vector2.ONE
 var _galaxy_mat: ShaderMaterial = null
 ## Titik pusat genggaman di layar (sekitar robot Bara).
 var _grip_screen := Vector2.ZERO
+
+## Sprite gambar fase 3 milik pemilik (null kalau belum ada -> wujud galaksi).
+var _phase3_sprite: Sprite2D = null
+## Skala dasar sprite fase 3 (dihitung dari tinggi gambar), sebelum pembesaran.
+var _phase3_base_scale := Vector2.ONE
+## Kabur: Bara lolos dengan menghindar sendiri (true) atau mode sinematik (false).
+var escaped := false
+## Lorong kabur berlajur (LastBossChase) selama tahap FLEE.
+var chase: LastBossChase = null
 
 
 static func make(arena_node: LastBossArena, boss_node: LastBoss) -> AmoraDefeat:
@@ -121,6 +145,10 @@ func _physics_process(delta: float) -> void:
 			_tick_rise()
 		Step.GRIP:
 			_tick_grip()
+		Step.PHASE3:
+			_tick_phase3()
+		Step.FLEE:
+			_tick_flee(delta)
 		Step.WHITEOUT:
 			_tick_whiteout()
 		Step.WHITE:
@@ -164,7 +192,103 @@ func _tick_grip() -> void:
 	# diguncang sedikit; genggaman berhenti SEBELUM penuh (85%).
 	_grip_screen = _player_screen()
 	if _t >= GRIP_TIME:
-		_enter(Step.WHITEOUT)
+		_begin_phase3()
+
+
+# ------------------------------------------------------------------ FASE 3 bangkit
+
+func _begin_phase3() -> void:
+	_enter(Step.PHASE3)
+	if boss != null and is_instance_valid(boss):
+		var tex := LastBossArt.phase3_texture()
+		if tex != null:
+			# Gambar fase 3 milik pemilik muncul di atas badan galaksi lalu
+			# menggantikannya.
+			_phase3_sprite = Sprite2D.new()
+			_phase3_sprite.texture = tex
+			_phase3_sprite.texture_filter = LastBossArt.FILTER
+			var k := LastBossArt.PHASE3_HEIGHT / float(maxi(tex.get_height(), 1))
+			_phase3_base_scale = Vector2(k, k)
+			_phase3_sprite.scale = _phase3_base_scale * BOSS_GROW
+			_phase3_sprite.modulate.a = 0.0
+			_phase3_sprite.z_index = 1
+			boss.add_child(_phase3_sprite)
+	if arena != null and is_instance_valid(arena):
+		arena.sfx().ult()
+		arena.shake_screen(9.0, 0.9)
+		arena.show_boss_banner("WUJUD SEJATI %s..." % LastBossConfig.BOSS_NAME)
+
+
+## Pembesaran total wujud sekarang (BOSS_GROW di akhir RISE -> PHASE3_GROW).
+func _phase3_grow(k: float) -> float:
+	return lerpf(BOSS_GROW, LastBossConfig.PHASE3_GROW, k)
+
+
+func _tick_phase3() -> void:
+	var k := _ease_out(_t / PHASE3_TIME)
+	if boss != null and is_instance_valid(boss):
+		var grow := _phase3_grow(k)
+		boss.rig.scale = _boss_base_scale * grow
+		if _phase3_sprite != null:
+			_phase3_sprite.scale = _phase3_base_scale * grow
+			_phase3_sprite.modulate.a = k
+			boss.rig.modulate.a = 1.0 - k
+	# Getar terus selama bangkit: sesuatu yang sangat besar sedang bangun.
+	if arena != null and is_instance_valid(arena) and int(_t * 10.0) % 4 == 0:
+		arena.shake_screen(2.0 + 4.0 * k, 0.12)
+	if _t >= PHASE3_TIME:
+		_begin_flee()
+
+
+# ------------------------------------------------------------------ BARA KABUR (lorong berlajur)
+
+func _begin_flee() -> void:
+	_enter(Step.FLEE)
+	if arena == null or not is_instance_valid(arena):
+		return
+	# INTRO = dunia berjalan (Bara bisa bergerak) TAPI semua serangan diblokir
+	# oleh BattleArena (`state != State.FIGHT`).
+	arena.begin_flee()
+	arena.show_boss_banner("BARA: ...TIDAK MUNGKIN. AKU HARUS PERGI!")
+	if not LastBossConfig.FLEE_PLAYER_CONTROL:
+		# Sinematik murni: tidak ada lorong, Bara langsung dianggap lolos.
+		flee_started.emit()
+		_finish_flee(false)
+		return
+	# LORONG: kamera naik, Bara pindah lajur menghindari serangan Amora.
+	chase = LastBossChase.make(arena, boss)
+	chase.escaped.connect(func() -> void: _finish_flee(true))
+	var layer := arena.actors_layer()
+	if layer != null:
+		layer.add_child(chase)
+	else:
+		arena.add_child(chase)
+	arena.chase = chase
+	flee_started.emit()
+
+
+func _tick_flee(_delta: float) -> void:
+	if arena == null or not is_instance_valid(arena):
+		_finish_flee(false)
+		return
+	# Lorong (LastBossChase) mengurus semuanya; di sini hanya pengaman kalau
+	# lorongnya hilang tanpa memanggil `escaped`.
+	if chase == null or not is_instance_valid(chase):
+		_finish_flee(false)
+
+
+func _finish_flee(by_player: bool) -> void:
+	if step != Step.FLEE:
+		return
+	escaped = by_player
+	if chase != null and is_instance_valid(chase):
+		chase.queue_free()
+	if arena != null and is_instance_valid(arena):
+		arena.chase = null
+		arena.end_flee()
+		arena.sfx().dash()
+	fled.emit(by_player)
+	_enter(Step.WHITEOUT)
 
 
 func _tick_whiteout() -> void:
@@ -172,7 +296,7 @@ func _tick_whiteout() -> void:
 	if _white != null:
 		_white.color.a = _ease_out(k)
 	if _t >= WHITEOUT_TIME:
-		# Di balik putih: sembunyikan dunia & bos (kita sudah pindah dimensi).
+		# Di balik putih: sembunyikan dunia & bos (Bara sudah lolos).
 		if boss != null and is_instance_valid(boss):
 			boss.visible = false
 		_enter(Step.WHITE)
@@ -201,8 +325,31 @@ func _player_screen() -> Vector2:
 func _draw_overlay() -> void:
 	if step == Step.GRIP:
 		_draw_grip(_overlay)
-	elif step == Step.WHITEOUT and _t < WHITEOUT_TIME * 0.6:
+	elif step == Step.PHASE3 and _t < PHASE3_TIME * 0.5:
+		# Genggaman pecah saat wujud sejati bangkit: tangan & rubik memudar.
+		_overlay.modulate.a = 1.0 - _t / (PHASE3_TIME * 0.5)
 		_draw_grip(_overlay)
+	elif step == Step.FLEE:
+		_overlay.modulate.a = 1.0
+		_draw_flee_vignette(_overlay)
+
+
+## Kabur: tepi layar berdenyut merah gelap (panik), makin pekat mendekati batas
+## waktu. Murni tampilan — tidak melukai.
+func _draw_flee_vignette(c: CanvasItem) -> void:
+	var size := get_viewport().get_visible_rect().size
+	var urgency := clampf(_t / maxf(LastBossConfig.FLEE_TIME, 0.01), 0.0, 1.0)
+	var pulse := 0.5 + 0.5 * sin(_total * (6.0 + 6.0 * urgency))
+	var a := (0.18 + 0.3 * urgency) * (0.6 + 0.4 * pulse)
+	var band := size.y * 0.16
+	for i in 6:
+		var f := float(i) / 6.0
+		var col := Color(0.35, 0.0, 0.05, a * (1.0 - f))
+		var w := band * (1.0 - f)
+		c.draw_rect(Rect2(0.0, 0.0, size.x, w), col)
+		c.draw_rect(Rect2(0.0, size.y - w, size.x, w), col)
+		c.draw_rect(Rect2(0.0, 0.0, w, size.y), col)
+		c.draw_rect(Rect2(size.x - w, 0.0, w, size.y), col)
 
 
 ## Dua tangan raksasa + kubus rubik rangka 3x3 mengelilingi robot, "seperti akan

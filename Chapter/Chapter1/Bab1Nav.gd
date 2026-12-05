@@ -18,7 +18,10 @@ extends RefCounted
 ##
 ## `aktif` false mematikan zonanya dulu (pintu belum boleh dilewati, mis. pintu
 ## bengkel sebelum Haikal memanggil); nyalakan nanti dengan `set_aktif()`.
-static func alihkan(pintu: ExitDoor, babak: String, aktif := true) -> void:
+##
+## `lanjut` (opsional): fungsi pindah-babak bab lain, mis. `Bab2.lanjut`.
+## Kosong = `Bab1.lanjut`.
+static func alihkan(pintu: ExitDoor, babak: String, aktif := true, lanjut := Callable()) -> void:
 	if pintu == null or not is_instance_valid(pintu):
 		return
 	# Lepas handler bawaan ExitDoor (ia memanggil SceneManager langsung).
@@ -32,7 +35,10 @@ static func alihkan(pintu: ExitDoor, babak: String, aktif := true) -> void:
 		# Spawn tujuan diambil dari pintu aslinya (mis. "DariVentilasi"), jadi
 		# Bara muncul di depan pintu yang benar di ruangan berikutnya.
 		ShipStory.pending_spawn = pintu.target_spawn
-		await Bab1.lanjut(babak)
+		if lanjut.is_valid():
+			await lanjut.call(babak)
+		else:
+			await Bab1.lanjut(babak)
 	pintu.body_entered.connect(pindah, CONNECT_ONE_SHOT)
 	set_aktif(pintu, aktif)
 

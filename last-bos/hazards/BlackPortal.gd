@@ -8,8 +8,9 @@ extends LastBossHazard
 ##   HOLDING  sedang menahan Bara (sampai arena melepaskannya)
 ##   CLOSING  menutup
 ##
-## Tarikan lebih lemah dari kecepatan Bara, jadi pemain yang langsung lari
-## keluar selalu lolos. Dash (kebal) juga tidak tersedot.
+## Di tepi jangkauan tarikan lebih lemah dari jalan Bara (bisa lari keluar),
+## tapi dekat tengah LEBIH KUAT dari jalan: di situ harus DASH (kebal = tidak
+## tersedot). Jadi reaksi cepat = lolos, terlambat = tertangkap.
 
 enum Step { OPENING, OPEN, HOLDING, CLOSING }
 
@@ -73,9 +74,11 @@ func _pull(dt: float) -> void:
 			if LastBossConfig.PORTAL_DAMAGE > 0:
 				hit_player(LastBossConfig.PORTAL_DAMAGE, -to, 0.0)
 		return
-	# Makin dekat ke tengah, makin kuat tarikannya.
+	# Makin dekat ke tengah, makin kuat tarikannya. Di tepi masih kalah dari
+	# jalan Bara; dekat tengah lebih kuat dari jalan -> harus dash.
 	var k := 1.0 - dist / LastBossConfig.PORTAL_PULL_RADIUS
-	var step_len := minf(LastBossConfig.PORTAL_PULL_SPEED * (0.35 + 0.65 * k) * dt, dist)
+	var edge := LastBossConfig.PORTAL_PULL_EDGE
+	var step_len := minf(LastBossConfig.PORTAL_PULL_SPEED * (edge + (1.0 - edge) * k) * dt, dist)
 	pl.global_position += to / maxf(dist, 0.001) * step_len
 
 

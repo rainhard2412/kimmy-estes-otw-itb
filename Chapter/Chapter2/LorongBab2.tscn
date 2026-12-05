@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+; BABAK 3 Bab 2 - Lorong Kapal: dimarahi, lalu tambal lambung. Scene TURUNAN dari
+; DalamKapal/LorongKapal/LorongKapal.tscn (file aslinya tidak diubah).
+
+[ext_resource type="PackedScene" path="res://DalamKapal/LorongKapal/LorongKapal.tscn" id="1_lorong"]
+[ext_resource type="Script" path="res://Chapter/Chapter2/LorongBab2.gd" id="2_cerita"]
+
+[node name="LorongBab2" instance=ExtResource("1_lorong")]
+script = ExtResource("2_cerita")
+player = NodePath("Actors/Player")
+camera = NodePath("Camera2D")
+default_spawn = "DariVentilasi"

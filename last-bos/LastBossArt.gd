@@ -38,6 +38,21 @@ const HALF_EXTENT := Vector2(34.0, 47.0)
 ## Gambar besar diperkecil 20x: linear + mipmap supaya tidak berkedip.
 const FILTER := CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
+## GAMBAR FASE 3 (Amora sejati) — akan diberikan pemilik. Taruh file di path
+## ini dan otomatis dipakai oleh sinematik fase 3 (AmoraDefeat.gd). Selama file
+## belum ada, fase 3 memakai wujud galaksi dari gambar idle + shader.
+## Latar harus transparan; pusat gambar = pusat badan.
+const PHASE3_PATH := "res://asset/LastBoss/fase3.png"
+## Tinggi gambar fase 3 di layar SEBELUM membesar (px). Badan biasa ~93 px.
+const PHASE3_HEIGHT := 100.0
+
+
+## Gambar fase 3 kalau sudah ada, null kalau belum.
+static func phase3_texture() -> Texture2D:
+	if ResourceLoader.exists(PHASE3_PATH):
+		return load(PHASE3_PATH) as Texture2D
+	return null
+
 
 ## Frame PoseAnimator untuk pose `which`: &"idle", &"eye", &"portal", &"lightning".
 static func frame(which: StringName) -> Dictionary:

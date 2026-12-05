@@ -56,11 +56,25 @@ var _rock_left := LastBossConfig.ROCK_INTERVAL
 ## Hazard milik bos yang masih hidup (untuk dibersihkan saat mati).
 var _hazards: Array[LastBossHazard] = []
 
+## Tangan cangkang A-Cradle (penjaga jarak saat Bara menempel terlalu lama).
+var hands: LastBossHands = null
+
 ## Berapa kali tiap skill dipakai (statistik untuk tes/HUD).
 var skill_counts := {
 	&"eye": 0, &"portal": 0, &"lightning": 0,
 	&"sweep": 0, &"bigeye": 0, &"blackhole": 0,
+	&"nova": 0, &"planet": 0,
 }
+## Skill KOMBO yang sedang berjalan paralel (&"" = tidak ada). Lihat
+## LastBossConfig.COMBO_CHANCE: saat MATA/PORTAL dipakai, ada peluang skill lain
+## keluar BERSAMAAN. Skill kombo tidak mengubah `phase`/`current_skill`, jadi
+## bos tetap diam & bisa dilukai — hanya bahayanya bertambah.
+var combo_skill: StringName = &""
+## Berapa kali kombo terjadi (statistik tes/HUD).
+var combo_count := 0
+## PLANET RAKSASA menunggu dipakai (diisi saat bos baru marah). Skill ini TIDAK
+## ada di undian SKILL_WEIGHTS: hanya keluar sekali, sebagai pembuka kemarahan.
+var _planet_pending := false
 ## Statistik teleport (tes/HUD).
 var teleport_count := 0
 var dodge_count := 0
@@ -82,6 +96,8 @@ var _rig_base_scale := Vector2.ONE
 
 ## Nomor gelombang petir (tes memeriksa titik aman per gelombang).
 var _lightning_wave := 0
+## Nomor gelombang nova (tes memeriksa celah aman per gelombang).
+var _nova_wave := 0
 
 
 static func make(arena_node: BattleArena, at: Vector2, rng_seed := 0) -> LastBoss:
@@ -129,10 +145,19 @@ func _ready() -> void:
 	rig.play(&"idle")
 	_rig_base_scale = rig.scale
 
+	# Tangan cangkang A-Cradle: anak bos, jadi ikut berpindah & teleport.
+	hands = LastBossHands.make(self)
+	add_child(hands)
+
 	if arena != null and is_instance_valid(arena):
 		arena.register_enemy(self)
 	_set_phase(Phase.ENTER)
 	modulate.a = 0.0
+
+
+## Tangan cangkang A-Cradle (penjaga jarak). Lihat CradleHands.gd.
+func hands_node() -> LastBossHands:
+	return hands if hands != null and is_instance_valid(hands) else null
 
 
 ## Pusat = origin node (bukan kaki seperti karakter).
@@ -190,6 +215,10 @@ func spawn_hazard(h: LastBossHazard) -> void:
 func _spawn_hazard(h: LastBossHazard) -> void:
 	h.arena = arena
 	h.boss = self
+	# Yang menyala di arena ini HANYA serangan (lihat LastBossBloom.gd): gambar
+	# _draw serangan didorong sedikit di atas 1.0 supaya kena glow.
+	var g := LastBossBloom.ATTACK_GLOW
+	h.self_modulate = Color(g, g, g, 1.0)
 	_hazards.append(h)
 	var layer: Node = null
 	if arena != null and is_instance_valid(arena) and arena.has_method("actors_layer"):
@@ -270,6 +299,10 @@ func _check_enrage() -> void:
 	if _enraged or hp_ratio() > LastBossConfig.ENRAGE_HP_RATIO:
 		return
 	_enraged = true
+	# Pembuka kemarahan: planet raksasa dipakai di kesempatan pertama (kalau
+	# sedang memakai skill lain, menunggu skill itu selesai).
+	_planet_pending = true
+	_idle_left = minf(_idle_left, 0.4)
 	rig.flash(Color(5.0, 2.0, 2.0), 0.35)
 	if arena != null and is_instance_valid(arena):
 		arena.sfx().ult()
@@ -297,9 +330,13 @@ func _tick_enter(dt: float) -> void:
 
 # ------------------------------------------------------------------ TELEPORT
 
-## Mulai teleport ke `to`. false kalau sedang teleport / mati.
+## Mulai teleport ke `to`. false kalau sedang teleport / mati / tangan sedang
+## menampar (tangan menempel di badan bos: kalau bos melompat di tengah
+## tamparan, tangannya ikut melompat dan tamparan meleset tanpa alasan).
 func teleport_to(to: Vector2, dodge := false) -> bool:
 	if dead or tp_step != Tp.NONE:
+		return false
+	if hands != null and is_instance_valid(hands) and hands.is_awake():
 		return false
 	_tp_from = global_position
 	_tp_to = _clamped(to)
@@ -447,11 +484,20 @@ func _try_dodge() -> bool:
 # ------------------------------------------------------------------ IDLE + lempar batu
 
 func _tick_idle(dt: float) -> void:
+	# Jeda menuju skill berikutnya tetap berjalan SELAMA teleport. Kalau tidak,
+	# tiap teleport (~0.9 dtk, dan bos selalu teleport sehabis skill) menambah
+	# jeda diam-diam, dan "spam" saat marah tidak pernah terasa.
+	_idle_left -= dt
 	if tp_step != Tp.NONE:
 		velocity = Vector2.ZERO
 		return
 	_try_dodge()
 	if tp_step != Tp.NONE:
+		return
+	# Planet raksasa menunggu: langsung dipakai, tidak menunggu jeda idle.
+	if _planet_pending:
+		_planet_pending = false
+		_begin_skill(&"planet")
 		return
 	_hover(dt)
 	if not rig.is_busy():
@@ -470,7 +516,6 @@ func _tick_idle(dt: float) -> void:
 		_rock_left = LastBossConfig.ROCK_INTERVAL_ENRAGED if _enraged else LastBossConfig.ROCK_INTERVAL
 		_throw_rocks()
 
-	_idle_left -= dt
 	if _idle_left <= 0.0:
 		_begin_skill()
 
@@ -521,10 +566,13 @@ func _begin_skill(forced: StringName = &"") -> void:
 	_run_skill(current_skill)
 
 
-## Paksa bos memakai skill `id` sekarang (lihat LastBossConfig.SKILL_WEIGHTS).
-## Untuk tes / event cerita. Hanya dari IDLE dan tidak sedang teleport.
+## Paksa bos memakai skill `id` sekarang (lihat LastBossConfig.SKILL_WEIGHTS,
+## plus &"planet"). Untuk tes / event cerita. Hanya dari IDLE dan tidak sedang
+## teleport.
 func use_skill(id: StringName) -> bool:
-	if dead or phase != Phase.IDLE or tp_step != Tp.NONE or not LastBossConfig.SKILL_WEIGHTS.has(id):
+	if dead or phase != Phase.IDLE or tp_step != Tp.NONE:
+		return false
+	if not LastBossConfig.SKILL_WEIGHTS.has(id) and id != &"planet":
 		return false
 	_begin_skill(id)
 	return true
@@ -533,10 +581,11 @@ func use_skill(id: StringName) -> bool:
 func _pick_skill() -> StringName:
 	var ids: Array = []
 	var weights: Array = []
+	var repeat := LastBossConfig.SKILL_REPEAT_PENALTY_ENRAGED if _enraged else LastBossConfig.SKILL_REPEAT_PENALTY
 	for id: StringName in LastBossConfig.SKILL_WEIGHTS:
 		var w := float(LastBossConfig.SKILL_WEIGHTS[id])
 		if id == _last_skill:
-			w *= 0.25   # jangan ulangi skill yang barusan
+			w *= repeat   # skill yang barusan ditekan (lebih longgar saat marah)
 		ids.append(id)
 		weights.append(w)
 	var total := 0.0
@@ -567,6 +616,8 @@ const SKILL_BANNER := {
 	&"sweep": "LASER PAMUNGKAS!",
 	&"bigeye": "MATA SANG SERIBU!",
 	&"blackhole": "LUBANG KEHAMPAAN!",
+	&"nova": "LASER SUPER NOVA!",
+	&"planet": "AURA KIAMAT! MENJAUH!",
 }
 const SKILL_POSE := {
 	&"eye": &"eye",
@@ -575,6 +626,8 @@ const SKILL_POSE := {
 	&"sweep": &"lightning",
 	&"bigeye": &"eye",
 	&"blackhole": &"portal",
+	&"nova": &"lightning",
+	&"planet": &"portal",
 }
 
 
@@ -588,6 +641,28 @@ func _run_skill(id: StringName) -> void:
 	# Ancang-ancang (tidak bisa dibatalkan).
 	if not await _hold(_windup_time()):
 		return
+	# KOMBO: MATA / PORTAL bisa memanggil skill lain BERSAMAAN.
+	var partner := _roll_combo(id)
+	if partner != &"":
+		_run_combo(partner, id)
+	await _cast(id)
+	# Tunggu kombo ikut selesai sebelum kembali idle (bos tetap diam selama itu).
+	while combo_skill != &"" and not dead and is_inside_tree():
+		await get_tree().physics_frame
+	_skill_running = false
+	if dead or not is_inside_tree():
+		return
+	current_skill = &""
+	_set_phase(Phase.IDLE)
+	_idle_left = _idle_gap()
+	_rock_left = 0.5
+	# Selesai skill: segera berpindah (terasa seperti bos "mengatur ulang posisi").
+	_hop_left = 0.35
+	rig.play(&"move")
+
+
+## Isi satu skill (tanpa ancang-ancang / pose / kembali idle).
+func _cast(id: StringName) -> void:
 	match id:
 		&"eye":
 			await _cast_eye()
@@ -601,16 +676,45 @@ func _run_skill(id: StringName) -> void:
 			await _cast_bigeye()
 		&"blackhole":
 			await _cast_blackhole()
-	_skill_running = false
-	if dead or not is_inside_tree():
-		return
-	current_skill = &""
-	_set_phase(Phase.IDLE)
-	_idle_left = _idle_gap()
-	_rock_left = 0.5
-	# Selesai skill: segera berpindah (terasa seperti bos "mengatur ulang posisi").
-	_hop_left = 0.35
-	rig.play(&"move")
+		&"nova":
+			await _cast_nova()
+		&"planet":
+			await _cast_planet()
+
+
+## Undi skill kombo untuk skill `id`. &"" = tidak ada kombo.
+## `force_combo` (tes): >= 0 memaksa hasil undian (1 = pasti, 0 = tidak).
+var force_combo := -1
+func _roll_combo(id: StringName) -> StringName:
+	if not LastBossConfig.COMBO_TRIGGERS.has(id):
+		return &""
+	var chance := LastBossConfig.COMBO_CHANCE_ENRAGED if _enraged else LastBossConfig.COMBO_CHANCE
+	var hit := _rng.randf() < chance
+	if force_combo >= 0:
+		hit = force_combo == 1
+	if not hit:
+		return &""
+	var pool: Array[StringName] = []
+	for s: StringName in LastBossConfig.COMBO_POOL:
+		if s != id:
+			pool.append(s)
+	if pool.is_empty():
+		return &""
+	return pool[_rng.randi() % pool.size()]
+
+
+## Jalankan skill kombo paralel. Tidak menyentuh phase/current_skill/pose.
+func _run_combo(partner: StringName, main: StringName) -> void:
+	combo_skill = partner
+	combo_count += 1
+	skill_counts[partner] = int(skill_counts.get(partner, 0)) + 1
+	skill_started.emit(partner)
+	if arena != null and is_instance_valid(arena) and arena.has_method("show_boss_banner"):
+		arena.call("show_boss_banner", "%s + %s" % [
+			String(SKILL_BANNER.get(main, "")).trim_suffix("!"),
+			String(SKILL_BANNER.get(partner, ""))])
+	await _cast(partner)
+	combo_skill = &""
 
 
 func _idle_gap() -> float:
@@ -669,11 +773,14 @@ func _cast_eye() -> void:
 
 func _cast_portal() -> void:
 	var count := LastBossConfig.PORTAL_COUNT_ENRAGED if _enraged else LastBossConfig.PORTAL_COUNT
+	var aimed := LastBossConfig.PORTAL_AIMED_ENRAGED if _enraged else LastBossConfig.PORTAL_AIMED
 	var placed: Array[Vector2] = []
 	for i in count:
 		if dead or not is_inside_tree():
 			return
-		var at := _pick_portal_spot(placed)
+		# Beberapa portal pertama DIBIDIK ke dekat Bara (mengancam), sisanya
+		# tersebar di sekitarnya (menutup jalan kabur).
+		var at := _pick_portal_spot(placed, i < aimed)
 		placed.append(at)
 		var p := LastBossPortal.make(at)
 		_spawn_hazard(p)
@@ -686,14 +793,20 @@ func _cast_portal() -> void:
 		+ LastBossConfig.PORTAL_CLOSE_TIME + LastBossConfig.PORTAL_AFTER)
 
 
-func _pick_portal_spot(placed: Array[Vector2]) -> Vector2:
-	var size := ArenaConfig.ARENA_SIZE
-	var margin := 40.0
+## Titik portal. `aim` = dibidik dekat Bara (dalam PORTAL_AIM_DIST_MAX), kalau
+## tidak = tersebar di sekitar Bara (PORTAL_SCATTER). Keduanya tetap menjaga
+## PORTAL_MIN_PLAYER_DIST supaya Bara tidak langsung berada di tengah portal.
+func _pick_portal_spot(placed: Array[Vector2], aim := false) -> Vector2:
 	var pc := player_center()
-	var best := Vector2(_rng.randf_range(margin, size.x - margin), _rng.randf_range(margin, size.y - margin))
-	for _try in 14:
-		var at := Vector2(_rng.randf_range(margin, size.x - margin), _rng.randf_range(margin, size.y - margin))
-		if at.distance_to(pc) < LastBossConfig.PORTAL_MIN_PLAYER_DIST:
+	var margin := 40.0
+	var near := LastBossConfig.PORTAL_MIN_PLAYER_DIST
+	var far := LastBossConfig.PORTAL_AIM_DIST_MAX if aim else LastBossConfig.PORTAL_SCATTER
+	var best := _clamped_pt(pc + Vector2(near, 0.0), margin)
+	for _try in 20:
+		var ang := _rng.randf() * TAU
+		var at := _clamped_pt(pc + Vector2.from_angle(ang) * _rng.randf_range(near, far), margin)
+		# Clamp bisa menggeser titik terlalu dekat ke Bara (di sudut arena).
+		if at.distance_to(pc) < near:
 			continue
 		var clash := false
 		for q in placed:
@@ -915,6 +1028,104 @@ func _clamped_pt(p: Vector2, margin: float) -> Vector2:
 	return Vector2(clampf(p.x, margin, size.x - margin), clampf(p.y, margin, size.y - margin))
 
 
+# ------------------------------------------------------------------ skill: PLANET RAKSASA (sekali, pembuka marah)
+
+# ------------------------------------------------------------------ skill: LASER SUPER NOVA (tiang raksasa lantai -> langit)
+
+func _cast_nova() -> void:
+	var waves := LastBossConfig.NOVA_WAVES_ENRAGED if _enraged else LastBossConfig.NOVA_WAVES
+	var count := LastBossConfig.NOVA_PILLARS_ENRAGED if _enraged else LastBossConfig.NOVA_PILLARS
+	var gap := LastBossConfig.NOVA_WAVE_GAP_ENRAGED if _enraged else LastBossConfig.NOVA_WAVE_GAP
+	var warn := LastBossConfig.NOVA_TELEGRAPH_ENRAGED if _enraged else LastBossConfig.NOVA_TELEGRAPH
+	var la := arena as LastBossArena
+	if la != null:
+		la.dim_world(LastBossConfig.NOVA_DIM, 0.35)
+	var last: Array[LastBossNova] = []
+	for w in waves:
+		if dead or not is_inside_tree():
+			break
+		_nova_wave += 1
+		last.clear()
+		for x: float in plan_nova_lanes(player_center().x, count):
+			var n := LastBossNova.make(x, warn, _rng.randi())
+			n.set_meta("wave", _nova_wave)
+			_spawn_hazard(n)
+			last.append(n)
+		if arena != null and is_instance_valid(arena):
+			arena.sfx().tick()
+		if not await _hold(gap):
+			break
+	# Tunggu gelombang terakhir selesai.
+	var limit := warn + LastBossConfig.NOVA_RISE + LastBossConfig.NOVA_HOLD + LastBossConfig.NOVA_FADE + 1.0
+	for n: Variant in last:
+		if not is_instance_valid(n):
+			continue
+		if not await _hold_until_gone(n as LastBossNova, limit):
+			break
+	if la != null and is_instance_valid(la):
+		la.dim_world(0.0, 0.5)
+
+
+## Rencana satu gelombang nova: `count` posisi x tiang. Diacak, tapi SELALU
+## ada celah selebar NOVA_SAFE_GAP yang tidak lebih jauh dari NOVA_SAFE_REACH
+## dari `px` (posisi x Bara). Satu tiang diusahakan menimpa Bara (harus pindah).
+func plan_nova_lanes(px: float, count: int) -> Array[float]:
+	var size := ArenaConfig.ARENA_SIZE
+	var hw := LastBossConfig.NOVA_HALF_WIDTH
+	for attempt in 30:
+		var lanes: Array[float] = []
+		# Tiang pertama dekat Bara (memaksa bergerak), sisanya acak di sekitarnya.
+		lanes.append(clampf(px + _rng.randf_range(-hw * 0.6, hw * 0.6), hw, size.x - hw))
+		for i in range(1, count):
+			var x := px + _rng.randf_range(-hw * 5.0, hw * 5.0)
+			lanes.append(clampf(x, hw, size.x - hw))
+		if nova_safe_spot(lanes, px) != INF:
+			return lanes
+		count = maxi(count - (1 if attempt % 4 == 3 else 0), 1)
+	# Cadangan: satu tiang saja, DI SAMPING Bara ke arah tengah arena, jadi
+	# tempat Bara berdiri sendiri sudah celah aman.
+	var need := hw + LastBossConfig.NOVA_SAFE_GAP * 0.5 + 4.0
+	var side := 1.0 if px < size.x * 0.5 else -1.0
+	var fallback: Array[float] = [clampf(px + side * need, hw, size.x - hw)]
+	return fallback
+
+
+## Posisi x celah aman terdekat dari `px` (INF kalau tidak ada dalam jangkauan).
+## Celah = titik yang jaraknya ke tiap tiang > NOVA_HALF_WIDTH + NOVA_SAFE_GAP/2,
+## jadi ada ruang bersih selebar NOVA_SAFE_GAP untuk berdiri.
+static func nova_safe_spot(lanes: Array, px: float) -> float:
+	var size := ArenaConfig.ARENA_SIZE
+	var hw := LastBossConfig.NOVA_HALF_WIDTH
+	var need := hw + LastBossConfig.NOVA_SAFE_GAP * 0.5
+	var reach := LastBossConfig.NOVA_SAFE_REACH
+	var best := INF
+	var step := 4.0
+	var x := maxf(px - reach, 14.0)
+	while x <= minf(px + reach, size.x - 14.0):
+		var clear := true
+		for l in lanes:
+			if absf(x - float(l)) <= need:
+				clear = false
+				break
+		if clear and absf(x - px) < absf(best - px):
+			best = x
+		x += step
+	return best
+
+
+func _cast_planet() -> void:
+	var planet := LastBossPlanet.make(player_center(), _rng.randi())
+	_spawn_hazard(planet)
+	if arena != null and is_instance_valid(arena):
+		arena.sfx().ult()
+		if arena.has_method("shake_screen"):
+			arena.call("shake_screen", 5.0, 0.5)
+	var limit := LastBossConfig.PLANET_AIM + LastBossConfig.PLANET_LOCK + LastBossConfig.PLANET_FALL \
+		+ float(LastBossConfig.PLANET_WAVES) * (LastBossConfig.PLANET_WAVE_GAP + LastBossConfig.PLANET_WAVE_SWEEP) \
+		+ LastBossConfig.PLANET_AFTER + 1.5
+	await _hold_until_gone(planet, limit)
+
+
 # ------------------------------------------------------------------ damage ke bos
 
 func is_invulnerable() -> bool:
@@ -985,6 +1196,8 @@ const WINDUP_COLOR := {
 	&"sweep": Color(0.8, 0.6, 1.0),
 	&"bigeye": Color(1.0, 0.35, 0.45),
 	&"blackhole": Color(1.0, 0.4, 0.85),
+	&"nova": Color(1.0, 0.6, 1.0),
+	&"planet": Color(1.0, 0.3, 0.15),
 }
 
 
