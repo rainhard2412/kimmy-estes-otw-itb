@@ -609,16 +609,9 @@ func _tick_skill(_dt: float) -> void:
 	velocity = velocity.lerp(Vector2.ZERO, 0.2)
 
 
-const SKILL_BANNER := {
-	&"eye": "JURUS SERIBU MATA!",
-	&"portal": "PORTAL KEGELAPAN!",
-	&"lightning": "JARING PETIR!",
-	&"sweep": "LASER PAMUNGKAS!",
-	&"bigeye": "MATA SANG SERIBU!",
-	&"blackhole": "LUBANG KEHAMPAAN!",
-	&"nova": "LASER SUPER NOVA!",
-	&"planet": "AURA KIAMAT! MENJAUH!",
-}
+## Pose badan per skill. Nama skill TIDAK lagi ditampilkan (skill tanpa nama,
+## permintaan pemilik 5 Des 2026 sesi 4) — yang memberi tahu pemain adalah
+## ABA-ABA / LOADING tiap skill, lihat `_prelude`.
 const SKILL_POSE := {
 	&"eye": &"eye",
 	&"portal": &"portal",
@@ -633,13 +626,19 @@ const SKILL_POSE := {
 
 ## Jalankan satu skill sampai selesai, lalu kembali ke IDLE. Dijalankan sebagai
 ## coroutine (await) supaya mudah menyusun urutan; semua await memeriksa `dead`.
+##
+## SKILL TANPA NAMA (5 Des 2026 sesi 4, pemilik): tidak ada lagi banner nama skill
+## ("JURUS SERIBU MATA!" dst). Pemain membaca skill dari ABA-ABA / LOADING-nya
+## (`_prelude`), bukan dari teks. Chip kecil di HUD tetap ada.
 func _run_skill(id: StringName) -> void:
 	_skill_running = true
-	if arena != null and is_instance_valid(arena) and arena.has_method("show_boss_banner"):
-		arena.call("show_boss_banner", String(SKILL_BANNER.get(id, "")))
 	rig.play(SKILL_POSE.get(id, &"windup"))
 	# Ancang-ancang (tidak bisa dibatalkan).
 	if not await _hold(_windup_time()):
+		return
+	# ABA-ABA / LOADING khas skill ini (partikel ke mata, Amora masuk lubang,
+	# kilat pratanda, layar hitam-putih...). Tidak bisa dibatalkan.
+	if not await _prelude(id):
 		return
 	# KOMBO: MATA / PORTAL bisa memanggil skill lain BERSAMAAN.
 	var partner := _roll_combo(id)
@@ -659,6 +658,111 @@ func _run_skill(id: StringName) -> void:
 	# Selesai skill: segera berpindah (terasa seperti bos "mengatur ulang posisi").
 	_hop_left = 0.35
 	rig.play(&"move")
+
+
+## ABA-ABA / LOADING khas tiap skill, dijalankan SEBELUM bahayanya keluar
+## (permintaan pemilik 5 Des 2026 sesi 4: "tiap skill ada loading-nya dulu").
+## false kalau bos mati selama aba-aba. LASER & MATA RAKSASA tidak diubah
+## (pemilik: "samakan saja seperti sebelumnya"), jadi tidak punya prelude khusus.
+func _prelude(id: StringName) -> bool:
+	match id:
+		&"eye":
+			return await _prelude_eye()
+		&"blackhole":
+			return await _prelude_blackhole()
+		&"lightning":
+			return await _prelude_lightning()
+		&"nova":
+			return await _prelude_nova()
+	return not dead and is_inside_tree()
+
+
+## MATA: partikel merah berputar mengelilingi Amora lalu TERHISAP ke matanya.
+func _prelude_eye() -> bool:
+	var eye := _hand(LastBossArt.EYE_POINT)
+	if arena != null and is_instance_valid(arena):
+		LastBossFx.eye_charge(arena.fx_layer(), self, eye,
+			LastBossConfig.EYE_CHARGE_PARTICLES, LastBossConfig.EYE_CHARGE_RADIUS,
+			LastBossConfig.EYE_CHARGE_TIME)
+		arena.sfx().tick()
+	return await _hold(LastBossConfig.EYE_CHARGE_TIME)
+
+
+## LUBANG HITAM: Amora LENYAP seperti tersedot masuk ke lubang hitam. Dia tetap
+## tersembunyi (kebal) sementara lubang-lubang muncul dengan aba-abanya, lalu
+## MUNCUL LAGI tepat saat lubang terbuka (lihat _cast_blackhole -> _reveal).
+func _prelude_blackhole() -> bool:
+	_hide_into_hole()
+	return await _hold(LastBossConfig.BH_HIDE_TIME)
+
+
+## Sedang bersembunyi di dalam lubang hitam (kebal, tidak terlihat)?
+var _hidden := false
+## Tween menyusut/memulih badan saat bersembunyi (dibatalkan kalau bos mati:
+## kalau tidak, tween masih menulis rig.scale setelah _die memulihkannya).
+var _hide_tween: Tween = null
+
+
+func is_hidden() -> bool:
+	return _hidden
+
+
+func _kill_hide_tween() -> void:
+	if _hide_tween != null and _hide_tween.is_valid():
+		_hide_tween.kill()
+	_hide_tween = null
+
+
+func _hide_into_hole() -> void:
+	if _hidden:
+		return
+	_hidden = true
+	if arena != null and is_instance_valid(arena):
+		LastBossFx.teleport_vanish(arena.fx_layer(), self)
+		LastBossFx.suck_in(arena.fx_layer(), global_position)
+		arena.sfx().dash()
+	# Badan menyusut ke titik pusat (tersedot), lalu hilang.
+	_kill_hide_tween()
+	_hide_tween = create_tween()
+	_hide_tween.set_parallel(true)
+	_hide_tween.tween_property(rig, "scale", _rig_base_scale * 0.05, LastBossConfig.BH_HIDE_TIME)
+	_hide_tween.tween_property(rig, "modulate:a", 0.0, LastBossConfig.BH_HIDE_TIME)
+
+
+## Amora muncul lagi dari lubang hitam (dengan letupan cahaya teleport).
+func _reveal() -> void:
+	if not _hidden:
+		return
+	_hidden = false
+	_kill_hide_tween()
+	rig.scale = _rig_base_scale * Vector2(0.45, 1.5)
+	if arena != null and is_instance_valid(arena):
+		LastBossFx.teleport_appear(arena.fx_layer(), global_position)
+		arena.sfx().spawn()
+		if arena.has_method("shake_screen"):
+			arena.call("shake_screen", 2.5, 0.2)
+	_hide_tween = create_tween()
+	_hide_tween.set_parallel(true)
+	_hide_tween.tween_property(rig, "scale", _rig_base_scale, LastBossConfig.TELEPORT_APPEAR)
+	_hide_tween.tween_property(rig, "modulate", Color.WHITE, LastBossConfig.TELEPORT_APPEAR)
+
+
+## PETIR: kilat-kilat kecil menyambar di sekitar Bara sebagai pratanda.
+func _prelude_lightning() -> bool:
+	if arena != null and is_instance_valid(arena):
+		LastBossFx.lightning_charge(arena.fx_layer(), player_center(),
+			LastBossConfig.LIGHTNING_CHARGE_SPARKS, LastBossConfig.LIGHTNING_CHARGE_TIME)
+		arena.sfx().tick()
+	return await _hold(LastBossConfig.LIGHTNING_CHARGE_TIME)
+
+
+## SUPER NOVA: layar player menjadi HITAM-PUTIH dulu (indikator tiang lebih
+## terlihat). Hitam-putih memudar nanti saat tiang NAIK (di _cast_nova).
+func _prelude_nova() -> bool:
+	var la := arena as LastBossArena
+	if la != null:
+		la.set_gray(LastBossConfig.NOVA_GRAY_AMOUNT, LastBossConfig.NOVA_GRAY_AMOUNT / maxf(LastBossConfig.NOVA_GRAY_IN, 0.05))
+	return await _hold(LastBossConfig.NOVA_GRAY_IN)
 
 
 ## Isi satu skill (tanpa ancang-ancang / pose / kembali idle).
@@ -704,15 +808,12 @@ func _roll_combo(id: StringName) -> StringName:
 
 
 ## Jalankan skill kombo paralel. Tidak menyentuh phase/current_skill/pose.
-func _run_combo(partner: StringName, main: StringName) -> void:
+## Tanpa banner nama (skill tanpa nama); chip HUD menyebut keduanya.
+func _run_combo(partner: StringName, _main: StringName) -> void:
 	combo_skill = partner
 	combo_count += 1
 	skill_counts[partner] = int(skill_counts.get(partner, 0)) + 1
 	skill_started.emit(partner)
-	if arena != null and is_instance_valid(arena) and arena.has_method("show_boss_banner"):
-		arena.call("show_boss_banner", "%s + %s" % [
-			String(SKILL_BANNER.get(main, "")).trim_suffix("!"),
-			String(SKILL_BANNER.get(partner, ""))])
 	await _cast(partner)
 	combo_skill = &""
 
@@ -990,7 +1091,10 @@ func _cast_blackhole() -> void:
 			arena.sfx().spawn()
 			LastBossFx.teleport_mark(arena.fx_layer(), at)
 		if not await _hold(LastBossConfig.BH_SPAWN_GAP):
+			_reveal()
 			return
+	# Lubang sudah terbuka (aba-abanya muncul): Amora MUNCUL LAGI dari kehampaan.
+	_reveal()
 	# Tunggu semua lubang meledak & hilang.
 	var per := LastBossConfig.BH_AIM + LastBossConfig.BH_FIRE + LastBossConfig.BH_SHOT_GAP
 	var limit := LastBossConfig.BH_OPEN + per * float(shots) + LastBossConfig.BH_COLLAPSE \
@@ -1064,6 +1168,9 @@ func _cast_nova() -> void:
 			break
 	if la != null and is_instance_valid(la):
 		la.dim_world(0.0, 0.5)
+		# Pengaman: kalau tidak ada tiang yang sempat meletus (bos mati saat
+		# aba-aba), hitam-putihnya tetap harus hilang.
+		la.set_gray(0.0, 4.0)
 
 
 ## Rencana satu gelombang nova: `count` posisi x tiang. Diacak, tapi SELALU
@@ -1134,6 +1241,9 @@ func is_invulnerable() -> bool:
 	# Saat lenyap & belum muncul, bos tidak bisa dikenai (peluru menembus).
 	if tp_step == Tp.VANISH or tp_step == Tp.GONE:
 		return true
+	# Bersembunyi di dalam lubang hitam: tidak ada badan untuk dikenai.
+	if _hidden:
+		return true
 	return super.is_invulnerable()
 
 
@@ -1170,6 +1280,12 @@ func _die() -> void:
 		if tp_step == Tp.GONE:
 			global_position = _tp_to
 		_end_teleport()
+	# Mati saat bersembunyi di lubang hitam: badan juga harus utuh lagi.
+	if _hidden:
+		_hidden = false
+		_kill_hide_tween()
+		rig.scale = _rig_base_scale
+		rig.modulate = Color.WHITE
 	rig.play(&"die")
 	dead = true
 	collision_layer = 0

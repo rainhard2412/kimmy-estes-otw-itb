@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://3g2nf7ob0te6"]
+
+[ext_resource type="Script" uid="uid://dr20ss5h1mbvl" path="res://battle-new/WeaponTest.gd" id="1"]
+
+[node name="SlashUltTest" type="Node" unique_id=1634644387]
+script = ExtResource("1")
+weapon_path = "res://data/items/tebasan_seribu.tres"
+lawan = 2
+invincible = true

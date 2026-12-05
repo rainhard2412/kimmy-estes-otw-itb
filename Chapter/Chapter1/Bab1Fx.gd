@@ -40,10 +40,13 @@ static func napas(host: Node, node: Node2D, kali := 3) -> void:
 		t.tween_property(node, "scale", dasar, 0.65).set_trans(Tween.TRANS_SINE)
 
 
-## Bunyi "BRAKK!" pintu didobrak (dibangkitkan lewat kode di ShipCutscene).
+## Bunyi "BRAKK!" pintu didobrak (file dari ShipCutscene.DOOR_SFX).
 static func bunyi_pintu(host: Node) -> void:
+	var st := ShipCutscene.make_door_sfx()
+	if st == null:
+		return
 	var p := AudioStreamPlayer.new()
-	p.stream = ShipCutscene.make_door_sfx()
+	p.stream = st
 	p.volume_db = -2.0
 	host.add_child(p)
 	p.play()

@@ -11,8 +11,8 @@ extends BossHud
 ##
 ## Yang ditambah khusus bos terakhir:
 ##   - bar HP memakai data Amora (LastBoss), bukan BossHead
-##   - nama skill yang baru dipakai muncul sebagai SOROTAN, lalu menetap
-##     sebagai chip di bawah bar
+##   - skill yang sedang dipakai muncul sebagai CHIP kecil di bawah bar (SOROTAN
+##     besar nama skill sudah dimatikan: skill tanpa nama, 5 Des 2026 sesi 4)
 ##   - chip status pemain: TERSEDOT + hitung mundur, BUTA
 ##
 ## `boss` milik BossHud (bertipe BossHead) sengaja dibiarkan null: Amora bukan
@@ -53,6 +53,13 @@ func _arena_last() -> LastBossArena:
 
 func _process(delta: float) -> void:
 	super(delta)
+	# SKILL TANPA NAMA (5 Des 2026 sesi 4, pemilik: "skill-nya sudah tidak ada
+	# namanya"): SOROTAN besar nama skill dimatikan — BossHud menyalakannya tiap
+	# kali label skill berubah, jadi di sini dipadamkan lagi setiap frame. Chip
+	# kecil di bawah bar HP tetap ada (pilihan pemilik), dan karena sorotan tidak
+	# pernah menyala, chip itu langsung tampil.
+	_move_call_left = 0.0
+	_move_call = ""
 	if _boss_ok():
 		var r := last_boss.hp_ratio()
 		_hp_shown = lerpf(_hp_shown, r, 1.0 - exp(-14.0 * delta))

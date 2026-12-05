@@ -318,12 +318,14 @@ func _play_intro() -> void:
 	# 1) Layar masih hitam: hanya judul yang muncul (digambar di atas lapisan hitam).
 	_judul.z_index = 1
 	_judul.scale = _judul_base_scale * 1.12
-	var p := AudioStreamPlayer.new()
-	p.stream = IntroSfx.chime()
-	p.volume_db = -8.0
-	add_child(p)
-	p.play()
-	p.finished.connect(p.queue_free)
+	var chime := IntroSfx.chime()
+	if chime != null:
+		var p := AudioStreamPlayer.new()
+		p.stream = chime
+		p.volume_db = -8.0
+		add_child(p)
+		p.play()
+		p.finished.connect(p.queue_free)
 	_tween_to(_judul, "scale", _judul_base_scale, 2.0, 0.0, Tween.TRANS_EXPO)
 	_tween_to(_judul, "modulate:a", 1.0, 1.2, 0.0, Tween.TRANS_SINE)
 

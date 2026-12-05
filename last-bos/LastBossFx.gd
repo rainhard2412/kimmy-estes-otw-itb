@@ -69,6 +69,68 @@ static func teleport_mark(parent: Node, at: Vector2) -> void:
 	ArenaFx.ring(parent, at, 22.0, Color(0.7, 0.8, 1.0), 0.4)
 
 
+## ABA-ABA MATA: partikel merah mengitari Amora lalu TERHISAP ke matanya.
+## Tiap partikel adalah node kecil yang bergerak sendiri (tween), jadi tidak ada
+## biaya menggambar ulang tiap frame di hazard mana pun.
+static func eye_charge(parent: Node, boss: Node2D, eye: Vector2, count: int,
+		radius: float, duration: float) -> void:
+	if parent == null or not parent.is_inside_tree() or boss == null:
+		return
+	var center := boss.global_position
+	for i in maxi(count, 1):
+		var f := float(i) / float(maxi(count, 1))
+		var ang := f * TAU
+		var dot := LastBossSpark.make(Color(1.0, 0.18, 0.22), 2.6)
+		parent.add_child(dot)
+		dot.global_position = center + Vector2.from_angle(ang) * radius
+		# Berputar sedikit lalu tersedot masuk ke mata, makin cepat di akhir.
+		var spin := ang + 2.1
+		var mid := center + Vector2.from_angle(spin) * radius * 0.55
+		var delay := f * duration * 0.35
+		var t := dot.create_tween()
+		t.tween_interval(delay)
+		t.tween_property(dot, "global_position", mid, duration * 0.45) \
+			.set_ease(Tween.EASE_IN_OUT)
+		t.tween_property(dot, "global_position", eye, duration * 0.35) \
+			.set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
+		t.parallel().tween_property(dot, "scale", Vector2.ZERO, duration * 0.35)
+		t.tween_callback(dot.queue_free)
+
+
+## ABA-ABA PETIR: kilat-kilat kecil menyambar di sekitar `at` sebelum jaring
+## sinar besar keluar. Memakai gambar efek milik pemilik (efekSerangan/efek*.png)
+## kalau ada, supaya terasa satu gaya dengan asetnya.
+static func lightning_charge(parent: Node, at: Vector2, count: int, duration: float) -> void:
+	if parent == null or not parent.is_inside_tree():
+		return
+	for i in maxi(count, 1):
+		var f := float(i) / float(maxi(count, 1))
+		var off := Vector2.from_angle(randf() * TAU) * randf_range(18.0, 78.0)
+		var bolt := LastBossSpark.make_bolt(at + off, randf_range(0.6, 1.25))
+		parent.add_child(bolt)
+		var t := bolt.create_tween()
+		t.tween_interval(f * duration * 0.8)
+		t.tween_callback(func() -> void: bolt.visible = true)
+		t.tween_property(bolt, "modulate:a", 0.0, 0.18)
+		t.tween_callback(bolt.queue_free)
+
+
+## Pusaran kecil "tersedot" di titik Amora lenyap masuk ke lubang hitam.
+static func suck_in(parent: Node, at: Vector2) -> void:
+	if parent == null or not parent.is_inside_tree():
+		return
+	ArenaFx.ring(parent, at, 34.0, Color(0.8, 0.45, 1.0), 0.35)
+	for i in 10:
+		var ang := TAU * float(i) / 10.0
+		var dot := LastBossSpark.make(Color(0.9, 0.6, 1.0), 2.2)
+		parent.add_child(dot)
+		dot.global_position = at + Vector2.from_angle(ang) * 40.0
+		var t := dot.create_tween()
+		t.tween_property(dot, "global_position", at, 0.4).set_ease(Tween.EASE_IN)
+		t.parallel().tween_property(dot, "scale", Vector2.ZERO, 0.4)
+		t.tween_callback(dot.queue_free)
+
+
 ## Letupan muncul teleport: ledakan bintang pink-putih + bola cahaya melebar.
 static func teleport_appear(parent: Node, at: Vector2) -> void:
 	if parent == null or not parent.is_inside_tree():

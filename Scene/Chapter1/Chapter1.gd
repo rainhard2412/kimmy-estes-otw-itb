@@ -47,7 +47,7 @@ var _rehan_corner_pos: Vector2
 
 func _ready() -> void:
 	_eye_mat = _eyes.material
-	_door_sfx.stream = door_sound if door_sound else _make_door_sfx()
+	_door_sfx.stream = door_sound if door_sound else ShipCutscene.make_door_sfx()
 	_objective.hide()
 	_bara_stand_pos = _bara.position
 	_rehan_corner_pos = _rehan.position
@@ -205,33 +205,3 @@ func _hop(node: Node2D, height: float) -> void:
 	var t := create_tween()
 	t.tween_property(node, "position", base + Vector2(0, -height), 0.1).set_ease(Tween.EASE_OUT)
 	t.tween_property(node, "position", base, 0.14).set_ease(Tween.EASE_IN)
-
-
-## Temporary "BRAKK!" — a low thud plus a short rattle, synthesized at load.
-func _make_door_sfx() -> AudioStreamWAV:
-	const RATE := 22050
-	const LENGTH := 0.7
-	var n := int(RATE * LENGTH)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var lp := 0.0
-	for i in n:
-		var t := float(i) / RATE
-		lp = lerpf(lp, randf_range(-1.0, 1.0), 0.35)  # darker noise
-		var s := 0.0
-		s += sin(TAU * 55.0 * t) * exp(-t * 9.0) * 0.9           # body thud
-		s += lp * exp(-t * 22.0) * 1.2                            # crack
-		var t2 := t - 0.11                                         # door hits the wall
-		if t2 > 0.0:
-			s += sin(TAU * 80.0 * t2) * exp(-t2 * 14.0) * 0.5
-			s += lp * exp(-t2 * 30.0) * 0.6
-		var t3 := t - 0.2                                          # rattle
-		if t3 > 0.0:
-			s += lp * exp(-t3 * 10.0) * 0.25 * absf(sin(TAU * 18.0 * t3))
-		data.encode_s16(i * 2, int(clampf(s * 0.8, -1.0, 1.0) * 32767.0))
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = RATE
-	wav.stereo = false
-	wav.data = data
-	return wav

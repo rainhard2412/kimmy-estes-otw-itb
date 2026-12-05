@@ -243,30 +243,9 @@ static func _build_objective(host: Node) -> CanvasLayer:
 
 # ------------------------------------------------------------------ sound
 
-## Temporary "BRAKK!" for the door: a low thud plus a short rattle.
-static func make_door_sfx() -> AudioStreamWAV:
-	const RATE := 22050
-	const LENGTH := 0.7
-	var n := int(RATE * LENGTH)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var lp := 0.0
-	for i in n:
-		var t := float(i) / RATE
-		lp = lerpf(lp, randf_range(-1.0, 1.0), 0.35)
-		var s := sin(TAU * 55.0 * t) * exp(-t * 9.0) * 0.9
-		s += lp * exp(-t * 22.0) * 1.2
-		var t2 := t - 0.11
-		if t2 > 0.0:
-			s += sin(TAU * 80.0 * t2) * exp(-t2 * 14.0) * 0.5
-			s += lp * exp(-t2 * 30.0) * 0.6
-		var t3 := t - 0.2
-		if t3 > 0.0:
-			s += lp * exp(-t3 * 10.0) * 0.25 * absf(sin(TAU * 18.0 * t3))
-		data.encode_s16(i * 2, int(clampf(s * 0.8, -1.0, 1.0) * 32767.0))
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = RATE
-	wav.stereo = false
-	wav.data = data
-	return wav
+## The door "BRAKK!". Null (silent) until the file exists.
+const DOOR_SFX := "res://asset/SFX/door_brak.ogg"
+
+
+static func make_door_sfx() -> AudioStream:
+	return load(DOOR_SFX) if ResourceLoader.exists(DOOR_SFX) else null

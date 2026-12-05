@@ -142,7 +142,7 @@ func _draw_slots(vs: Vector2) -> void:
 		{"action": ArenaInput.DASH, "name": "Dash", "cd": player.cd_dash, "max": ArenaConfig.DASH_COOLDOWN, "cost": 0.0, "col": Color(0.55, 0.85, 1.0)},
 	]
 	# Tombol yang dipakai senjata: nama, cooldown & biaya mana milik senjata itu.
-	for pair in [[0, "lmb"], [1, "rmb"]]:
+	for pair in [[0, "lmb"], [1, "rmb"], [2, "ult"]]:
 		var info: Array = player.weapon_slot_info(pair[1])
 		if info.is_empty():
 			continue
