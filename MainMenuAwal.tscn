@@ -1050,7 +1050,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.005, 0.01, 0.03, 0.72)
+color = Color(0.004, 0.008, 0.024, 0.93)
 
 [node name="Panel" type="Panel" parent="SettingsPanel" unique_id=1466592095]
 layout_mode = 1
@@ -1059,19 +1059,19 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -110.0
-offset_top = -64.0
-offset_right = 110.0
-offset_bottom = 64.0
+offset_left = -140.0
+offset_top = -88.0
+offset_right = 140.0
+offset_bottom = 88.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
 [node name="Title" type="Label" parent="SettingsPanel/Panel" unique_id=1430262991]
 layout_mode = 0
-offset_top = 10.0
-offset_right = 220.0
-offset_bottom = 26.0
+offset_top = 8.0
+offset_right = 280.0
+offset_bottom = 24.0
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0.05, 0.12, 1)
 theme_override_constants/outline_size = 2
@@ -1080,42 +1080,99 @@ theme_override_font_sizes/font_size = 10
 text = "PENGATURAN"
 horizontal_alignment = 1
 
-[node name="VolumeLabel" type="Label" parent="SettingsPanel/Panel" unique_id=645751505]
+[node name="Tabs" type="HBoxContainer" parent="SettingsPanel/Panel"]
 layout_mode = 0
-offset_left = 16.0
-offset_top = 34.0
-offset_right = 150.0
-offset_bottom = 44.0
+offset_left = 64.0
+offset_top = 24.0
+offset_right = 216.0
+offset_bottom = 34.0
+alignment = 1
+theme_override_constants/separation = 3
+
+[node name="AudioTab" type="Button" parent="SettingsPanel/Panel/Tabs"]
+custom_minimum_size = Vector2(72, 10)
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+theme_override_colors/font_color = Color(1, 1, 1, 0.65)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 0.9)
+theme_override_fonts/font = ExtResource("14_font_medium")
+theme_override_font_sizes/font_size = 6
+theme_override_styles/normal = SubResource("StyleBoxFlat_tab_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tab_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_tab_focus")
+text = "SUARA & LAYAR"
+
+[node name="ControlsTab" type="Button" parent="SettingsPanel/Panel/Tabs"]
+custom_minimum_size = Vector2(72, 10)
+layout_mode = 2
+toggle_mode = true
+theme_override_colors/font_color = Color(1, 1, 1, 0.65)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 0.9)
+theme_override_fonts/font = ExtResource("14_font_medium")
+theme_override_font_sizes/font_size = 6
+theme_override_styles/normal = SubResource("StyleBoxFlat_tab_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tab_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_tab_focus")
+text = "KONTROL"
+
+[node name="AudioPage" type="Control" parent="SettingsPanel/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="VolumeLabel" type="Label" parent="SettingsPanel/Panel/AudioPage" unique_id=645751505]
+layout_mode = 0
+offset_left = 46.0
+offset_top = 58.0
+offset_right = 234.0
+offset_bottom = 68.0
 theme_override_colors/font_color = Color(0.9, 0.94, 1, 0.85)
 theme_override_fonts/font = ExtResource("14_font_medium")
 theme_override_font_sizes/font_size = 8
 text = "VOLUME MASTER"
+horizontal_alignment = 1
 
-[node name="VolumeSlider" type="HSlider" parent="SettingsPanel/Panel" unique_id=370235832]
+[node name="VolumeSlider" type="HSlider" parent="SettingsPanel/Panel/AudioPage" unique_id=370235832]
 layout_mode = 0
-offset_left = 16.0
-offset_top = 46.0
-offset_right = 204.0
-offset_bottom = 62.0
+offset_left = 46.0
+offset_top = 70.0
+offset_right = 234.0
+offset_bottom = 86.0
 value = 100.0
 
-[node name="FullscreenCheck" type="CheckButton" parent="SettingsPanel/Panel" unique_id=278869171]
+[node name="FullscreenCheck" type="CheckButton" parent="SettingsPanel/Panel/AudioPage" unique_id=278869171]
 layout_mode = 0
-offset_left = 12.0
-offset_top = 64.0
-offset_right = 208.0
-offset_bottom = 82.0
+offset_left = 86.0
+offset_top = 94.0
+offset_right = 234.0
+offset_bottom = 112.0
 theme_override_colors/font_color = Color(0.9, 0.94, 1, 0.9)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("14_font_medium")
 theme_override_font_sizes/font_size = 8
 text = "Layar penuh"
 
+[node name="ControlsPage" type="Control" parent="SettingsPanel/Panel"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
 [node name="BackButton" type="Button" parent="SettingsPanel/Panel" unique_id=1662508478]
 layout_mode = 0
-offset_left = 70.0
-offset_top = 94.0
-offset_right = 150.0
-offset_bottom = 114.0
+offset_left = 186.0
+offset_top = 156.0
+offset_right = 266.0
+offset_bottom = 167.0
 theme_override_colors/font_color = Color(0.9, 0.95, 1, 0.95)
 theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)

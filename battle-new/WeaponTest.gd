@@ -15,7 +15,7 @@ extends Node
 
 const ArenaScene := preload("res://battle-new/BattleArena.tscn")
 
-enum Lawan { KAPAK, TRIO, CRADLE, AMORA, KOSONG }
+enum Lawan { KAPAK, TRIO, CRADLE, TRIO_TRIPLE, AMORA, KOSONG }
 
 @export_file("*.tres") var weapon_path := "res://data/items/masamura.tres"
 @export var lawan := Lawan.KAPAK
@@ -58,6 +58,7 @@ func _ready() -> void:
 		Lawan.KAPAK: arena.waves = _kapak_wave()
 		Lawan.TRIO: arena.waves = ArenaWaves.trio_test()
 		Lawan.CRADLE: arena.waves = ArenaWaves.cradle_test()
+		Lawan.TRIO_TRIPLE: arena.waves = ArenaWaves.trio_triple()
 		Lawan.KOSONG: arena.waves = _kapak_wave()   # gelombang kosong = langsung menang
 	arena.obstacle_count = obstacle_count
 	arena.invincible = invincible

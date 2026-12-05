@@ -100,6 +100,11 @@ static func trio_test() -> Array[WaveData]:
 	]
 	return out
 
+static func trio_triple() -> Array[WaveData]:
+	var out: Array[WaveData] = [
+		_wave([tombak(), mbah(), healer(), KAPAK, tombak(), mbah(), healer(), KAPAK, tombak(), mbah(), healer(), KAPAK], "TRIO", ""),
+	]
+	return out
 
 ## Dukun Penyembuh versi arena. Data asli (data/enemies/healer.tres) dipakai
 ## untuk nama/HP/skor; angka penyembuhannya ada di ArenaConfig (HEALER_*) dan bisa

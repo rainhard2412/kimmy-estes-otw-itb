@@ -165,10 +165,8 @@ func actors_layer() -> Node2D:
 	return _actors
 
 
-func show_boss_banner(text: String) -> void:
-	if _over:
-		return
-	_hud.show_banner(text, 1.5 * pace)
+func show_boss_banner(_text: String) -> void:
+	pass  # pengumuman serangan bos dimatikan
 
 
 func shake_screen(strength: float, duration := 0.2) -> void:

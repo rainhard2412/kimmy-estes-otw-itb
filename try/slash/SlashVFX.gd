@@ -4,20 +4,22 @@ extends Node2D
 # SlashA/SlashB/StreakA = templat tersembunyi; tiap sabetan salinannya sendiri.
 
 @export var slash_time := 0.5
-@export var buildup_time := 1.5
+@export var buildup_time := 5.0
 @export var interval_start := 0.4
-@export var interval_end := 0.05
+@export var interval_end := 0.02
 # Interval mencapai interval_end pada detik ini, lalu tetap sampai buildup_time.
-@export var ramp_time := 1.0
+@export var ramp_time := 2.0
+## Sebaran sudut sabetan pertama dari arah kursor (radian); melebar ke acak penuh di ramp_time.
+@export var aim_spread_min := 0.05
 @export var spawn_radius := 30.0 # sebaran posisi acak dari tengah
-@export var shake_strength := 4.0
+@export var shake_strength := 10.0
 @export var split_amount := 4.0 # geser tiap sisi saat sabetan kecil, piksel layar
 @export var split_time := 0.4
 # Pembelahan besar di akhir.
 @export var finale_angle := -0.6 # radian, arah garis di ruang layar
 @export var finale_split := 40.0 # geser tiap sisi menjauh, piksel layar
 @export var finale_slide := 10.0 # geser searah garis
-@export var freeze_time := 0.5
+@export var freeze_time := 0.75
 @export var finale_streak_thickness := 5.0
 @export var restart_delay := 0.8
 ## false = tidak berulang sendiri; panggil play_once() (dipakai ultimate di arena).
@@ -53,12 +55,13 @@ func _ready() -> void:
 
 func play_once() -> void:
 	_reset()
+	var start := Time.get_ticks_msec()
 	var t := 0.0
 	while t < buildup_time:
-		spawn_slash()
-		var wait: float = lerpf(interval_start, interval_end, minf(t / ramp_time, 1.0))
-		await get_tree().create_timer(wait).timeout
-		t += wait
+		# Makin dekat ramp_time, makin ngawur; sesudahnya acak penuh.
+		spawn_slash(1.0, true, lerpf(aim_spread_min, PI, minf(t / ramp_time, 1.0)))
+		await get_tree().create_timer(lerpf(interval_start, interval_end, minf(t / ramp_time, 1.0))).timeout
+		t = (Time.get_ticks_msec() - start) / 1000.0
 	await _finale()
 
 
@@ -72,14 +75,20 @@ func _reset() -> void:
 	camera.offset = Vector2.ZERO
 
 
-# Satu sabetan acak: busur + garis diam di tepinya. Node menghapus diri saat usai.
-func spawn_slash(thickness := 1.0, with_fx := true) -> Node2D:
+# Satu sabetan: busur + garis diam di tepinya. Node menghapus diri saat usai.
+# aim_spread < PI = busurnya menghadap kursor, diacak ±aim_spread; PI = acak penuh.
+func spawn_slash(thickness := 1.0, with_fx := true, aim_spread := PI) -> Node2D:
 	var slash := (templates.pick_random() as Node2D).duplicate() as Node2D
 	var arc: ColorRect = slash.get_node("Arc")
 	var mat := arc.material.duplicate() as ShaderMaterial
 	arc.material = mat
 	mat.set_shader_parameter("progress", 0.0)
-	slash.rotation = randf() * TAU
+	var a: float = mat.get_shader_parameter("arc_start") + 0.5 * mat.get_shader_parameter("arc_span")
+	if aim_spread >= PI:
+		slash.rotation = randf() * TAU
+	else:
+		var aim := (get_global_mouse_position() - global_position).angle()
+		slash.rotation = aim + randf_range(-aim_spread, aim_spread)
 	slash.position = Vector2.from_angle(randf() * TAU) * randf() * spawn_radius
 	slash.show()
 	slash.add_to_group("slash_fx")
@@ -87,7 +96,6 @@ func spawn_slash(thickness := 1.0, with_fx := true) -> Node2D:
 	move_child(slash, flash.get_index()) # di bawah flash, partikel, garis
 
 	# Garis diam di tepi busur (pertengahan busur), searah garis singgung di sana.
-	var a: float = mat.get_shader_parameter("arc_start") + 0.5 * mat.get_shader_parameter("arc_span")
 	var streak := streak_template.duplicate() as Node2D
 	streak.position = slash.transform * (Vector2.from_angle(a) * mat.get_shader_parameter("radius") * 100.0)
 	streak.rotation = slash.transform.basis_xform(Vector2.from_angle(a + PI / 2)).angle()
