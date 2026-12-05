@@ -5,7 +5,7 @@
 
 [sub_resource type="Resource" id="Resource_cilf0"]
 script = ExtResource("2")
-damage = 4
+damage = 8
 knockback = 250.0
 petal_rate = 35.66
 petal_scale = 0.285
@@ -17,6 +17,9 @@ dash_volume_db = -1.0
 hit_volume_db = -2.5
 hit_pitch = 1.56
 hit_pitch_jitter = 0.5
+star_length = 500.0
+star_width = 20.0
+star_shrink_time = 0.15
 cooldown = 0.8
 repeat_on_hold = true
 own_sfx = true

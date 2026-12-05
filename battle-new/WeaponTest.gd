@@ -48,6 +48,10 @@ func _ready() -> void:
 	_apply_overrides(owned.action)
 	Inventory.add(owned, 1)
 	Inventory.equip(owned)
+	
+	var q := Inventory.item("masamura") as WeaponData
+	Inventory.add(q, 1)
+	Inventory.equip(q)
 
 	var arena: BattleArena = ArenaScene.instantiate()
 	match lawan:

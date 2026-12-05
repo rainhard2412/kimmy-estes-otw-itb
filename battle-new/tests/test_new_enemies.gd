@@ -1082,6 +1082,21 @@ func test_cradle_sub_attack() -> void:
 	check(seen.size() > 0 and seen[0].radius == ArenaConfig.CRADLE_SUB_STAR_RADIUS and seen[0].max_life == ArenaConfig.CRADLE_SUB_STAR_LIFE,
 		"sub_attack: bintang diperbesar & umurnya dari config")
 	check(not c._sub_active, "sub_attack: selesai (animasi habis) dan Cradle kembali bebas menyerang")
+
+	# Bara menempel di Cradle saat sub_attack mulai: Cradle mundur ke ~STANDOFF.
+	place(c, Vector2(480, 270))
+	pl.global_position = c.center() + Vector2(0, 30) - ArenaActor.CENTER_OFFSET
+	pl.velocity = Vector2.ZERO
+	c._attack_cd = 0.4
+	c._sub_pending = true
+	var far := 0.0
+	for i in 90:
+		await get_tree().physics_frame
+		pl.velocity = Vector2.ZERO
+		if c._sub_active:
+			far = maxf(far, c.center().distance_to(pl.center()))
+	check(far >= ArenaConfig.CRADLE_SUB_STANDOFF - 10.0 and far <= ArenaConfig.CRADLE_SUB_STANDOFF + 50.0,
+		"sub_attack: Cradle menjauh ~%d px dari Bara (dapat %.0f)" % [int(ArenaConfig.CRADLE_SUB_STANDOFF), far])
 	await kill_arena(a)
 
 

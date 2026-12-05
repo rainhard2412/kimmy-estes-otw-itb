@@ -6,3 +6,4 @@
 script = ExtResource("1")
 weapon_path = "uid://m5v7f1f4nx2r"
 lawan = 2
+obstacle_count = 10
