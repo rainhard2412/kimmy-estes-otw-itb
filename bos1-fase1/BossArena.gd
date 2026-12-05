@@ -40,7 +40,6 @@ func _ready() -> void:
 
 	_sfx = ArenaSfx.new()
 	add_child(_sfx)
-
 	_backdrop = ArenaBackdrop.new()
 	_world.add_child(_backdrop)
 	_world.move_child(_backdrop, 0)

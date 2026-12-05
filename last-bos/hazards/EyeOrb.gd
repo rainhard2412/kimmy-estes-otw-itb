@@ -4,8 +4,9 @@ extends LastBossHazard
 ## keluar sebentar, lalu MENGEJAR Bara dengan belokan terbatas. Kena = BUTA
 ## (layar gelap, hanya lingkaran kecil di sekitar Bara yang terlihat).
 ##
-## Cara menghindar: terus bergerak (bola sedikit lebih lambat dari Bara) dan
-## dash menyamping saat bola sudah dekat — bola tidak bisa berbelok setajam itu.
+## Cara menghindar: bola sedikit LEBIH CEPAT dari Bara, jadi lari lurus akan
+## tersusul. Tapi belokannya tumpul: DASH menyamping saat bola sudah dekat
+## membuat bola melebar melewati Bara dan harus memutar balik.
 
 var velocity := Vector2.ZERO
 var top_speed := LastBossConfig.EYE_ORB_SPEED

@@ -117,6 +117,8 @@ func _main() -> void:
 	await _wait(2.6)
 
 	ShipStory.bab1_selesai = true
+	# Simpanan "bab 1 tamat" = pemicu Bab 2 di main menu (lihat Chapter/BabFlow.gd):
+	# tombol STORY akan menawarkan LANJUT ke Bab 2.
 	await Bab1.lanjut(Bab1.TAMAT)
 
 

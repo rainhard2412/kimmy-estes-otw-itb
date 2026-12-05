@@ -1,9 +1,8 @@
 [gd_scene format=3 uid="uid://bespgnyhmdrhi"]
 
 [ext_resource type="Script" uid="uid://ch1mbicjb374q" path="res://ui/MainMenuAwal.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://asset/AssetMainMenu/MainMenuBackground.png" id="2_bg"]
+[ext_resource type="Texture2D" path="res://asset/RemakeAgain/Background.png" id="2_bg"]
 [ext_resource type="Texture2D" uid="uid://c35jk6l7whllw" path="res://asset/AssetMainMenu/Setting.png" id="4_jwhgl"]
-[ext_resource type="Texture2D" uid="uid://bnli4gqgh4pwx" path="res://asset/AssetMainMenu/START.png" id="4_xo1cm"]
 [ext_resource type="Texture2D" uid="uid://ba1w8jefwo6ie" path="res://asset/AssetMainMenu/kredit.png" id="5_stetw"]
 [ext_resource type="Texture2D" uid="uid://c2py5vr11usyb" path="res://asset/AssetMainMenu/KEluar1.png" id="6_mlhn5"]
 [ext_resource type="Script" uid="uid://2s37868c3ta3" path="res://ui/MenuStarfield.gd" id="7_stars"]
@@ -16,6 +15,12 @@
 [ext_resource type="FontFile" uid="uid://c8ukx6tpa7tjd" path="res://asset/Font/Poppins/Poppins-Bold.ttf" id="15_font_bold"]
 [ext_resource type="FontFile" uid="uid://bus8s3jptmj5w" path="res://asset/Font/LeJourSerif/Le Jour Serif.ttf" id="17_lejour"]
 [ext_resource type="Texture2D" path="res://asset/AssetMainMenu/ModeEmblem.png" id="18_emblem"]
+[ext_resource type="Texture2D" path="res://asset/RemakeAgain/StartButton.png" id="19_start"]
+[ext_resource type="Texture2D" path="res://asset/RemakeAgain/ModeCard.png" id="20_card"]
+[ext_resource type="Texture2D" path="res://asset/RemakeAgain/ModeDivider.png" id="21_divider"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_mode_card"]
+texture = ExtResource("20_card")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card_normal"]
 bg_color = Color(0.72, 0.72, 0.74, 0.38)
@@ -203,15 +208,15 @@ stretch_mode = 5
 
 [node name="Judul" type="Label" parent="." unique_id=1904268015]
 layout_mode = 0
-offset_left = 43.0
-offset_top = 12.0
-offset_right = 293.0
-offset_bottom = 62.0
+offset_left = 34.0
+offset_top = 10.0
+offset_right = 303.0
+offset_bottom = 85.0
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.96, 0.96, 0.94, 1)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_fonts/font = ExtResource("17_lejour")
-theme_override_font_sizes/font_size = 47
-text = "LAWVSEED"
+theme_override_font_sizes/font_size = 44
+text = "LORASPIRANT"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -222,9 +227,9 @@ anchor_left = 1.0
 anchor_top = 0.0
 anchor_right = 1.0
 anchor_bottom = 0.0
-offset_left = -20.0
+offset_left = -14.0
 offset_top = 8.0
-offset_right = -11.0
+offset_right = -5.0
 offset_bottom = 43.0
 grow_horizontal = 0
 grow_vertical = 2
@@ -274,28 +279,38 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -54.9
-offset_top = 24.4
-offset_right = 69.1
-offset_bottom = 62.4
+offset_left = -29.5
+offset_top = 34.5
+offset_right = 29.5
+offset_bottom = 55.8
 grow_horizontal = 2
 grow_vertical = 2
-scale = Vector2(0.929, 0.929)
 mouse_filter = 2
 
 [node name="StartButton" type="TextureButton" parent="StartArea" unique_id=676687165]
 layout_mode = 0
-offset_left = 7.0
-offset_top = 5.0
-offset_right = 1927.0
-offset_bottom = 1085.0
-scale = Vector2(0.054111913, 0.054111913)
-texture_normal = ExtResource("4_xo1cm")
-texture_hover = ExtResource("4_xo1cm")
-texture_pressed = ExtResource("4_xo1cm")
-texture_disabled = ExtResource("4_xo1cm")
-stretch_mode = 0
-texture_filter = 4
+offset_right = 59.0
+offset_bottom = 21.3
+texture_normal = ExtResource("19_start")
+texture_hover = ExtResource("19_start")
+texture_pressed = ExtResource("19_start")
+texture_disabled = ExtResource("19_start")
+ignore_texture_size = true
+stretch_mode = 5
+texture_filter = 2
+
+[node name="StartText" type="Label" parent="StartArea/StartButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("13_font_regular")
+theme_override_font_sizes/font_size = 7
+text = "START"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="Footer" type="Label" parent="." unique_id=61083072]
 layout_mode = 1
@@ -312,7 +327,7 @@ theme_override_colors/font_outline_color = Color(0, 0.02, 0.05, 0.8)
 theme_override_constants/outline_size = 1
 theme_override_fonts/font = ExtResource("12_footer")
 theme_override_font_sizes/font_size = 4
-text = "© 2026 by team KimmyEstes"
+text = "2026 by Team KimmyEstes"
 
 [node name="Ship" type="Control" parent="." unique_id=940606337]
 visible = false
@@ -459,30 +474,42 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -147.0
-offset_top = -85.0
-offset_right = -24.0
-offset_bottom = 74.0
+offset_left = -142.0
+offset_top = -76.0
+offset_right = -34.0
+offset_bottom = 77.0
 grow_horizontal = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_card_normal")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_card_pressed")
-theme_override_styles/hover = SubResource("StyleBoxFlat_card_hover")
-theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_card_pressed")
-theme_override_styles/disabled = SubResource("StyleBoxFlat_card_normal")
+theme_override_styles/normal = SubResource("StyleBoxTexture_mode_card")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_mode_card")
+theme_override_styles/hover = SubResource("StyleBoxTexture_mode_card")
+theme_override_styles/hover_pressed = SubResource("StyleBoxTexture_mode_card")
+theme_override_styles/disabled = SubResource("StyleBoxTexture_mode_card")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_none")
 
 [node name="Name" type="Label" parent="ModePanel/StoryButton" unique_id=1694810447]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 8.0
-offset_bottom = 38.0
+offset_top = 11.0
+offset_bottom = 34.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_fonts/font = ExtResource("17_lejour")
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 13
 text = "STORY"
 horizontal_alignment = 1
+
+[node name="Divider" type="TextureRect" parent="ModePanel/StoryButton"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 30.0
+offset_right = 95.0
+offset_bottom = 34.0
+mouse_filter = 2
+texture_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("21_divider")
 
 [node name="Desc" type="Label" parent="ModePanel/StoryButton" unique_id=1450970015]
 visible = false
@@ -507,30 +534,42 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = 24.0
-offset_top = -85.0
-offset_right = 147.0
-offset_bottom = 74.0
+offset_left = 34.0
+offset_top = -76.0
+offset_right = 142.0
+offset_bottom = 77.0
 grow_horizontal = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_card_normal")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_card_pressed")
-theme_override_styles/hover = SubResource("StyleBoxFlat_card_hover")
-theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_card_pressed")
-theme_override_styles/disabled = SubResource("StyleBoxFlat_card_normal")
+theme_override_styles/normal = SubResource("StyleBoxTexture_mode_card")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_mode_card")
+theme_override_styles/hover = SubResource("StyleBoxTexture_mode_card")
+theme_override_styles/hover_pressed = SubResource("StyleBoxTexture_mode_card")
+theme_override_styles/disabled = SubResource("StyleBoxTexture_mode_card")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_none")
 
 [node name="Name" type="Label" parent="ModePanel/EndlessButton" unique_id=948116109]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 8.0
-offset_bottom = 38.0
+offset_top = 11.0
+offset_bottom = 34.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_fonts/font = ExtResource("17_lejour")
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 13
 text = "COMBAT"
 horizontal_alignment = 1
+
+[node name="Divider" type="TextureRect" parent="ModePanel/EndlessButton"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 30.0
+offset_right = 95.0
+offset_bottom = 34.0
+mouse_filter = 2
+texture_filter = 2
+expand_mode = 1
+stretch_mode = 5
+texture = ExtResource("21_divider")
 
 [node name="Desc" type="Label" parent="ModePanel/EndlessButton" unique_id=1008984212]
 visible = false

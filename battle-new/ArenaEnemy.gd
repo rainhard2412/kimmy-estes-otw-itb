@@ -522,11 +522,21 @@ func _orbit_cradle(dt: float, pl: ArenaActor) -> void:
 	# Menyamping (mengitari) + koreksi jarak supaya tetap di lingkaran.
 	# Koreksi jarak dibuat lebih kuat dari gerak menyamping, supaya setelah
 	# mencakar (yang membuatnya menempel) ia benar-benar menjauh lagi.
-	var radial := clampf((dist - ArenaConfig.CRADLE_ORBIT_RANGE) / 40.0, -1.0, 1.0)
+	# Selama sub_attack lingkarannya dilebarkan: sapuan tangan harus mengenai
+	# Bara dari jauh, bukan lewat percuma saat Bara di pelukan / di atas tangan.
+	var ring := ArenaConfig.CRADLE_SUB_STANDOFF if _sub_active else ArenaConfig.CRADLE_ORBIT_RANGE
+	var radial := clampf((dist - ring) / 40.0, -1.0, 1.0)
 	var want := dir.orthogonal() * _strafe_sign + dir * radial * 2.0
 	# Tanpa _avoid_obstacles: Cradle menembus asteroid, jadi tidak perlu memutar.
 	want = (want.normalized() + _separation()).limit_length(1.0)
-	_steer(dt, want * _speed)
+	if _sub_active:
+		# Kabur cepat ke lingkaran sub_attack lalu BERHENTI di situ: lajunya
+		# menyusut (dan berbalik kalau kebablasan), percepatannya CRADLE_FLEE_ACCEL
+		# supaya mengerem cukup kuat — _steer (CRADLE_ACCEL) jauh terlalu lambat.
+		var push := clampf((ring - dist) / 40.0, -1.0, 1.0)
+		velocity = velocity.move_toward(-dir * ArenaConfig.CRADLE_FLEE_SPEED * push, ArenaConfig.CRADLE_FLEE_ACCEL * dt)
+	else:
+		_steer(dt, want * _speed)
 	_aim_cradle(dt, pl)
 	if _sub_active:
 		_process_sub_attack()

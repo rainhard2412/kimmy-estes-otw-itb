@@ -1,28 +1,23 @@
 class_name LastBossHud
-extends Control
-## HUD Bos Terakhir, digambar lewat kode (tanpa aset baru): nama + bar HP bos
-## di atas tengah, dan chip status di bawahnya (skill yang sedang dipakai, BUTA,
-## atau TERSEDOT + hitung mundur). HUD lama battle-new/ArenaHud tetap menangani
-## HP/mana/skor Bara; HUD ini hanya menambah panel bos di atas layar.
-
-const COLOR_TEXT := Color(0.96, 0.93, 1.0)
-const COLOR_OUTLINE := Color(0.02, 0.01, 0.05)
-const COLOR_NAME := Color(0.78, 0.7, 0.95)
-const COLOR_NAME_ENRAGED := Color(1.0, 0.45, 0.35)
-
-const FRAME := Color(0.1, 0.03, 0.12)
-const EDGE := Color(0.5, 0.2, 0.55)
-const EMPTY := Color(0.05, 0.02, 0.06)
-const FILL := Color(0.7, 0.12, 0.65)
-const FILL_HI := Color(0.95, 0.4, 0.9)
-const FILL_ENRAGED := Color(1.0, 0.3, 0.2)
-const TRAIL := Color(1.0, 0.85, 0.7, 0.7)
-const ENRAGE_MARK := Color(1.0, 0.55, 0.2, 0.8)
-
-const NAME_Y := 9.0
-const BAR_Y := 18.0
-const BAR_H := 6.0
-const STATUS_Y := 30.0
+extends BossHud
+## HUD Bos Terakhir = UI PERTARUNGAN YANG SAMA dengan pertarungan awal (Bab 1).
+##
+## Turunan `BossHud` (bos1-fase1/), sama seperti `Chapter/ArenaHudBaru.gd` yang
+## dipakai pertarungan Bab 1: tabung HP & mana tegak, medali + skor, slot skill
+## berbingkai baja, potret Bara bercincin, sorotan besar gaya "SUPER MASSIVE
+## ATTACK", petunjuk kecil, panah musuh di luar layar, dan bar HP bos berbentuk
+## bilah berduri di atas tengah. HUD lama battle-new/ArenaHud tetap hidup
+## (arena menulis banner/petunjuk ke sana) tapi disembunyikan oleh BossHud.
+##
+## Yang ditambah khusus bos terakhir:
+##   - bar HP memakai data Amora (LastBoss), bukan BossHead
+##   - nama skill yang baru dipakai muncul sebagai SOROTAN, lalu menetap
+##     sebagai chip di bawah bar
+##   - chip status pemain: TERSEDOT + hitung mundur, BUTA
+##
+## `boss` milik BossHud (bertipe BossHead) sengaja dibiarkan null: Amora bukan
+## BossHead. Amora disimpan di `last_boss`.
+## bos1-fase1/ dan battle-new/ tidak diubah sama sekali.
 
 const SKILL_LABEL := {
 	&"eye": "JURUS MATA",
@@ -31,122 +26,142 @@ const SKILL_LABEL := {
 	&"sweep": "LASER PAMUNGKAS",
 	&"bigeye": "MATA RAKSASA",
 	&"blackhole": "LUBANG HITAM",
+	&"nova": "LASER SUPER NOVA",
+	&"planet": "AURA KIAMAT",
 }
 const SKILL_COLOR := {
-	&"eye": Color(1.0, 0.3, 0.3),
-	&"portal": Color(0.7, 0.45, 1.0),
-	&"lightning": Color(0.5, 1.0, 1.0),
-	&"sweep": Color(0.8, 0.6, 1.0),
-	&"bigeye": Color(1.0, 0.35, 0.45),
-	&"blackhole": Color(1.0, 0.4, 0.85),
+	&"eye": Color(1.0, 0.45, 0.4),
+	&"portal": Color(0.78, 0.6, 1.0),
+	&"lightning": Color(0.6, 1.0, 1.0),
+	&"sweep": Color(0.85, 0.7, 1.0),
+	&"bigeye": Color(1.0, 0.5, 0.55),
+	&"blackhole": Color(1.0, 0.55, 0.9),
+	&"nova": Color(1.0, 0.6, 1.0),
+	&"planet": Color(1.0, 0.6, 0.3),
 }
 
-var arena: LastBossArena = null
-var boss: LastBoss = null
-
-var _hp_shown := 1.0
-var _trail := 1.0
-var _font: Font
-var _font_small: Font
+var last_boss: LastBoss = null
 
 
-func _init() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+func _boss_ok() -> bool:
+	return last_boss != null and is_instance_valid(last_boss)
 
 
-func _ready() -> void:
-	_font = ThemeDB.fallback_font
-	_font_small = ThemeDB.fallback_font
-	set_process(true)
+func _arena_last() -> LastBossArena:
+	return arena as LastBossArena if arena != null and is_instance_valid(arena) else null
 
 
 func _process(delta: float) -> void:
-	var dt := delta
-	if arena != null and is_instance_valid(arena):
-		dt *= maxf(arena.time_scale, 0.0001)
-	var target := 0.0
-	if boss != null and is_instance_valid(boss):
-		target = boss.hp_ratio()
-	_hp_shown = move_toward(_hp_shown, target, dt * 0.9)
-	if _trail > _hp_shown:
-		_trail = move_toward(_trail, _hp_shown, dt * 0.35)
-	else:
-		_trail = _hp_shown
-	queue_redraw()
+	super(delta)
+	if _boss_ok():
+		var r := last_boss.hp_ratio()
+		_hp_shown = lerpf(_hp_shown, r, 1.0 - exp(-14.0 * delta))
+		_trail = lerpf(_trail, r, 1.0 - exp(-2.2 * delta)) if _trail > r else r
 
 
-func _draw() -> void:
-	if boss == null or not is_instance_valid(boss):
+## Bar HP bos gaya BossHud (bilah berduri merah), dengan nama & ambang marah Amora.
+func _draw_boss_bar(vs: Vector2) -> void:
+	if not _boss_ok():
 		return
-	if boss.dead and boss.modulate.a < 0.05:
+	# Bos "mati" = fase 3 (bukan lawan lagi): bar disembunyikan.
+	if last_boss.dead:
 		return
-	var vw := size.x
-	var cx := vw * 0.5
-	var bar_w := minf(vw * 0.36, 130.0)
-	var enraged := boss.is_enraged()
+	var cx := vs.x * 0.5
+	var enraged := last_boss.is_enraged()
+	var title := LastBossConfig.BOSS_NAME
+	if enraged:
+		title += "  (MARAH)"
+	_draw_text_fx(_font_title, Vector2(cx, BOSS_NAME_Y), title,
+		12, _slant_title, COLOR_BOSS_NAME_ENRAGED if enraged else COLOR_BOSS_NAME, 2)
 
-	# Nama bos.
-	var name_col := COLOR_NAME_ENRAGED if enraged else COLOR_NAME
-	_text_center(Vector2(cx, NAME_Y), LastBossConfig.BOSS_NAME, name_col, 9)
+	var w := 110.0
+	var x0 := cx - w * 0.5
+	var x1 := cx + w * 0.5
+	var y0 := BAR_Y0
+	for f: float in [0.05, 0.15]:
+		var lx := x0 + w * f
+		draw_colored_polygon(PackedVector2Array([Vector2(lx - 1.0, y0 - 0.5), Vector2(lx - 4.0, y0 - 3.5), Vector2(lx + 2.5, y0 - 0.5)]), BOSS_EDGE)
+		var rx := x1 - w * f
+		draw_colored_polygon(PackedVector2Array([Vector2(rx + 1.0, y0 - 0.5), Vector2(rx + 4.0, y0 - 3.5), Vector2(rx - 2.5, y0 - 0.5)]), BOSS_FRAME.lightened(0.15))
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(cx - 19.0, y0 - 0.5), Vector2(cx - 15.0, y0 - 3.5),
+		Vector2(cx + 15.0, y0 - 3.5), Vector2(cx + 19.0, y0 - 0.5)]), Color(0.2, 0.06, 0.05))
+	draw_line(Vector2(cx - 15.0, y0 - 3.5), Vector2(cx + 15.0, y0 - 3.5), BOSS_EDGE, 1.0)
+	for f: float in [0.12, 0.29, 0.5, 0.71, 0.88]:
+		var tx := x0 + w * f
+		var big := 1.5 if f == 0.5 else 1.0
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(tx - 3.0 * big, y0 + 5.0), Vector2(tx + 3.0 * big, y0 + 5.0),
+			Vector2(tx, y0 + 5.0 + 3.5 * big)]), BOSS_FRAME)
+		draw_line(Vector2(tx - 2.0 * big, y0 + 5.5), Vector2(tx, y0 + 5.0 + 3.0 * big), BOSS_EDGE, 1.0)
+	var blade := PackedVector2Array([
+		Vector2(x0 - 6.0, y0 - 2.0), Vector2(x0 + 3.0, y0 - 1.0),
+		Vector2(x1 - 3.0, y0 - 1.0), Vector2(x1 + 6.0, y0 - 2.0),
+		Vector2(x1 - 1.0, y0 + 6.0), Vector2(x0 + 1.0, y0 + 6.0)])
+	draw_colored_polygon(blade, BOSS_FRAME)
+	var edge := blade.duplicate()
+	edge.append(blade[0])
+	draw_polyline(edge, BOSS_EDGE, 1.0)
 
-	# Bingkai bar.
-	var left := cx - bar_w * 0.5
-	var frame_rect := Rect2(left - 2.0, BAR_Y - 2.0, bar_w + 4.0, BAR_H + 4.0)
-	draw_rect(frame_rect, FRAME)
-	draw_rect(frame_rect, EDGE, false, 1.0)
-	var inner := Rect2(left, BAR_Y, bar_w, BAR_H)
-	draw_rect(inner, EMPTY)
-
-	# Jejak (bekas HP yang baru hilang).
-	if _trail > _hp_shown:
-		draw_rect(Rect2(left, BAR_Y, bar_w * _trail, BAR_H), TRAIL)
-	# Isi HP.
-	var fill_col := FILL_ENRAGED if enraged else FILL
-	draw_rect(Rect2(left, BAR_Y, bar_w * _hp_shown, BAR_H), fill_col)
-	draw_rect(Rect2(left, BAR_Y, bar_w * _hp_shown, 2.0), FILL_HI)
-
-	# Tanda ambang marah.
-	var ex := left + bar_w * LastBossConfig.ENRAGE_HP_RATIO
-	draw_line(Vector2(ex, BAR_Y - 1.0), Vector2(ex, BAR_Y + BAR_H + 1.0), ENRAGE_MARK, 1.0)
-
-	_draw_status(cx)
+	var inner := Rect2(Vector2(x0 + 1.0, y0 + 0.5), Vector2(w - 2.0, 4.0))
+	draw_rect(inner, BOSS_EMPTY)
+	draw_rect(Rect2(inner.position, Vector2(inner.size.x * _trail, inner.size.y)), BOSS_TRAIL)
+	var fill := BOSS_FILL
+	if enraged:
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 120.0)
+		fill = BOSS_FILL.lerp(BOSS_FILL_ENRAGED, pulse)
+	var fw := inner.size.x * _hp_shown
+	draw_rect(Rect2(inner.position, Vector2(fw, inner.size.y)), fill)
+	draw_rect(Rect2(inner.position, Vector2(fw, 1.0)), BOSS_FILL_HI)
+	draw_rect(Rect2(inner.position + Vector2(0.0, 3.0), Vector2(fw, 1.0)), fill.darkened(0.35))
+	var ex := inner.position.x + inner.size.x * LastBossConfig.ENRAGE_HP_RATIO
+	draw_line(Vector2(ex, y0), Vector2(ex, y0 + 5.0), Color(1, 1, 1, 0.45), 1.0)
+	draw_colored_polygon(PackedVector2Array([Vector2(cx, y0 - 1.5), Vector2(cx + 1.5, y0 + 0.5), Vector2(cx, y0 + 2.0), Vector2(cx - 1.5, y0 + 0.5)]),
+		Color(0.55, 0.2, 0.15))
 
 
-func _draw_status(cx: float) -> void:
-	var text := ""
-	var col := COLOR_TEXT
-	if arena != null and is_instance_valid(arena):
-		if arena.is_player_rooted():
-			text = "TERSEDOT  %.1f" % arena.root_left()
-			col = Color(0.7, 0.45, 1.0)
-		elif arena.is_player_blinded():
-			text = "BUTA"
-			col = Color(0.9, 0.3, 0.4)
-	if text == "" and boss.is_casting() and boss.current_skill != &"":
-		text = String(SKILL_LABEL.get(boss.current_skill, ""))
-		col = SKILL_COLOR.get(boss.current_skill, COLOR_TEXT)
-	elif text == "" and boss.is_enraged():
-		text = "MARAH"
-		col = COLOR_NAME_ENRAGED
-	if text == "":
+## Skill Amora yang sedang dipakai -> SOROTAN besar sekali, lalu chip menetap.
+## Kalau ada KOMBO, keduanya disebut ("JURUS MATA + JARING PETIR").
+func _move_labels() -> PackedStringArray:
+	var out: PackedStringArray = []
+	if not _boss_ok() or not last_boss.is_alive():
+		return out
+	if last_boss.is_casting() and last_boss.current_skill != &"":
+		var label := String(SKILL_LABEL.get(last_boss.current_skill, ""))
+		if label != "":
+			out.append(label)
+	if last_boss.combo_skill != &"":
+		var combo := String(SKILL_LABEL.get(last_boss.combo_skill, ""))
+		if combo != "":
+			out.append(combo)
+	return out
+
+
+## Chip di bawah bar: keadaan Bara (TERSEDOT / BUTA) didahulukan, lalu skill
+## Amora, lalu MARAH.
+func _draw_status(vs: Vector2) -> void:
+	if not _boss_ok() or last_boss.dead:
 		return
-	_chip(Vector2(cx, STATUS_Y), text, col)
-
-
-func _chip(center: Vector2, text: String, col: Color) -> void:
-	var fs := 8
-	var w := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 10.0
-	var rect := Rect2(center.x - w * 0.5, center.y - 6.0, w, 12.0)
-	draw_rect(rect, Color(0.04, 0.02, 0.06, 0.8))
-	draw_rect(rect, Color(col, 0.7), false, 1.0)
-	_text_center(Vector2(center.x, center.y - fs * 0.5), text, col, fs)
-
-
-func _text_center(at: Vector2, text: String, color: Color, font_size: int) -> void:
-	var w := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	var pos := Vector2(at.x - w * 0.5, at.y + font_size)
-	# Garis tepi tipis supaya terbaca di latar apa pun.
-	for off in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
-		draw_string(_font, pos + off, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, COLOR_OUTLINE)
-	draw_string(_font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+	var cx := vs.x * 0.5
+	var fs := STATUS_SIZE
+	var a := _arena_last()
+	if a != null:
+		if a.is_player_rooted():
+			_draw_chip(Vector2(cx, STATUS_Y), "TERSEDOT %.1f" % a.root_left(), fs,
+				Color(0.78, 0.6, 1.0), "TERSEDOT 0.0")
+			return
+		if a.is_player_blinded():
+			var txt := "BUTA + LAMBAT" if a.is_player_slowed() else "BUTA"
+			_draw_chip(Vector2(cx, STATUS_Y), txt, fs, Color(1.0, 0.45, 0.5), "BUTA + LAMBAT")
+			return
+	var labels := _move_labels()
+	if not labels.is_empty():
+		if _move_call_left > 0.0:
+			return   # sorotan sedang menyebut skill yang sama: jangan dobel
+		# Kombo (dua skill sekaligus) diberi warna khas supaya terasa berbeda.
+		var col: Color = SKILL_COLOR.get(last_boss.current_skill, COLOR_TEXT)
+		if labels.size() > 1:
+			col = Color(1.0, 0.72, 0.45)
+		_draw_chip(Vector2(cx, STATUS_Y), " + ".join(labels), fs, col, "")
+	elif last_boss.is_enraged():
+		_draw_chip(Vector2(cx, STATUS_Y), "MARAH", fs, COLOR_BOSS_NAME_ENRAGED, "")

@@ -15,6 +15,7 @@ func _ready() -> void:
 	arena = ArenaScene.instantiate()
 	arena.rng_seed = 20261202
 	arena.invincible = true
+	arena.defeat_mode = LastBossArena.DefeatMode.RESPAWN
 	add_child(arena)
 	await get_tree().physics_frame
 	boss = arena.boss
@@ -81,15 +82,103 @@ func _ready() -> void:
 	await shoot("21_teleport_lenyap", LastBossConfig.TELEPORT_VANISH * 0.6)
 	await shoot("22_teleport_muncul", LastBossConfig.TELEPORT_GONE + LastBossConfig.TELEPORT_APPEAR * 0.4)
 
-	# Marah (HP < 40%).
+	# Marah (HP < 40%) -> langsung PLANET RAKSASA sebagai pembuka kemarahan.
 	boss.hp = int(boss.max_hp * 0.3)
 	await shoot("14_marah", 1.2)
+	var planet := await wait_planet()
+	await shoot_at_step("24_aura_kunci", planet, LastBossPlanet.Step.LOCK, 0.4)
+	await shoot_at_step("25_aura_isi", planet, LastBossPlanet.Step.CHARGE, 0.55)
+	await shoot_at_step("26_aura_ledak", planet, LastBossPlanet.Step.BLAST, 0.12)
+	await shoot("26b_aura_gelombang", 0.25)
 
-	# Tumbang.
+	# TANGAN CANGKANG A-CRADLE: Bara "parkir" di badan bos -> tangan menampar.
+	# Bos dibekukan (tangan tetap berjalan sendiri) supaya tidak teleport / memakai
+	# skill di tengah foto.
+	await wait_idle()
+	for h in arena.actors_layer().get_children():
+		if h is LastBossHazard:
+			(h as LastBossHazard).fizzle(0.01)
+	boss.set_physics_process(false)
+	var hands := boss.hands_node()
+	if hands != null:
+		var pl := arena.player_actor()
+		# Tahan Bara menempel sampai tangan bangun.
+		for i in 400:
+			pl.global_position = boss.global_position + Vector2(10.0, 12.0)
+			pl.velocity = Vector2.ZERO
+			await get_tree().physics_frame
+			if hands.is_awake():
+				break
+		await shoot("27_tangan_ancang", LastBossConfig.HAND_WAKE + 0.25)
+		for i in 200:
+			await get_tree().physics_frame
+			if hands.is_dangerous():
+				break
+		await shoot("28_tangan_tampar", 0.08)
+		await wait(1.5)
+	boss.set_physics_process(true)
+
+	# Tumbang -> FASE 3: wujud sejati bangkit, lalu Bara kabur.
 	boss.hurt(9999, Vector2.DOWN, 0.0)
 	await shoot("15_tumbang", 1.0)
+	var cine := arena.defeat_cinematic
+	if cine != null:
+		await shoot_at_cine("29_fase3_bangkit", cine, AmoraDefeat.Step.PHASE3,
+			AmoraDefeat.PHASE3_TIME * 0.85)
+		await shoot_at_cine("30_bara_kabur", cine, AmoraDefeat.Step.FLEE, 0.6)
+		# Lorong: foto tiap jenis serangan saat tanda bahaya & saat menyerang.
+		var got := {}
+		for i in 60 * 24:
+			await get_tree().physics_frame
+			if cine.step != AmoraDefeat.Step.FLEE or cine.chase == null:
+				break
+			for s in cine.chase.strikes():
+				if not is_instance_valid(s):
+					continue
+				var kname: String = ["laser", "aura", "dinding"][s.kind]
+				var key := "%s_%d" % [kname, s.step]
+				if got.has(key):
+					continue
+				if s.step == LastBossChaseStrike.Step.TELEGRAPH and s._t > s.telegraph * 0.6:
+					got[key] = true
+					await shoot("32_lorong_%s_tanda" % kname, 0.0)
+				elif s.step == LastBossChaseStrike.Step.STRIKE and s._t > 0.1:
+					got[key] = true
+					await shoot("33_lorong_%s_serang" % kname, 0.0)
+		await shoot("31_fase3_lolos", 0.3)
 	print("selesai")
 	get_tree().quit()
+
+
+## Foto saat sinematik sampai di tahap `step`, plus jeda setelahnya.
+func shoot_at_cine(shot_name: String, cine: AmoraDefeat, step: int, after: float) -> void:
+	for i in 2400:
+		if not is_instance_valid(cine) or cine.step >= step:
+			break
+		await get_tree().physics_frame
+	await shoot(shot_name, after)
+
+
+## Tunggu planet raksasa muncul di arena.
+func wait_planet() -> LastBossPlanet:
+	for i in 1200:
+		for c in arena.actors_layer().get_children():
+			if c is LastBossPlanet:
+				return c as LastBossPlanet
+		await get_tree().physics_frame
+	return null
+
+
+## Foto tepat saat hazard sampai di tahap `step`, plus jeda kecil setelahnya.
+## Lebih tahan perubahan angka daripada menjumlahkan durasi sendiri.
+func shoot_at_step(shot_name: String, h: LastBossPlanet, step: int, after: float) -> void:
+	for i in 1200:
+		if not is_instance_valid(h):
+			break
+		if h.step >= step:
+			break
+		await get_tree().physics_frame
+	await shoot(shot_name, after)
 
 
 func wait(seconds: float) -> void:

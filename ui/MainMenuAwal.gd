@@ -281,14 +281,14 @@ func _skin_card(card: Button, normal: Texture2D, hover: Texture2D) -> void:
 			child.hide()
 
 
-## START.png is a full 1920x1080 canvas with a transparent bar in the middle.
-## Restrict clicks to the opaque bar so the empty canvas is not clickable.
+## Mask klik START: semua area tombol boleh diklik, termasuk celah antar titik.
 func _setup_start_click_mask() -> void:
 	if _start_button.texture_normal == null:
 		return
-	var img := _start_button.texture_normal.get_image()
-	if img == null:
-		return
+	# Ukuran kanvas standar 1920x1080 dipertahankan agar tes lama yang membaca
+	# BitMap tidak error; seluruh area diisi putih supaya tombol mudah diklik.
+	var img := Image.create(1920, 1080, false, Image.FORMAT_RGBA8)
+	img.fill(Color.WHITE)
 	var mask := BitMap.new()
 	mask.create_from_image_alpha(img)
 	_start_button.texture_click_mask = mask
@@ -541,7 +541,8 @@ func _choose_mode(story: bool) -> void:
 	if _phase != Phase.MODE:
 		return
 	# Ada titik simpan: tanya dulu mau lanjut atau mulai baru.
-	if story and not _simpanan_dipilih and Bab1.ringkasan_simpanan() != "":
+	# (BabFlow: termasuk "Bab 1 tamat" -> tawarkan LANJUT ke Bab 2.)
+	if story and not _simpanan_dipilih and BabFlow.ringkasan_simpanan() != "":
 		_tanya_simpanan()
 		return
 	if not story:
@@ -687,12 +688,12 @@ func _launch() -> void:
 	await get_tree().create_timer(0.1).timeout
 	var target := CHAPTER1_SCENE if GameState.story_mode else BATTLE_SCENE
 	if GameState.story_mode and _lanjutkan:
-		target = Bab1.scene_simpanan()
+		target = BabFlow.scene_simpanan()
 	await _show_loading(target)
 	if GameState.story_mode:
-		# Story mode: Bab 1 dari awal, atau dari titik simpan terakhir.
+		# Story mode: Bab 1 dari awal, atau dari titik simpan terakhir (bab mana pun).
 		if _lanjutkan:
-			await Bab1.lanjutkan()
+			await BabFlow.lanjutkan()
 		else:
 			await Bab1.mulai_baru()
 		return
@@ -816,7 +817,7 @@ func _tanya_simpanan() -> void:
 		_kotak_simpanan = _buat_kotak_simpanan()
 		_mode_panel.add_child(_kotak_simpanan)
 	var info: Label = _kotak_simpanan.get_node("Isi/Bingkai/Baris/Info")
-	info.text = Bab1.ringkasan_simpanan()
+	info.text = BabFlow.ringkasan_simpanan()
 	_kotak_simpanan.show()
 	_kotak_simpanan.modulate.a = 0.0
 	_tween_to(_kotak_simpanan, "modulate:a", 1.0, 0.15)

@@ -156,14 +156,120 @@ jadi pengaturan tombol pemain di `user://battle_new_controls.cfg` tidak berubah.
 | Font (Poppins) | `Chapter1/Bab1Font.gd`; file di `asset/Font/Poppins/` (OFL.txt) |
 | Berapa HP setelah ditolong Haikal | `Chapter1/PerangBab1.gd` (`BANGKIT_HP`, `BANGKIT_PERISAI`) |
 
-### Menambah Bab 2 nanti
+---
 
-1. Buat `Chapter/Chapter2/Bab2.gd` dengan pola `Bab1.gd` (daftar babak + scene).
+## BAB 2 — "Apa Memang Harus Seperti Ini"
+
+Filenya di `Chapter/Chapter2/`, polanya sama dengan Bab 1 (`Bab2.gd` = daftar
+babak + titik simpan, `Bab2Story.gd` = kemajuan cerita, `Bab2Fx.gd` = efek).
+
+### Cara masuk Bab 2
+
+Lewat **main menu → STORY**. Penyambungnya `Chapter/BabFlow.gd`:
+
+| Simpanan | Tombol STORY |
+|---|---|
+| belum ada | Bab 1 dari awal |
+| bab 1, babak apa pun | LANJUT ke Bab 1 |
+| **bab 1, `tamat`** | **LANJUT — BAB 2** (tas & senjata dibawa) |
+| bab 2, babak apa pun | LANJUT ke Bab 2 |
+
+Jadi menamatkan Bab 1 adalah pemicunya; tidak ada tombol terpisah.
+
+### Urutan babak
+
+| Babak | Scene | Isinya |
+|---|---|---|
+| `judul` | `JudulBab2.tscn` | layar gelap "CHAPTER 2 / APA MEMANG HARUS SEPERTI INI" |
+| `kewalahan` | `KewalahanBab2.tscn` | pertarungan yang **tidak bisa dimenangkan**: gelombang disambung terus, Dukun penyembuh + Mbah Bagas; setelah 4 gelombang (atau HP Bara tipis) cerita mengambil alih — Reyhan & Felix turun tangan, lalu kapal kena serangan |
+| `lorong` | `LorongBab2.tscn` | Bara dimarahi (dialog naskah), lalu **tambal 2 lubang lambung** |
+| `bengkel` | `BengkelBab2.tscn` | Felix mengajari, **rakit senjata**, lalu pengumuman pusat (POV Haikal) + briefing |
+| `bos` | `BosBab2.tscn` | POV Bara: balok berwarna, bos bangkit, fase 1 → kapal Reyhan melindungi → fase 2 |
+| `penutup` | `PenutupBab2.tscn` | dialog di luar angkasa, lalu **foto kapal yang rusak** + bocoran Bab 3 |
+| `tamat` | — | kembali ke main menu |
+
+### Dua minigame-nya
+
+**Tambal lambung** (`minigame/TambalLambung.gd`) — dua tahap: seret pelat yang
+**bentuknya cocok** ke lubang (bentuk salah mental), lalu **las**: titik las
+mengitari tepi pelat, tahan klik / `E` sambil kursor mengikutinya sampai
+jahitannya penuh.
+
+| Mau ubah | Di mana |
+|---|---|
+| Susahnya las | `LAJU`, `LUNTUR`, `TOLERANSI_LAS` |
+| Bentuk lubang tiap titik | `LorongBab2.gd` → `BENTUK_BOCOR` |
+| Letak lubang di lorong | `LorongBab2.gd` → `TITIK_BOCOR` |
+
+**Rakit senjata** (`minigame/RakitSenjata.gd`) — ada cetak biru bernomor;
+bagiannya diseret ke slotnya **sesuai nomor** (salah urut → Felix menegur, bukan
+gagal), tiap bagian dikunci dengan satu ketukan `TimingBar`.
+
+### ➜ Memasang senjata buatan temanmu nanti
+
+Bentuk senjatanya belum diketahui, jadi minigame-nya **digerakkan data**. Yang
+perlu diubah cuma dua tempat:
+
+1. `minigame/RakitSenjata.gd` → `CETAK_BIRU`. Satu entri = satu senjata:
+
+   ```gdscript
+   "wahana_blade": {
+       "nama": "WAHANA BLADE",
+       "bagian": [
+           {"nama": "Gagang", "kotak": Rect2(0.42, 0.55, 0.16, 0.34),
+            "bentuk": Bentuk.BALOK, "warna": Color(...),
+            "tex": preload("res://asset/.../gagang.png"),   # <- gambar temanmu
+            "felix": "Gagangnya dulu, Bar."},
+           ...
+       ],
+   }
+   ```
+
+   - `kotak` = letak & ukuran bagian itu di cetak biru, dalam **pecahan 0..1**
+     (jadi tidak tergantung ukuran gambar). Urutan di `bagian` = urutan memasang.
+   - `tex` opsional: kalau ada, gambar itu yang dipakai; kalau tidak ada,
+     bentuk `bentuk` + `warna` yang digambar lewat kode. Jadi gambarnya bisa
+     dipasang satu per satu, tidak harus sekaligus.
+   - Senjata lain bisa ditambah sebagai entri baru, lalu pilih lewat
+     `RakitSenjata.senjata = "<kunci>"`.
+
+2. `BengkelBab2.gd` → `SENJATA_HADIAH`. Sekarang masih menunjuk
+   `res://data/items/a_certain_lance.tres` sebagai **placeholder**; ganti ke
+   file `.tres` senjata yang asli (dan di `BengkelBab2.gd` → `CETAK_BIRU`
+   sesuaikan kunci cetak birunya kalau namanya beda).
+
+### Angka yang sering diutak-atik
+
+| Mau ubah | Di mana |
+|---|---|
+| Berapa gelombang sebelum cerita mengambil alih | `KewalahanBab2.gd` → `BATAS_GELOMBANG` |
+| Batas HP yang memicu "cukup, Bara" | `KewalahanBab2.gd` → `BATAS_HP` |
+| Isi & kekuatan gelombang, Dukun, Mbah | `Bab2Waves.gd` |
+| Dialog tiap gelombang | `KewalahanBab2.gd` → `_dialog_gelombang()` |
+| Adegan kapal Reyhan di transisi fase 2 | `BosBab2.gd` → `_kapal_datang()`, `_perisai_kapal()` |
+| Isi pengumuman pusat | `BengkelBab2.gd` → `_pengumuman()` |
+| Kerusakan kapal di foto penutup | `PenutupBab2.gd` → `TITIK_RUSAK`, `LEBAR_KAPAL` |
+| Keterangan di bawah foto | `PenutupBab2.gd` → `_jadi_foto()` |
+
+### Tes
+
+```
+godot --headless --path . res://Chapter/Chapter2/tests/TesBab2.tscn
+```
+
+Menjalankan Bab 2 dari awal sampai tamat (dialog dimajukan otomatis, minigame
+diselesaikan lewat kodenya), plus memeriksa sambungan simpanan Bab 1 → Bab 2.
+Tambahkan `-- --foto` (tanpa `--headless`) untuk menyimpan foto layar tiap
+babak ke `Chapter/Chapter2/tests/_foto/`.
+
+### Menambah Bab 3 nanti
+
+1. Buat `Chapter/Chapter3/Bab3.gd` dengan pola `Bab2.gd`.
 2. Scene ruangannya: buat **scene turunan** dari ruangan `DalamKapal/` yang
    dipakai (klik kanan scene asli → New Inherited Scene), ganti skrip root-nya.
    Jangan menyalin isi ruangannya — biar petanya tetap satu sumber.
-3. Di penutup Bab 1 (`PenutupBab1.gd`), ganti `Bab1.lanjut(Bab1.TAMAT)` jadi
-   masuk ke babak pertama Bab 2.
+3. Di `Chapter/BabFlow.gd`, tambahkan baris untuk "bab 2 `tamat` → Bab 3"
+   seperti yang sekarang dilakukan untuk Bab 1 → Bab 2. Main menu ikut otomatis.
 
 ---
 

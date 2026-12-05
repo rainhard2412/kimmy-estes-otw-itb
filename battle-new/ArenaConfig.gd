@@ -191,10 +191,13 @@ const CRADLE_COOLDOWN := 1.0
 ## (0..1) untuk memainkan animasi `sub_attack` di tengah jedanya. Bintang besar
 ## muncul dari tangan kanan setelah penanda `start_spawn_star`, menyebar
 ## mengikuti arah bidikan lengan, dan lajunya naik eksponensial. 0 = mati.
-const CRADLE_SUB_ATTACK_CHANCE := 0.4
+const CRADLE_SUB_ATTACK_CHANCE := 0.3
 ## Mulai saat sekian bagian CRADLE_COOLDOWN sudah lewat (0.5 = pas tengah).
 ## Animasinya bisa lebih panjang dari sisa jeda: serangan berikutnya menunggu.
-const CRADLE_SUB_ATTACK_AT := 0.5
+const CRADLE_SUB_ATTACK_AT := 1.0
+## Selama sub_attack Cradle menjaga jarak sekian px (pusat ke pusat) dari Bara;
+## lebih dekat = kabur dengan CRADLE_FLEE_SPEED / CRADLE_FLEE_ACCEL.
+const CRADLE_SUB_STANDOFF := 200.0
 ## Bintang keluar tiap INTERVAL detik (detik ANIMASI), selama SPAWN_TIME sejak
 ## penanda. Samakan SPAWN_TIME dengan lama ayunan tangan di animasi.
 const CRADLE_SUB_STAR_INTERVAL := 0.04
