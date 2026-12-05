@@ -13,7 +13,7 @@ extends Node
 ##   - HP habis -> MENANG, battle_finished terkirim sekali, buta & root dibersihkan
 ## Tes ini hanya membaca last-bos/ dan battle-new/ — tidak mengubah apa pun.
 
-const ArenaScene := preload("res://last-bos/LastBossArena.tscn")
+const ArenaScene := preload("res://last-bos/LazstBossArena.tscn")
 
 var failures := 0
 var checks := 0

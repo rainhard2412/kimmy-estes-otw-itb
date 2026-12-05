@@ -53,13 +53,6 @@ func _ready() -> void:
 	ArenaInput.install()
 	_sfx = ArenaSfx.new()
 	add_child(_sfx)
-
-	var w := Inventory.item("a_certain_lance") as WeaponData
-	var q := Inventory.item("masamura") as WeaponData
-	Inventory.add(w, 1)
-	Inventory.equip(w)
-	Inventory.add(q, 1)
-	Inventory.equip(q)
 	
 	_backdrop = ArenaBackdrop.new()
 	_world.add_child(_backdrop)
