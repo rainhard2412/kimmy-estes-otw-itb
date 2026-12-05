@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+; Stress-test Bos 1 Fase 2 (headless).
+;   godot --headless --path . res://bos1-gabungan/fase2/tests/StressFase2.tscn
+
+[ext_resource type="Script" path="res://bos1-gabungan/fase2/tests/stress_fase2.gd" id="1"]
+
+[node name="StressFase2" type="Node"]
+script = ExtResource("1")
