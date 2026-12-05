@@ -86,6 +86,40 @@ const DEFAULTS := {
 	PAUSE: [{"type": "key", "code": KEY_ESCAPE}, {"type": "key", "code": KEY_P}],
 }
 
+## Tombol gamepad (Xbox) default tiap aksi. Satu tombol joypad per aksi; null =
+## tidak ada. Gerak juga selalu bisa pakai stik kiri (lihat STICK_DEADZONE).
+const JOY_DEFAULTS := {
+	UP: {"type": "joy", "code": JOY_BUTTON_DPAD_UP},
+	DOWN: {"type": "joy", "code": JOY_BUTTON_DPAD_DOWN},
+	LEFT: {"type": "joy", "code": JOY_BUTTON_DPAD_LEFT},
+	RIGHT: {"type": "joy", "code": JOY_BUTTON_DPAD_RIGHT},
+	ATTACK: {"type": "joy", "code": JOY_BUTTON_X},
+	SKILL1: {"type": "joy", "code": JOY_BUTTON_Y},
+	ULT: {"type": "joy", "code": JOY_BUTTON_B},
+	DASH: {"type": "joy", "code": JOY_BUTTON_A},
+	GUARD: {"type": "joy", "code": JOY_BUTTON_LEFT_SHOULDER},
+	SPRINT: {"type": "joy", "code": JOY_BUTTON_RIGHT_SHOULDER},
+	BEAT_LEFT: {"type": "joy", "code": JOY_BUTTON_LEFT_SHOULDER},
+	BEAT_RIGHT: {"type": "joy", "code": JOY_BUTTON_RIGHT_SHOULDER},
+	RESTART: null,
+	CONTROLS: {"type": "joy", "code": JOY_BUTTON_BACK},
+	PAUSE: {"type": "joy", "code": JOY_BUTTON_START},
+}
+
+## Nama tombol Xbox untuk tampilan.
+const JOY_NAMES := {
+	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
+	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
+	JOY_BUTTON_BACK: "View", JOY_BUTTON_START: "Menu",
+	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3",
+	JOY_BUTTON_DPAD_UP: "D-Pad Atas", JOY_BUTTON_DPAD_DOWN: "D-Pad Bawah",
+	JOY_BUTTON_DPAD_LEFT: "D-Pad Kiri", JOY_BUTTON_DPAD_RIGHT: "D-Pad Kanan",
+	JOY_BUTTON_GUIDE: "Guide", JOY_BUTTON_MISC1: "Share",
+}
+
+## Gerak via stik kiri selalu aktif (di luar binding tombol). 0 = matikan.
+const STICK_DEADZONE := 0.5
+
 ## Paket alternatif: tanpa mouse sama sekali.
 const PRESETS := {
 	Preset.MOUSE: {},   # = DEFAULTS
@@ -103,6 +137,8 @@ const PRESET_LABELS := {
 
 ## Binding yang sedang aktif: action -> Array[Dictionary/null] berisi 2 slot.
 static var bindings := {}
+## Tombol gamepad tiap aksi: action -> Dictionary {"type":"joy","code":..} / null.
+static var joy_bindings := {}
 ## Cara bidik yang dipilih pemain.
 static var aim_mode := Aim.AUTO
 ## Serangan dasar mengunci musuh terdekat (true) atau ditembak ke arah bidikan
@@ -119,9 +155,19 @@ static var _users := 0
 static func install() -> void:
 	if bindings.is_empty():
 		bindings = _copy_defaults()
+		joy_bindings = _copy_joy_defaults()
 		_load()
 	_apply_all()
 	_users += 1
+
+
+## Pastikan binding sudah dimuat dari file TANPA memasang action ke InputMap
+## (dipakai panel pengaturan di main menu, di luar arena).
+static func ensure_loaded() -> void:
+	if bindings.is_empty():
+		bindings = _copy_defaults()
+		joy_bindings = _copy_joy_defaults()
+		_load()
 
 
 static func is_installed() -> bool:
@@ -152,6 +198,18 @@ static func slots_of(action: StringName) -> Array:
 	if got is Array:
 		return got
 	return [null, null]
+
+
+## Tombol gamepad satu aksi (Dictionary) atau null kalau tidak dipasang.
+static func joy_of(action: StringName) -> Variant:
+	var got: Variant = joy_bindings.get(action)
+	return got if got is Dictionary else null
+
+
+## Teks tombol gamepad satu aksi, mis. "A" / "LB" / "-".
+static func joy_text(action: StringName) -> String:
+	var d: Variant = joy_of(action)
+	return describe(d) if d is Dictionary else "-"
 
 
 ## Teks tombol untuk satu slot, mis. "Klik Kiri" / "W" / "-".
@@ -189,6 +247,11 @@ static func describe(desc: Dictionary) -> String:
 				KEY_RIGHT: return "Kanan"
 				KEY_TAB: return "Tab"
 			return OS.get_keycode_string(code)
+		"joy":
+			var jc: int = int(desc.get("code", -1))
+			if JOY_NAMES.has(jc):
+				return String(JOY_NAMES[jc])
+			return "Tombol %d" % jc
 		"mouse":
 			match int(desc.get("code", 0)):
 				MOUSE_BUTTON_LEFT: return "Klik Kiri"
@@ -226,11 +289,22 @@ static func set_binding(action: StringName, slot: int, desc: Variant) -> void:
 	save()
 
 
-## Kembalikan satu action ke default pabrik.
+## Ganti tombol gamepad satu aksi. `desc` null = kosongkan.
+static func set_joy_binding(action: StringName, desc: Variant) -> void:
+	if not DEFAULTS.has(action):
+		return
+	joy_bindings[action] = desc.duplicate() if desc is Dictionary else null
+	_apply(action)
+	save()
+
+
+## Kembalikan satu action ke default pabrik (keyboard/mouse + gamepad).
 static func reset_action(action: StringName) -> void:
 	if not DEFAULTS.has(action):
 		return
 	bindings[action] = _copy_slots(DEFAULTS[action])
+	var jd: Variant = JOY_DEFAULTS.get(action)
+	joy_bindings[action] = jd.duplicate() if jd is Dictionary else null
 	_apply(action)
 	save()
 
@@ -238,6 +312,7 @@ static func reset_action(action: StringName) -> void:
 ## Kembalikan SEMUA tombol ke default dan hapus file setting.
 static func reset_all() -> void:
 	bindings = _copy_defaults()
+	joy_bindings = _copy_joy_defaults()
 	aim_mode = Aim.AUTO
 	auto_aim = true
 	_apply_all()
@@ -279,6 +354,8 @@ static func describe_event(event: InputEvent) -> Dictionary:
 		return {"type": "key", "code": int(code)}
 	if event is InputEventMouseButton:
 		return {"type": "mouse", "code": int((event as InputEventMouseButton).button_index)}
+	if event is InputEventJoypadButton:
+		return {"type": "joy", "code": int((event as InputEventJoypadButton).button_index)}
 	return {}
 
 
@@ -291,6 +368,8 @@ static func save() -> void:
 		# slot yang SENGAJA dikosongkan pemain tetap kosong setelah game dibuka
 		# lagi. Dulu slot null tidak ditulis, jadi default-nya kembali sendiri.
 		cfg.set_value("bind", String(action), slots_of(action))
+	for action: StringName in ORDER:
+		cfg.set_value("joy", String(action), joy_of(action))
 	cfg.set_value("pref", "aim_mode", int(aim_mode))
 	cfg.set_value("pref", "auto_aim", auto_aim)
 	var err := cfg.save(SAVE_PATH)
@@ -316,6 +395,10 @@ static func _load() -> void:
 					var v: Variant = cfg.get_value("bind", key)
 					list[i] = v if v is Dictionary else null
 		bindings[action] = list
+	for action: StringName in ORDER:
+		if cfg.has_section_key("joy", String(action)):
+			var jv: Variant = cfg.get_value("joy", String(action))
+			joy_bindings[action] = jv if jv is Dictionary else null
 	aim_mode = clampi(int(cfg.get_value("pref", "aim_mode", Aim.AUTO)), 0, Aim.size() - 1)
 	auto_aim = bool(cfg.get_value("pref", "auto_aim", true))
 
@@ -326,6 +409,14 @@ static func _copy_defaults() -> Dictionary:
 	var out := {}
 	for action: StringName in DEFAULTS:
 		out[action] = _copy_slots(DEFAULTS[action])
+	return out
+
+
+static func _copy_joy_defaults() -> Dictionary:
+	var out := {}
+	for action: StringName in ORDER:
+		var d: Variant = JOY_DEFAULTS.get(action)
+		out[action] = d.duplicate() if d is Dictionary else null
 	return out
 
 
@@ -351,6 +442,13 @@ static func _apply(action: StringName) -> void:
 		var ev := _to_event(desc)
 		if ev != null:
 			InputMap.action_add_event(action, ev)
+	# Gamepad: satu tombol per aksi, plus stik kiri untuk 4 arah gerak.
+	var jev := _to_event(joy_of(action))
+	if jev != null:
+		InputMap.action_add_event(action, jev)
+	var stick := _stick_event(action)
+	if stick != null:
+		InputMap.action_add_event(action, stick)
 
 
 static func _to_event(desc: Variant) -> InputEvent:
@@ -366,4 +464,30 @@ static func _to_event(desc: Variant) -> InputEvent:
 			var m := InputEventMouseButton.new()
 			m.button_index = int(d.get("code", 0))
 			return m if m.button_index != 0 else null
+		"joy":
+			var j := InputEventJoypadButton.new()
+			j.button_index = int(d.get("code", -1))
+			return j if j.button_index >= 0 else null
 	return null
+
+
+## Stik kiri untuk gerak: selalu terpasang, tidak ikut diubah pemain.
+static func _stick_event(action: StringName) -> InputEvent:
+	if STICK_DEADZONE <= 0.0:
+		return null
+	var axis := JOY_AXIS_LEFT_X
+	var value := 0.0
+	match action:
+		LEFT: value = -1.0
+		RIGHT: value = 1.0
+		UP:
+			axis = JOY_AXIS_LEFT_Y
+			value = -1.0
+		DOWN:
+			axis = JOY_AXIS_LEFT_Y
+			value = 1.0
+		_: return null
+	var m := InputEventJoypadMotion.new()
+	m.axis = axis
+	m.axis_value = value
+	return m

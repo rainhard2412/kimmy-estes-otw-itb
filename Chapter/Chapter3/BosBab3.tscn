@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+; BABAK 4 Bab 3 - ADEGAN 4: tekad Bara & pertarungan bos (Si Ramah sebagai
+; Batara Kala sementara, FASE 1 saja). Turunan dari bos1-fase1/BossArena.tscn;
+; hanya skrip root yang diganti (bos1-fase1/ & bos1-fase2/ tidak diubah).
+
+[ext_resource type="PackedScene" path="res://bos1-fase1/BossArena.tscn" id="1_bos"]
+[ext_resource type="Script" path="res://Chapter/Chapter3/BosBab3.gd" id="2_cerita"]
+
+[node name="BosBab3" instance=ExtResource("1_bos")]
+script = ExtResource("2_cerita")

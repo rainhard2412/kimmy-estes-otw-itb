@@ -14,8 +14,8 @@ Satu kotak = 1 tile (32 px). Ruangan yang bersebelahan berbagi satu baris dindin
  -9                              +-------------+
  -8               +----------+   |   RUANG     |
  -7               |   LAB    |   |  KENDALI    |
- -6   +----------+|  BENIH   |   | (rencana)   |
- -5   |  KAMAR   ||(rencana) |   |             |
+ -6   +----------+|  BENIH   |   | (anjungan,  |
+ -5   |  KAMAR   ||(rencana) |   |  Bab 3)     |
  -4   |   KRU    ||          |   |             |
  -3   |          ||          |   |             |
  -2   |          ||          |   |             |
@@ -43,7 +43,7 @@ Satu kotak = 1 tile (32 px). Ruangan yang bersebelahan berbagi satu baris dindin
 | RuangVentilasi | `RuangVentilasi/RuangVentilasi.tscn` | (6, 4) | 14×9 | (4, 0) ke lorong | dibuat |
 | BengkelWahana | `BengkelWahana/BengkelWahana.tscn` | (20, 4) | 14×10 | (6, 0) ke lorong | dibuat, terbuka setelah Haikal memanggil |
 | LabBenih | `LabBenih/LabBenih.tscn` | (14, -8) | 12×9 | (5, 8) ke lorong | rencana, terkunci |
-| RuangKendali | `RuangKendali/RuangKendali.tscn` | (29, -9) | 14×10 | (6, 9) ke lorong | rencana, terkunci |
+| RuangKendali | `RuangKendali/RuangKendali.tscn` | (29, -9) | 14×10 | (6, 9) ke lorong | dibuat (anjungan Bab 3) |
 | Cafeteria | `Cafeteria/Cafeteria.tscn` | (34, 4) | 10×8 | (3, 0) ke lorong | rencana, terkunci |
 | Kitchen | `Kitchen/Kitchen.tscn` | (43, 4) | 6×8 | (0, 4) ke Cafeteria | rencana |
 
