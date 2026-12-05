@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+; BABAK 6 Bab 2 - PENUTUP: dialog di luar angkasa + foto kapal yang rusak.
+; Pemandangan dibangun lewat kode di PenutupBab2.gd (tidak ada aset baru).
+
+[ext_resource type="Script" path="res://Chapter/Chapter2/PenutupBab2.gd" id="1_script"]
+
+[node name="PenutupBab2" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position_smoothing_enabled = true
+position_smoothing_speed = 6.0
+
+[node name="FX" type="CanvasLayer" parent="."]
+layer = 40
+
+[node name="Fade" type="ColorRect" parent="FX"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Sinyal" type="CanvasLayer" parent="."]
+layer = 50
+
+[node name="Baris1" type="Label" parent="Sinyal"]
+offset_left = 10.0
+offset_top = 80.0
+offset_right = 310.0
+offset_bottom = 96.0
+theme_override_colors/font_color = Color(1, 0.38, 0.35, 1)
+theme_override_font_sizes/font_size = 6
+text = "[laporan pusat: balok berwarna ditemukan di 3 sektor lain...]"
+horizontal_alignment = 1
+
+[node name="Baris2" type="Label" parent="Sinyal"]
+offset_left = 10.0
+offset_top = 100.0
+offset_right = 310.0
+offset_bottom = 116.0
+theme_override_colors/font_color = Color(0.7, 0.72, 0.85, 1)
+theme_override_font_sizes/font_size = 6
+text = "[chapter 3: ???]"
+horizontal_alignment = 1

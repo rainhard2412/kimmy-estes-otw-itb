@@ -62,7 +62,9 @@ func _physics_process(delta: float) -> void:
 		return
 	visible = true
 	if player != null and is_instance_valid(player) and player.is_alive():
-		_center = player.get_global_transform_with_canvas().origin
+		# Pusat BADAN (bukan kaki/origin): lubang yang kecil terlihat jelas
+		# bergeser kalau memakai origin.
+		_center = player.get_canvas_transform() * player.center()
 	queue_redraw()
 
 
@@ -96,3 +98,6 @@ func _draw() -> void:
 		draw_arc(_center, rr, 0.0, TAU, 40, Color(0.0, 0.0, 0.02, darkness * (1.0 - f)), soft / float(rings) + 1.0)
 	# Bingkai lubang samar supaya pemain tahu pusat pandangnya.
 	draw_arc(_center, r, 0.0, TAU, 40, Color(0.7, 0.75, 0.95, 0.12 * _amount), 1.0)
+	# Di dalam lubang pun redup: pandangan yang tersisa ikut kabur & gelap.
+	if LastBossConfig.BLIND_INNER_DIM > 0.0:
+		draw_circle(_center, r + 1.0, Color(0.0, 0.0, 0.02, LastBossConfig.BLIND_INNER_DIM * _amount))

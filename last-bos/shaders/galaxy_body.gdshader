@@ -85,6 +85,7 @@ void fragment() {
 		vec3 outc = base.rgb;
 		outc = mix(outc, galaxy, clamp(galaxy_amt, 0.0, 1.0) * progress);
 		outc = mix(outc, red, clamp(red_amt, 0.0, 1.0) * progress);
-		COLOR = vec4(outc, base.a);
+		// <= 1.0: badan Amora tidak ikut menyala lewat glow (hanya serangan).
+		COLOR = vec4(min(outc, vec3(1.0)), base.a);
 	}
 }

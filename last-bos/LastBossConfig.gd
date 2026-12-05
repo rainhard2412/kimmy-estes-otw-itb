@@ -10,7 +10,7 @@ extends RefCounted
 # ------------------------------------------------------------------ nama & badan
 
 const BOSS_NAME := "AMORA"
-const HP := 1100
+const HP := 1500
 const SCORE := 5000
 ## Dorongan yang diterima (bos berat, nyaris tidak tergeser).
 const KNOCKBACK_TAKEN := 0.05
@@ -34,7 +34,11 @@ const ORBIT_SPIN := 0.35
 ## Lama idle (diacak MIN..MAX) sebelum memakai skill berikutnya.
 const IDLE_MIN := 3.2
 const IDLE_MAX := 4.6
-const IDLE_ENRAGED_MULT := 0.65
+## Saat MARAH jeda dipotong banyak: bos nyaris terus-menerus memakai skill
+## ("spam"). Masih bisa dikalahkan karena selama memakai skill bos BERDIRI DIAM
+## dan tidak bisa teleport menghindar (_try_dodge hanya jalan saat idle) — jadi
+## makin sering dia menyerang, makin banyak jendela untuk melukainya.
+const IDLE_ENRAGED_MULT := 0.1
 ## Idle pertama setelah masuk.
 const FIRST_IDLE := 2.5
 ## Tiap sekian detik selama idle, bos melempar satu rentetan batu.
@@ -54,8 +58,9 @@ const ROCK_LIFE := 4.0
 
 ## Ancang-ancang sebelum skill (pose skill + tanda "!"). Tidak bisa dibatalkan.
 const SKILL_WINDUP := 1.0
-const SKILL_WINDUP_ENRAGED := 0.75
-## Bobot acak tiap skill. Skill yang baru dipakai tidak dipilih dua kali berturut.
+const SKILL_WINDUP_ENRAGED := 0.55
+## Bobot acak tiap skill. Skill yang baru dipakai ditekan (x REPEAT_PENALTY)
+## supaya tidak sering berulang.
 const SKILL_WEIGHTS := {
 	&"eye": 1.0,
 	&"portal": 1.0,
@@ -63,7 +68,27 @@ const SKILL_WEIGHTS := {
 	&"sweep": 0.9,
 	&"bigeye": 0.9,
 	&"blackhole": 1.0,
+	&"nova": 1.0,
 }
+## Pengali bobot skill yang barusan dipakai. Saat marah lebih longgar: skill
+## yang sama kadang keluar dua kali beruntun (terasa panik/spam).
+const SKILL_REPEAT_PENALTY := 0.25
+const SKILL_REPEAT_PENALTY_ENRAGED := 0.6
+
+# ------------------------------------------------------------------ KOMBO SKILL (5 Des 2026)
+# Permintaan pemilik: "last boss masih mudah". Saat memakai skill MATA atau
+# PORTAL, ada PELUANG skill lain keluar BERSAMAAN (dua serangan sekaligus).
+# Skill kombo berjalan paralel (tidak mengambil alih fase/pose bos), jadi hanya
+# menambah bahaya — bos tetap diam & bisa dilukai selama memakainya.
+## Peluang muncul skill kombo saat MATA/PORTAL dipakai.
+const COMBO_CHANCE := 0.4
+## Saat marah, lebih sering lagi.
+const COMBO_CHANCE_ENRAGED := 0.6
+## Skill yang BOLEH jadi partner kombo: hanya yang tidak memindah/teleport bos
+## (bukan sweep/planet), supaya badan bos tetap diam dan adil.
+const COMBO_POOL: Array[StringName] = [&"eye", &"portal", &"lightning", &"bigeye", &"blackhole", &"nova"]
+## Skill yang MEMICU kemungkinan kombo saat dipakai.
+const COMBO_TRIGGERS: Array[StringName] = [&"eye", &"portal"]
 
 # ------------------------------------------------------------------ skill: MATA (bola merah pengejar -> BUTA)
 
@@ -74,13 +99,16 @@ const EYE_LAUNCH_GAP := 0.07
 ## Bola menyembur keluar dulu (tidak mengejar) selama ini, lalu mengejar.
 const EYE_BURST_SPEED := 120.0
 const EYE_BURST_TIME := 0.4
-## Kecepatan mengejar. Sedikit LEBIH LAMBAT dari Bara (95) supaya bisa dihindari
-## dengan lari, tapi belokannya cukup tajam supaya diam = kena.
-const EYE_ORB_SPEED := 82.0
-const EYE_ORB_SPEED_ENRAGED := 92.0
+## Kecepatan mengejar. Sedikit LEBIH CEPAT dari Bara (95): lari lurus TIDAK
+## melepaskan diri (dulu 82 -> bola selalu tertinggal, skillnya sia-sia).
+## Imbangannya: belokan dibuat TUMPUL (EYE_ORB_TURN), jadi jalannya melengkung
+## lebar dan DASH menyamping tetap melepasnya. Cepat + tumpul, bukan lambat + tajam.
+const EYE_ORB_SPEED := 104.0
+const EYE_ORB_SPEED_ENRAGED := 116.0
 const EYE_ORB_ACCEL := 140.0
-## Belokan maksimal (radian/detik). Dash ke samping di detik terakhir = lolos.
-const EYE_ORB_TURN := 2.3
+## Belokan maksimal (radian/detik). Sengaja TUMPUL supaya bola yang lebih cepat
+## itu tetap bisa dikelabui: dash menyamping membuat bola melebar melewati Bara.
+const EYE_ORB_TURN := 1.5
 const EYE_ORB_LIFE := 5.0
 const EYE_ORB_RADIUS := 3.5
 const EYE_ORB_DAMAGE := 3
@@ -92,14 +120,21 @@ const BLIND_TIME := 5.0
 const BLIND_EXTRA := 1.0
 const BLIND_MAX := 8.0
 ## Jari-jari lingkaran yang masih terlihat (px layar, layar tingginya 180).
-const BLIND_RADIUS := 26.0
-const BLIND_SOFT := 14.0
+## (5 Des 2026, pemilik: "lebih gelap lagi" — dulu 26 / 14 / 0.96.)
+const BLIND_RADIUS := 17.0
+const BLIND_SOFT := 9.0
 ## Kegelapan di luar lingkaran (1.0 = hitam total).
-const BLIND_DARKNESS := 0.96
+const BLIND_DARKNESS := 1.0
+## Lingkaran yang terlihat pun ikut diredupkan sebanyak ini (0 = terang biasa).
+const BLIND_INNER_DIM := 0.35
+## LAMBAT saat kena bola mata: kecepatan gerak Bara dikali ini selama
+## BLIND_SLOW_TIME detik (status SLOW bawaan battle-new/, dash tetap jalan).
+const BLIND_SLOW_MULT := 0.55
+const BLIND_SLOW_TIME := 2.5
 
 # ------------------------------------------------------------------ skill: PORTAL HITAM (tersedot -> tidak bisa bergerak)
 
-const PORTAL_COUNT := 8
+const PORTAL_COUNT := 10
 const PORTAL_COUNT_ENRAGED := 11
 const PORTAL_SPAWN_GAP := 0.09
 ## Portal membuka (tanda, belum menyedot).
@@ -108,15 +143,31 @@ const PORTAL_OPEN_TIME := 0.8
 const PORTAL_ACTIVE_TIME := 3.6
 const PORTAL_CLOSE_TIME := 0.35
 ## Ukuran lubang hitam (gambar).
-const PORTAL_RADIUS := 11.0
+const PORTAL_RADIUS := 13.0
 ## Jangkauan sedotan. Masuk sini = ditarik ke tengah.
-const PORTAL_PULL_RADIUS := 38.0
+const PORTAL_PULL_RADIUS := 56.0
 ## Sampai di tengah = tertangkap.
-const PORTAL_CAPTURE_RADIUS := 8.0
-## Tarikan terkuat (di dekat tengah). Bara (95) masih bisa lari keluar.
-const PORTAL_PULL_SPEED := 75.0
+const PORTAL_CAPTURE_RADIUS := 9.0
+## Tarikan terkuat (di dekat tengah). DI ATAS kecepatan Bara (95): dekat tengah,
+## jalan saja tidak cukup — harus DASH keluar. Dulu 75 (selalu kalah dari Bara,
+## jadi portal tidak pernah menangkap siapa pun).
+const PORTAL_PULL_SPEED := 125.0
+## Tarikan di TEPI jangkauan = PULL_SPEED x ini. Di tepi masih bisa lari keluar
+## (125 x 0.45 = 56 < 95), makin ke tengah makin tidak bisa.
+const PORTAL_PULL_EDGE := 0.45
 ## Portal tidak muncul sedekat ini dari Bara (supaya tidak langsung tersedot).
-const PORTAL_MIN_PLAYER_DIST := 46.0
+## Sengaja LEBIH KECIL dari PULL_RADIUS: Bara lahir DI DALAM tepi sedotan, dan
+## harus segera bereaksi. (Dulu 46 > jangkauan 38: portal lahir di luar
+## jangkauannya sendiri.) Masih jauh dari tengah, dan portal butuh
+## PORTAL_OPEN_TIME sebelum menyedot, jadi selalu sempat kabur.
+const PORTAL_MIN_PLAYER_DIST := 36.0
+## Satu portal SELALU dibidik ke dekat Bara (yang lain acak di arena). Tanpa ini
+## portal acak di arena 960x540 hampir tidak pernah mengenai Bara.
+const PORTAL_AIMED := 2
+const PORTAL_AIMED_ENRAGED := 3
+const PORTAL_AIM_DIST_MAX := 48.0
+## Portal acak lainnya muncul di sekitar Bara (bukan seluruh arena).
+const PORTAL_SCATTER := 150.0
 const PORTAL_MIN_GAP := 34.0
 const PORTAL_DAMAGE := 4
 const PORTAL_AFTER := 1.0
@@ -135,7 +186,7 @@ const LIGHTNING_WAVES_ENRAGED := 8
 const LIGHTNING_WAVE_GAP := 0.85
 const LIGHTNING_WAVE_GAP_ENRAGED := 0.7
 ## Sinar per gelombang (satu selalu lewat posisi Bara sekarang).
-const LIGHTNING_PER_WAVE := 3
+const LIGHTNING_PER_WAVE := 4
 const LIGHTNING_PER_WAVE_ENRAGED := 4
 ## Sinar dalam satu gelombang menyambar beruntun, bukan serentak (lebih hidup).
 const LIGHTNING_STAGGER := 0.09
@@ -288,3 +339,211 @@ const BH_PULL_SPEED := 32.0
 const BH_COLLAPSE := 0.7
 const BH_BLAST_RADIUS := 46.0
 const BH_BLAST_DAMAGE := 14
+
+# ------------------------------------------------------------------ skill: AURA KIAMAT (sekali, saat mulai marah)
+# Dipakai SEKALI PERSIS saat bos masuk mode marah, sebagai "serangan pembuka
+# kemarahan". Amora mengumpulkan energi di satu titik lalu AURANYA MELEDAK;
+# pemain harus MENJAUH sejauh mungkin atau mati.
+# (Dulu berupa planet batu yang jatuh — diganti aura ber-shader atas permintaan
+# pemilik. Nama const & class masih PLANET_* / LastBossPlanet.)
+#
+#   bidik   tanda bahaya raksasa mengikuti Bara, lalu TERKUNCI
+#   isi     energi berkumpul (cahaya terhisap ke pusat), tanda makin terang
+#   ledak   di dalam KILL_RADIUS = damage mematikan (menembus dash DAN guard,
+#           karena yang menyelamatkan adalah JARAK); di luar itu sampai
+#           BLAST_RADIUS = damage biasa + terlempar jauh
+#
+## Bidikan mengikuti Bara selama PLANET_AIM, lalu TERKUNCI selama PLANET_LOCK
+## sebelum jatuh.
+##
+## PENYEIMBANGAN 5 Des 2026 (pemilik: "masih sangat mudah dihindari").
+## Dulu: AIM 1,1 + LOCK 1,5 dtk, zona mati 100 px → jalan saja (95 px/dtk) sudah
+## pasti lolos dengan sisa setengah detik, jadi tidak ada keputusan apa pun.
+## Sekarang:
+##   - waktu kabur dipotong: LOCK 1,5 → 0,95 dtk. Jalan lurus dari pusat hanya
+##     menempuh ~90 px, KURANG dari zona mati 118 px → jalan saja TIDAK CUKUP.
+##   - DASH (330 px/dtk selama 0,26 dtk ~ 86 px + sisa jalan) cukup: jadi
+##     serangan ini sekarang menuntut dash / sudah bergerak lebih awal.
+##   - setelah meledak ada GELOMBANG SUSULAN (PLANET_WAVES) yang memuai keluar,
+##     jadi tidak bisa "berhenti tepat di tepi zona" lalu santai.
+## Yang dijaga: masih selalu ADA jalan selamat (dash dari pusat, atau sudah di
+## luar zona), dan tandanya tetap raksasa & terlihat dari awal.
+const PLANET_AIM := 1.0
+const PLANET_LOCK := 0.95
+## Sisa dari versi planet batu (tidak dipakai aura ber-shader). Dibiarkan supaya
+## angka lama tidak hilang kalau versi batu mau dipulihkan.
+const PLANET_RADIUS := 86.0
+## Zona MEMATIKAN: di dalam sini damage sangat besar (praktis mati).
+const PLANET_KILL_RADIUS := 118.0
+## Zona luar: masih sakit + terlempar, tapi tidak mematikan.
+const PLANET_BLAST_RADIUS := 205.0
+## Damage di zona mematikan. MENEMBUS dash (on_enemy_piercing_hit), dan cukup
+## besar supaya GUARD juga tidak menyelamatkan: guard menahan 70% damage
+## (ArenaConfig.GUARD_DAMAGE_TAKEN 0.3), jadi 200 x 0.3 = 60 = HP penuh Bara.
+## Satu-satunya jalan selamat: MENJAUH.
+const PLANET_KILL_DAMAGE := 200
+## Damage di zona luar (tidak mematikan dari HP penuh).
+const PLANET_EDGE_DAMAGE := 18
+const PLANET_KNOCKBACK := 420.0
+## Lama energi berkumpul setelah titik terkunci, tepat sebelum MELEDAK.
+const PLANET_FALL := 0.85
+## Bara api sisa setelah meledak.
+const PLANET_AFTER := 1.2
+
+## GELOMBANG SUSULAN: setelah ledakan inti, cincin kejut memuai keluar sebanyak
+## ini. Tiap cincin menyapu dari zona mati ke tepi zona luar, jadi pemain tidak
+## bisa berhenti tepat di tepi zona lalu santai — harus terus menjauh. Cincin
+## TIDAK mematikan (damage tepi) dan BISA dilewati dengan dash.
+const PLANET_WAVES := 2
+## Jeda antar gelombang susulan.
+const PLANET_WAVE_GAP := 0.55
+## Lama satu cincin menyapu dari dalam ke luar.
+const PLANET_WAVE_SWEEP := 0.5
+## Tebal cincin (px) — bagian yang berbahaya.
+const PLANET_WAVE_THICK := 26.0
+const PLANET_WAVE_DAMAGE := 14
+
+# ------------------------------------------------------------------ skill: LASER SUPER NOVA (tiang raksasa dari bawah ke atas)
+# Permintaan pemilik 5 Des 2026: "laser super nova yang keluar dari bawah sampai
+# atas map, player harus dodge, muncul random tapi tetap ada tempat save-nya,
+# dan SANGAT BESAR supaya terlihat seperti skill dewa."
+#
+#   isi     seluruh arena menggelap, energi terhisap ke lantai, garis tanah
+#           menyala di tiap jalur yang akan meletus (tanda SELEBAR lasernya)
+#   bangkit tiang cahaya TUMBUH dari lantai ke langit (sangat cepat)
+#   murka   tiang penuh: dinding cahaya setinggi layar. Damage BESAR, dan
+#           damage itu MENEMBUS DASH (dinding tidak bisa "ditembus" dengan
+#           kebal sesaat — yang menyelamatkan adalah BERDIRI DI CELAH)
+#   pudar   tiang menyusut, tidak berbahaya
+#
+## ATURAN KEADILAN (dijaga tes): jalur diacak, tapi `plan_nova_lanes` SELALU
+## menyisakan celah selebar NOVA_SAFE_GAP, dan jaraknya dari Bara tidak lebih
+## dari NOVA_SAFE_REACH px — jadi selalu bisa dicapai dengan jalan biasa selama
+## waktu tanda (NOVA_TELEGRAPH). Random tapi tidak pernah mustahil.
+## Setengah lebar satu tiang (px dunia). SANGAT BESAR: 1 tiang = 88 px lebar,
+## lebih dari seperempat layar (layar 320 px lebar). Tidak dibuat lebih lebar
+## dari ini karena 3-4 tiang sekaligus harus tetap menyisakan celah yang
+## TERLIHAT — kalau tiangnya memenuhi layar, pemain tidak bisa membaca celahnya.
+const NOVA_HALF_WIDTH := 44.0
+## Jumlah tiang per gelombang.
+const NOVA_PILLARS := 3
+const NOVA_PILLARS_ENRAGED := 4
+## Gelombang per pemakaian skill.
+const NOVA_WAVES := 2
+const NOVA_WAVES_ENRAGED := 3
+## Jeda antar gelombang (tanda gelombang berikutnya muncul setelah ini).
+const NOVA_WAVE_GAP := 1.5
+const NOVA_WAVE_GAP_ENRAGED := 1.1
+## Lama TANDA sebelum tiang meletus. Harus cukup untuk berjalan ke celah
+## terdekat: NOVA_SAFE_REACH / 95 px/dtk + waktu bereaksi.
+const NOVA_TELEGRAPH := 1.35
+const NOVA_TELEGRAPH_ENRAGED := 1.1
+## Tiang tumbuh dari lantai ke langit secepat ini (detik) — terasa meletus.
+const NOVA_RISE := 0.22
+## Lama tiang penuh & berbahaya.
+const NOVA_HOLD := 0.75
+## Tiang menyusut & memudar.
+const NOVA_FADE := 0.45
+## Damage tiang. MENEMBUS DASH (seperti AURA KIAMAT): yang menyelamatkan adalah
+## berdiri di celah, bukan menekan dash. 28 = Bara (60 HP) tumbang dalam 3 kena.
+const NOVA_DAMAGE := 28
+const NOVA_KNOCKBACK := 260.0
+## CELAH AMAN: lebar celah bersih yang selalu disisakan (px). Bara radius 9,
+## jadi 46 px = ruang longgar untuk berdiri, bukan celah setipis rambut.
+const NOVA_SAFE_GAP := 46.0
+## Celah aman terdekat tidak boleh lebih jauh dari ini dari Bara (px).
+## 95 px/dtk x NOVA_TELEGRAPH (1,35) = 128 px, jadi 112 px = selalu terjangkau
+## dengan JALAN saja, dan jauh lebih longgar kalau dash.
+const NOVA_SAFE_REACH := 112.0
+## Seluruh arena menggelap sebanyak ini selama skill (biar terasa "skill dewa").
+const NOVA_DIM := 0.45
+
+# ------------------------------------------------------------------ TANGAN CANGKANG A-CRADLE (penjaga jarak)
+# Amora keluar dari cangkang A-Cradle; sepasang tangan cangkang itu masih
+# melindunginya. Kalau Bara MENEMPEL di badan Amora terlalu lama, tangan bangun
+# dari belakang bos lalu MENAMPAR dengan dorongan jauh.
+#
+#   TIDUR   tangan tidak terlihat (di belakang bos)
+#   BANGUN  Bara di dalam HAND_RANGE selama HAND_DWELL -> tangan muncul mengepal
+#   ANCANG  tangan terbuka & tertarik ke belakang (tanda, masih belum melukai)
+#   TAMPAR  telapak menyapu ke arah Bara: melukai + DORONGAN JAUH
+#   PULIH   tangan kembali ke belakang bos, lalu jeda HAND_COOLDOWN
+#
+## ATURAN DESAIN: HAND_DWELL harus LEBIH LAMA dari dash-tusuk Bara
+## (ArenaConfig.SKILL1_DASH_TIME = 0,26 dtk). Jadi masuk-tusuk-keluar tetap
+## aman; yang dihukum HANYA "parkir" di badan bos. Jangan turunkan di bawah 0,4.
+const HAND_DWELL := 0.5
+## Jangkauan "menempel": sejauh ini dari pusat bos dihitung menempel.
+## (5 Des 2026, pemilik: jangkauan tangan dibuat lebih jauh — dulu 46.)
+const HAND_RANGE := 62.0
+## Tangan muncul dari belakang bos.
+const HAND_WAKE := 0.22
+## Ancang-ancang tamparan (tanda: tangan terbuka & tertarik). Cukup untuk dash keluar.
+const HAND_WINDUP := 0.45
+## Sapuan telapak (jendela berbahaya).
+const HAND_SLAP := 0.22
+## Tangan kembali ke belakang bos.
+const HAND_RECOVER := 0.35
+## Jeda sebelum tangan bisa menampar lagi (bos tetap bisa didekati).
+const HAND_COOLDOWN := 2.5
+const HAND_COOLDOWN_ENRAGED := 1.6
+## Jangkauan tamparan (radius telapak saat menyapu).
+const HAND_HIT_RADIUS := 30.0
+const HAND_DAMAGE := 8
+## DORONGAN JAUH: jarak dorongan = nilai ini / knock_drag (7.0), jadi
+## 620 / 7 ~ 89 px — Bara terlempar keluar dari badan bos, bukan cuma tergeser.
+const HAND_KNOCKBACK := 620.0
+## Besar gambar tangan di layar (gambar aslinya 256x512).
+const HAND_SCALE := 0.085
+## Jarak telapak dari pusat bos saat beristirahat / mengancam / menampar.
+## Sapuan berjalan dari JANGKAUAN (READY + HAND_PULL) masuk ke STRIKE, jadi
+## seluruh lajur di antaranya kena — Bara yang menempel di badan maupun yang
+## berdiri agak jauh sama-sama tersapu. Jangkauan terjauh ~ 86 + 30 px.
+const HAND_REST_DIST := 16.0
+const HAND_READY_DIST := 72.0
+const HAND_PULL := 14.0
+const HAND_STRIKE_DIST := 28.0
+## Panjang satu ruas lengan (2 ruas). Harus cukup untuk menjangkau
+## READY + PULL dari pundak, kalau tidak lengan "putus" dari telapak.
+const HAND_ARM_SEGMENT := 46.0
+
+# ------------------------------------------------------------------ FASE 3: AMORA SEJATI (Bara kabur di lorong berlajur)
+# Saat HP Amora habis dia TIDAK mati: wujud sejatinya bangkit (AmoraDefeat.gd
+# tahap RISE/GRIP/PHASE3), lalu Bara KABUR menyusuri lorong lurus ke atas
+# sementara Amora menembaki dari belakang.
+#
+# KAMERA NAIK: layar bergerak terus ke atas (auto-scroll). Bara berada di salah
+# satu LAJUR; pindah lajur untuk menghindari laser & ledakan aura. Serangan
+# TIDAK berguna (arena keluar dari State.FIGHT) — yang tersisa hanya menghindar.
+#
+## Jumlah lajur. Ganjil supaya ada lajur tengah.
+const LANES := 5
+## Jarak antar lajur (px). 5 lajur x 54 = 216 px, pas di layar 320 px lebar.
+const LANE_GAP := 54.0
+## Lama Bara pindah satu lajur (detik). Pendek = terasa tangkas.
+const LANE_SHIFT := 0.16
+## Kecepatan kamera/lorong naik (px/dtk). Makin cepat = makin panik.
+const SCROLL_SPEED := 140.0
+const SCROLL_SPEED_END := 220.0
+## Lama seluruh fase kabur (detik) sebelum Bara lolos.
+const FLEE_TIME := 22.0
+## Jeda antar serangan di lorong (diacak). Makin ke akhir makin pendek.
+const LANE_ATTACK_GAP := Vector2(1.5, 2.1)
+const LANE_ATTACK_GAP_END := Vector2(0.85, 1.2)
+## Tanda bahaya sebelum serangan mengenai lajur (detik). Cukup untuk pindah.
+const LANE_TELEGRAPH := 0.95
+const LANE_TELEGRAPH_END := 0.7
+## Lama serangan berbahaya setelah tanda habis.
+const LANE_STRIKE := 0.4
+## Damage serangan lorong. Bara HP 60; kena 3x = tumbang, jadi masih ada maaf.
+const LANE_DAMAGE := 20
+const LANE_KNOCKBACK := 120.0
+## Wujud fase 3 membesar sampai sekian kali ukuran normal.
+const PHASE3_GROW := 3.2
+## Amora membayang di belakang Bara selama lorong (px di bawah layar).
+const PHASE3_CHASE_BEHIND := 150.0
+## Setelah Bara lolos: layar memutih lalu selesai.
+const FLEE_WHITEOUT := 1.2
+## true  = pemain memegang kontrol & harus menghindar sendiri.
+## false = sinematik murni: Bara lolos sendiri tanpa lorong.
+const FLEE_PLAYER_CONTROL := true

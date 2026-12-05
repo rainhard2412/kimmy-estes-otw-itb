@@ -59,8 +59,43 @@ func _ready() -> void:
 	print("\n=== Skill LUBANG HITAM (laser pink) ===")
 	await test_blackhole()
 	await test_blackhole_laser()
-	print("\n=== Animasi kalah Amora (wujud Aeon) ===")
+	print("\n=== Penyeimbangan: portal & mata tidak boleh sia-sia ===")
+	test_balance_numbers()
+	await test_portal_aimed()
+	await test_portal_catches_idle()
+	print("\n=== MARAH: spam skill + PLANET RAKSASA ===")
+	await test_enrage_spam()
+	await test_planet_kills_idle()
+	await test_planet_escape_by_running()
+	await test_planet_waves()
+	await test_planet_dash_no_save()
+	test_planet_guard_no_save()
+	print("\n=== KESULITAN: LASER SUPER NOVA, KOMBO, BUTA + LAMBAT ===")
+	test_nova_numbers()
+	await test_nova_lanes_fair()
+	await test_nova_pillars()
+	await test_nova_hits_and_spares()
+	await test_nova_dims_world()
+	test_combo_numbers()
+	await test_combo_runs_together()
+	await test_combo_from_portal()
+	await test_blind_harder()
+	print("\n=== TANGAN CANGKANG A-CRADLE (penjaga jarak) ===")
+	test_hands_numbers()
+	await test_hands_ignore_quick_poke()
+	await test_hands_punish_camping()
+	await test_hands_knockback()
+	await test_hands_block_teleport()
+	print("\n=== Fase 3 Amora (wujud sejati -> Bara kabur) ===")
+	test_chase_lanes_fair()
 	await test_defeat_cinematic()
+	print("\n=== PILIH MODE kalah + UI pertarungan + glow hanya serangan ===")
+	await test_mode_panel()
+	await test_mode_respawn()
+	await test_mode_restart()
+	await test_battle_ui()
+	await test_glow_only_attacks()
+	test_hand_reach()
 	print("\n=== Menang ===")
 	await test_win()
 	print("\n%d pemeriksaan, %s" % [checks, "SEMUA LULUS" if failures == 0 else "%d GAGAL" % failures])
@@ -79,14 +114,20 @@ func sim(seconds: float) -> void:
 	await frames(n)
 
 
-func make_arena(seed_value := 1234) -> LastBossArena:
+func make_arena(seed_value := 1234, mode := LastBossArena.DefeatMode.RESPAWN) -> LastBossArena:
 	var a: LastBossArena = ArenaScene.instantiate()
 	a.rng_seed = seed_value
 	a.obstacle_count = 0
 	a.invincible = true
 	a.pace = 0.05
+	# Lewati panel PILIH MODE (diuji sendiri di test_mode_panel).
+	a.defeat_mode = mode
 	add_child(a)
 	await frames(2)
+	# Kombo acak (40%) dimatikan supaya tes skill tunggal tetap pasti; kombo
+	# diuji sendiri (test_combo_*).
+	if a.boss != null:
+		a.boss.force_combo = 0
 	return a
 
 
@@ -174,6 +215,13 @@ func test_eye() -> void:
 			_saw_blind = true
 			break
 	check(_saw_blind, "bola merah mengejar & mengenai Bara yang diam -> BUTA")
+	# Bola sisa dibuang dulu: bola sekarang lebih cepat dari Bara, jadi sisanya
+	# langsung mengenai Bara yang diam lagi dan buta "kembali" sebelum dicek.
+	a.boss.set_physics_process(false)
+	for h in a.actors_layer().get_children():
+		if h is LastBossEyeOrb:
+			(h as LastBossEyeOrb).fizzle(0.01)
+	await frames(2)
 	a.clear_blind()
 	await frames(2)
 	check(not a.is_player_blinded(), "buta bisa dibersihkan")
@@ -217,6 +265,13 @@ func test_portal() -> void:
 	check(portals > 0, "portal hitam muncul banyak (puncak %d)" % portals)
 	check(portals >= 3, "muncul beberapa sekaligus, bukan satu (puncak %d)" % portals)
 	# Tersedot: taruh Bara tepat di tengah salah satu portal yang terbuka.
+	# Bersihkan dulu: portal sungguhan mungkin sudah menyedot Bara secara acak.
+	a.boss.set_physics_process(false)
+	for h in a.actors_layer().get_children():
+		if h is LastBossHazard:
+			(h as LastBossHazard).fizzle(0.01)
+	a.release_player()
+	await sim(LastBossConfig.ROOT_IMMUNE + 0.2)
 	var pl := a.player_actor()
 	check(not a.is_player_rooted(), "belum terkunci")
 	var ok := a.capture_player(pl.center(), LastBossConfig.ROOT_TIME)
@@ -282,8 +337,10 @@ func test_lightning_window() -> void:
 func test_skill_variety() -> void:
 	var a := await make_arena()
 	await enter_fight(a)
-	# Jalankan lama; harusnya banyak skill berbeda terpakai (ada 6 macam).
-	for i in 90:
+	# Jalankan lama; harusnya banyak skill berbeda terpakai (ada 6 macam). Tiap
+	# siklus skill bisa ~14 dtk (sweep/petir panjang), jadi butuh waktu cukup
+	# supaya undian acak sempat menyentuh banyak skill, bukan 2-3 saja.
+	for i in 180:
 		await sim(1.0)
 		var used := 0
 		for k in a.boss.skill_counts:
@@ -299,6 +356,28 @@ func test_skill_variety() -> void:
 	await kill_arena(a)
 
 
+## Jalankan sinematik fase 3 sampai selesai, sambil MENGGERAKKAN Bara menjauh
+## saat tahap FLEE (fase kabur menunggu pemain berlari; kalau diam saja, dia
+## menunggu sampai FLEE_TIME lalu Bara kabur sendiri — jauh lebih lama).
+func run_cinematic(a: LastBossArena, limit := 2400) -> AmoraDefeat:
+	var cine := a.defeat_cinematic
+	for i in limit:
+		await frames(1)
+		if not is_instance_valid(cine):
+			break
+		if cine.step == AmoraDefeat.Step.FLEE:
+			var pl := a.player_actor()
+			var b := a.boss
+			if pl != null and is_instance_valid(pl) and b != null and is_instance_valid(b):
+				var away := (pl.center() - b.global_position).normalized()
+				if away == Vector2.ZERO:
+					away = Vector2.DOWN
+				pl.global_position += away * ArenaConfig.PLAYER_MAX_SPEED * (1.0 / 60.0)
+		if cine.step == AmoraDefeat.Step.DONE:
+			break
+	return cine
+
+
 func test_win() -> void:
 	var a := await make_arena()
 	await enter_fight(a)
@@ -310,10 +389,11 @@ func test_win() -> void:
 	a.boss.hp = 1
 	a.boss.hurt(999, Vector2.DOWN, 0.0)
 	await sim(0.5)
-	check(cine_started[0], "animasi kalah Amora dimulai saat HP bos habis")
-	check(a.defeat_cinematic != null, "sinematik kalah dibuat")
-	# Sinematik berjalan di waktu nyata (~10 dtk); tunggu sampai battle_finished.
-	for i in 900:
+	check(cine_started[0], "fase 3 Amora dimulai saat HP bos habis")
+	check(a.defeat_cinematic != null, "sinematik fase 3 dibuat")
+	# Sinematik berjalan di waktu nyata; Bara digerakkan kabur saat tahap FLEE.
+	await run_cinematic(a)
+	for i in 300:
 		await frames(1)
 		if not got.is_empty():
 			break
@@ -324,10 +404,43 @@ func test_win() -> void:
 	await kill_arena(a)
 
 
-## Semua tahap sinematik kalah berjalan sampai DIMENSI PUTIH.
+## Lorong: lajur selalu menyisakan jalan aman yang bisa dicapai Bara.
+func test_chase_lanes_fair() -> void:
+	var ch := LastBossChase.make(null, null, 77)
+	ch._center_x = 480.0
+	var n := LastBossConfig.LANES
+	var span := ch.lane_x(n - 1) - ch.lane_x(0) + LastBossConfig.LANE_GAP
+	check(span <= 320.0 - 40.0, "semua lajur muat di layar (%.0f px dari 320)" % span)
+	var round_trip := true
+	for i in n:
+		if ch.lane_at(ch.lane_x(i)) != i:
+			round_trip = false
+	check(round_trip, "lane_at(lane_x(i)) == i untuk semua lajur")
+	var fair := true
+	for trial in 2000:
+		ch.lane = trial % n
+		var block: Array = ch._pick_lanes(1 + trial % 3)
+		var safe := false
+		for d in [-2, -1, 0, 1, 2]:
+			var j: int = ch.lane + int(d)
+			if j >= 0 and j < n and not block.has(j):
+				safe = true
+		if not safe or block.size() >= n:
+			fair = false
+	check(fair, "2000 pilihan acak: SELALU ada lajur aman dalam jangkauan Bara (+-2 lajur)")
+	# Waktu pindah lajur lebih pendek dari tanda bahaya tercepat (masih sempat).
+	check(LastBossConfig.LANE_SHIFT * 2.0 < LastBossConfig.LANE_TELEGRAPH_END,
+		"pindah dua lajur (%.2f dtk) lebih cepat dari tanda bahaya tercepat (%.2f dtk)"
+			% [LastBossConfig.LANE_SHIFT * 2.0, LastBossConfig.LANE_TELEGRAPH_END])
+	ch.free()
+
+
+## Semua tahap sinematik fase 3 berjalan: RISE -> GRIP -> PHASE3 -> FLEE -> PUTIH.
 func test_defeat_cinematic() -> void:
 	var a := await make_arena()
 	await enter_fight(a)
+	# Ukuran badan biasa diukur SEBELUM bos mati (RISE langsung membesarkannya).
+	var base_scale := a.boss.rig.scale
 	a.boss.hp = 1
 	a.boss.hurt(999, Vector2.DOWN, 0.0)
 	await sim(0.3)
@@ -340,9 +453,19 @@ func test_defeat_cinematic() -> void:
 	# Tunggu sampai tahap GRIP (tangan + rubik).
 	var saw_grip := false
 	var saw_white := false
-	var base_scale := a.boss.rig.scale
+	var saw_phase3 := false
+	var saw_flee := false
 	var grew := false
-	for i in 900:
+	var phase3_scale := 0.0
+	var saw_chase := false
+	var flee_y0 := 0.0
+	var flee_y1 := 0.0
+	var off_lane := false
+	var max_cam_gap := 0.0
+	var hits := [0]
+	var last_hp := [0]
+	var attacks := [0]
+	for i in 3000:
 		await frames(1)
 		if not is_instance_valid(cine):
 			break
@@ -350,11 +473,163 @@ func test_defeat_cinematic() -> void:
 			grew = true
 		if cine.step == AmoraDefeat.Step.GRIP:
 			saw_grip = true
+		if cine.step == AmoraDefeat.Step.PHASE3:
+			saw_phase3 = true
+			phase3_scale = maxf(phase3_scale, a.boss.rig.scale.length() / base_scale.length())
+		if cine.step == AmoraDefeat.Step.FLEE:
+			var pl := a.player_actor()
+			if not saw_flee:
+				# Lorong harus BISA melukai: matikan kebal-tes arena.
+				a.invincible = false
+				flee_y0 = pl.global_position.y
+				last_hp[0] = pl.hp
+				if cine.chase != null:
+					cine.chase.attack_started.connect(func(_l: Array) -> void: attacks[0] += 1)
+			saw_flee = true
+			if pl.hp < last_hp[0]:
+				hits[0] += 1
+			last_hp[0] = pl.hp
+			if cine.chase != null and is_instance_valid(cine.chase):
+				saw_chase = true
+				var ch := cine.chase
+				flee_y1 = pl.global_position.y
+				# Bara selalu di satu lajur atau sedang pindah di antaranya.
+				var lx := pl.global_position.x
+				if lx < ch.lane_x(0) - 1.0 or lx > ch.lane_x(LastBossConfig.LANES - 1) + 1.0:
+					off_lane = true
+				var cam_dy := absf(a.camera().get_screen_center_position().y - pl.center().y)
+				if ch.scrolled > 100.0:
+					max_cam_gap = maxf(max_cam_gap, cam_dy)
 		if cine.step == AmoraDefeat.Step.WHITE:
 			saw_white = true
 	check(grew, "Amora membesar (wujud Aeon mengintimidasi)")
 	check(saw_grip, "tahap GRIP: tangan raksasa + rubik mengelilingi robot")
-	check(saw_white, "berpindah ke DIMENSI PUTIH")
+	check(saw_phase3, "tahap PHASE3: wujud sejati bangkit")
+	check(phase3_scale >= LastBossConfig.PHASE3_GROW * 0.9,
+		"wujud fase 3 jauh lebih besar (%.1fx dari badan biasa)" % phase3_scale)
+	check(saw_flee, "tahap FLEE: Bara kabur")
+	check(saw_chase, "lorong kabur berlajur dibuat")
+	var climbed := flee_y0 - flee_y1
+	check(climbed > LastBossConfig.SCROLL_SPEED * LastBossConfig.FLEE_TIME * 0.8,
+		"kamera & Bara NAIK menyusuri lorong (%.0f px)" % climbed)
+	check(not off_lane, "Bara tidak pernah keluar dari lajur")
+	check(max_cam_gap < 70.0, "kamera ikut naik, Bara tetap di layar (selisih maks %.0f px)" % max_cam_gap)
+	check(attacks[0] >= 10, "Amora menembaki lorong (%d serangan)" % attacks[0])
+	check(hits[0] >= 1 or a.chase_falls >= 1, "Bara yang DIAM di lorong terkena serangan (%d kali) — serangannya nyata" % hits[0])
+	check(saw_white, "berpindah ke DIMENSI PUTIH (Bara tumbang %d kali tapi lorong tetap selesai)" % a.chase_falls)
+	await kill_arena(a)
+
+
+## Tangan cangkang A-Cradle: dash-tusuk aman, "parkir" dihukum.
+func test_hands_numbers() -> void:
+	check(LastBossConfig.HAND_DWELL > ArenaConfig.SKILL1_DASH_TIME,
+		"ambang menempel (%.2f dtk) lebih lama dari dash-tusuk Bara (%.2f dtk): masuk-tusuk-keluar tetap aman"
+			% [LastBossConfig.HAND_DWELL, ArenaConfig.SKILL1_DASH_TIME])
+	var push := LastBossConfig.HAND_KNOCKBACK / 7.0   # knock_drag bawaan step_motion
+	check(push > LastBossConfig.HAND_RANGE,
+		"tamparan melempar Bara (%.0f px) keluar dari jangkauan menempel (%.0f px)"
+			% [push, LastBossConfig.HAND_RANGE])
+
+
+func test_hands_ignore_quick_poke() -> void:
+	var a := await make_arena()
+	await enter_fight(a)
+	var h := a.boss.hands_node()
+	check(h != null, "tangan cangkang A-Cradle terpasang di bos")
+	if h == null:
+		await kill_arena(a)
+		return
+	a.boss.set_physics_process(false)
+	var pl := a.player_actor()
+	var far := a.boss.global_position + Vector2(0.0, 300.0)
+	pl.global_position = far
+	await sim(0.3)
+	# Masuk sebentar (seperti dash-tusuk), lalu keluar lagi.
+	pl.global_position = a.boss.global_position + Vector2(10.0, 10.0)
+	await sim(ArenaConfig.SKILL1_DASH_TIME)
+	pl.global_position = far
+	await sim(0.3)
+	check(not h.is_awake(), "tusukan cepat lalu keluar TIDAK membangunkan tangan")
+	await kill_arena(a)
+
+
+func test_hands_punish_camping() -> void:
+	var a := await make_arena()
+	await enter_fight(a)
+	var h := a.boss.hands_node()
+	if h == null:
+		check(false, "tangan ada")
+		await kill_arena(a)
+		return
+	a.boss.set_physics_process(false)
+	var pl := a.player_actor()
+	# Menempel terus di badan bos.
+	var woke := false
+	# Array, bukan bool: lambda GDScript menangkap bool sebagai SALINAN.
+	var slapped := [false]
+	h.slapped.connect(func(_at: Vector2) -> void: slapped[0] = true)
+	for i in 120:
+		pl.global_position = a.boss.global_position + Vector2(8.0, 8.0)
+		pl.velocity = Vector2.ZERO
+		await sim(0.05)
+		if h.is_awake():
+			woke = true
+		if slapped[0]:
+			break
+	check(woke, "menempel lama MEMBANGUNKAN tangan")
+	check(slapped[0], "tangan MENAMPAR Bara yang parkir di badan bos")
+	await kill_arena(a)
+
+
+## Tamparan benar-benar melempar Bara jauh dari bos.
+func test_hands_knockback() -> void:
+	var a := await make_arena()
+	await enter_fight(a)
+	var h := a.boss.hands_node()
+	if h == null:
+		check(false, "tangan ada")
+		await kill_arena(a)
+		return
+	a.boss.set_physics_process(false)
+	a.invincible = false
+	var pl := a.player_actor()
+	var hp_before := pl.hp
+	for i in 200:
+		if not h.is_dangerous():
+			pl.global_position = a.boss.global_position + Vector2(8.0, 8.0)
+			pl.velocity = Vector2.ZERO
+		await sim(0.03)
+		if pl.hp < hp_before:
+			break
+	check(pl.hp < hp_before, "tamparan melukai Bara (%d -> %d)" % [hp_before, pl.hp])
+	# Setelah kena, biarkan dorongan bekerja.
+	await sim(0.4)
+	var d := pl.center().distance_to(a.boss.global_position)
+	check(d > LastBossConfig.HAND_RANGE,
+		"Bara terlempar keluar dari badan bos (%.0f px > %.0f px)" % [d, LastBossConfig.HAND_RANGE])
+	await kill_arena(a)
+
+
+## Bos tidak teleport di tengah tamparan (tangan menempel di badannya).
+func test_hands_block_teleport() -> void:
+	var a := await make_arena()
+	await enter_fight(a)
+	var h := a.boss.hands_node()
+	if h == null:
+		check(false, "tangan ada")
+		await kill_arena(a)
+		return
+	a.boss.set_physics_process(false)
+	var pl := a.player_actor()
+	for i in 200:
+		pl.global_position = a.boss.global_position + Vector2(8.0, 8.0)
+		pl.velocity = Vector2.ZERO
+		await sim(0.03)
+		if h.is_awake():
+			break
+	check(h.is_awake(), "tangan bangun")
+	check(not a.boss.teleport_to(Vector2(200.0, 120.0)),
+		"bos TIDAK bisa teleport saat tangan sedang menampar")
 	await kill_arena(a)
 
 
@@ -531,6 +806,237 @@ func test_blackhole() -> void:
 	await kill_arena(a)
 
 
+# ------------------------------------------------------------------ penyeimbangan
+
+## Angka dasar: skill yang dulu "sia-sia" sekarang mengalahkan JALAN Bara.
+func test_balance_numbers() -> void:
+	var walk := ArenaConfig.PLAYER_MAX_SPEED
+	check(LastBossConfig.EYE_ORB_SPEED > walk,
+		"bola mata (%.0f) lebih cepat dari jalan Bara (%.0f): lari lurus tersusul" % [LastBossConfig.EYE_ORB_SPEED, walk])
+	check(LastBossConfig.EYE_ORB_TURN < 2.0, "belokan bola tumpul (%.1f rad/dtk): dash menyamping masih lolos" % LastBossConfig.EYE_ORB_TURN)
+	check(LastBossConfig.PORTAL_PULL_SPEED > walk,
+		"tarikan portal di tengah (%.0f) > jalan Bara: dekat tengah harus dash" % LastBossConfig.PORTAL_PULL_SPEED)
+	var edge := LastBossConfig.PORTAL_PULL_SPEED * LastBossConfig.PORTAL_PULL_EDGE
+	check(edge < walk, "tarikan di tepi (%.0f) < jalan Bara: reaksi cepat = lolos" % edge)
+	check(LastBossConfig.PORTAL_MIN_PLAYER_DIST < LastBossConfig.PORTAL_PULL_RADIUS,
+		"portal boleh lahir DI DALAM jangkauan sedotannya sendiri (%.0f < %.0f)" % [LastBossConfig.PORTAL_MIN_PLAYER_DIST, LastBossConfig.PORTAL_PULL_RADIUS])
+
+
+## Portal yang dibidik muncul cukup dekat untuk menyedot, tapi tidak tepat di Bara.
+func test_portal_aimed() -> void:
+	var a := await make_arena()
+	await enter_fight(a)
+	var pc := a.player_actor().center()
+	var near := 0
+	var too_close := 0
+	for i in 40:
+		var at: Vector2 = a.boss._pick_portal_spot([], true)
+		var d := at.distance_to(pc)
+		if d <= LastBossConfig.PORTAL_PULL_RADIUS:
+			near += 1
+		if d < LastBossConfig.PORTAL_MIN_PLAYER_DIST - 0.5:
+			too_close += 1
+	check(near >= 30, "portal dibidik lahir dalam jangkauan sedotan (%d dari 40)" % near)
+	check(too_close == 0, "portal tidak pernah lahir tepat di atas Bara (%d terlalu dekat)" % too_close)
+	await kill_arena(a)
+
+
+## Bara yang DIAM di tepi jangkauan portal tertangkap (dulu tidak mungkin).
+func test_portal_catches_idle() -> void:
+	var a := await make_arena()
+	await enter_fight(a)
+	a.boss.set_physics_process(false)
+	var pl := a.player_actor()
+	var p := LastBossPortal.make(pl.center() + Vector2(LastBossConfig.PORTAL_MIN_PLAYER_DIST, 0.0))
+	p.arena = a
+	p.boss = a.boss
+	a.actors_layer().add_child(p)
+	var caught := false
+	for i in 50:
+		await sim(0.1)
+		if a.is_player_rooted():
+			caught = true
+			break
+	check(caught, "Bara yang diam di dekat portal TERSEDOT (portal tidak lagi sia-sia)")
+	await kill_arena(a)
+
+
+# ------------------------------------------------------------------ marah + planet
+
+func test_enrage_spam() -> void:
+	var a := await make_arena()
+	await enter_fight(a)
+	check(LastBossConfig.IDLE_MAX * LastBossConfig.IDLE_ENRAGED_MULT < 1.6,
+		"jeda antar skill saat marah pendek (maks %.1f dtk): spam" % (LastBossConfig.IDLE_MAX * LastBossConfig.IDLE_ENRAGED_MULT))
+	var b := a.boss
+	b.hp = int(b.max_hp * LastBossConfig.ENRAGE_HP_RATIO) - 1
+	var saw_planet := false
+	for i in 100:
+		await sim(0.1)
+		if b.current_skill == &"planet":
+			saw_planet = true
+			break
+	check(b.is_enraged(), "bos marah di bawah %d%% HP" % int(LastBossConfig.ENRAGE_HP_RATIO * 100))
+	check(saw_planet, "PLANET RAKSASA keluar sebagai pembuka kemarahan")
+	# Biarkan pertarungan berjalan: planet hanya sekali, skill lain menyusul cepat.
+	await sim(16.0)
+	check(int(b.skill_counts[&"planet"]) == 1, "planet raksasa hanya SEKALI (dipakai %d)" % int(b.skill_counts[&"planet"]))
+	# "Spam" = jeda IDLE antar skill pendek (skillnya sendiri bisa lama, mis.
+	# petir 8 gelombang ~7 dtk, jadi yang diukur jedanya, bukan jumlah skill).
+	var longest_idle := 0.0
+	var idle_t := 0.0
+	var gaps := 0
+	var was_idle := false
+	for i in 400:
+		await sim(0.05)
+		var idle := b.phase == LastBoss.Phase.IDLE
+		if idle:
+			idle_t += 0.05
+		elif was_idle:
+			longest_idle = maxf(longest_idle, idle_t)
+			gaps += 1
+			idle_t = 0.0
+		was_idle = idle
+	check(gaps >= 2, "saat marah bos terus memakai skill (%d jeda terukur)" % gaps)
+	check(longest_idle < 2.0, "jeda idle terlama saat marah %.1f dtk (< 2 dtk = spam)" % longest_idle)
+	await kill_arena(a)
+
+
+## Hitung berapa kali Bara tumbang. Mode cerita (GameState.story_mode) membuat
+## Reyhan langsung membangkitkan Bara, jadi is_alive() setelahnya tidak bisa
+## dipakai — yang dicek adalah sinyal `died`.
+var _deaths := 0
+
+
+func _count_death(_actor: ArenaActor) -> void:
+	_deaths += 1
+
+
+## Arena yang BISA melukai Bara (tes lain memakai invincible), bos dibekukan.
+func make_lethal_arena() -> LastBossArena:
+	var a := await make_arena()
+	a.invincible = false
+	await enter_fight(a)
+	a.boss.set_physics_process(false)
+	for h in a.actors_layer().get_children():
+		if h is LastBossHazard:
+			(h as LastBossHazard).fizzle(0.01)
+	await frames(2)
+	_deaths = 0
+	a.player_actor().died.connect(_count_death)
+	return a
+
+
+func spawn_planet(a: LastBossArena, at: Vector2) -> LastBossPlanet:
+	var p := LastBossPlanet.make(at, 0)
+	p.arena = a
+	p.boss = a.boss
+	a.actors_layer().add_child(p)
+	return p
+
+
+func wait_blast(p: LastBossPlanet) -> void:
+	for i in 80:
+		await sim(0.1)
+		if not is_instance_valid(p) or p.has_blasted():
+			break
+	await frames(3)
+
+
+func test_planet_kills_idle() -> void:
+	var a := await make_lethal_arena()
+	var pl := a.player_actor()
+	var p := spawn_planet(a, pl.center())
+	await wait_blast(p)
+	check(_deaths >= 1, "Bara yang DIAM di bawah planet raksasa TUMBANG")
+	await kill_arena(a)
+
+
+## Penyeimbangan 5 Des 2026: JALAN saja dari pusat TIDAK cukup lagi (dulu cukup =
+## terlalu mudah). Harus DASH keluar. Bara jalan + satu dash = selamat.
+func test_planet_escape_by_running() -> void:
+	var a := await make_lethal_arena()
+	var pl := a.player_actor()
+	var p := spawn_planet(a, pl.center())
+	for i in 60:
+		await sim(0.05)
+		if p.is_locked():
+			break
+	var lock_at := p.target
+	var walk_only := lock_at.x - ArenaConfig.PLAYER_MAX_SPEED * LastBossConfig.PLANET_LOCK
+	check(lock_at.x - walk_only < LastBossConfig.PLANET_KILL_RADIUS,
+		"JALAN saja selama waktu terkunci (%.0f px) TIDAK cukup keluar zona mati (%.0f px): harus dash"
+			% [lock_at.x - walk_only, LastBossConfig.PLANET_KILL_RADIUS])
+	# Jalan + satu dash di awal (330 px/dtk x 0,26 dtk).
+	var t := 0.0
+	var dash_left := ArenaConfig.SKILL1_DASH_TIME
+	while is_instance_valid(p) and not p.has_blasted() and t < 5.0:
+		var step := 1.0 / float(Engine.physics_ticks_per_second)
+		var spd := ArenaConfig.SKILL1_DASH_SPEED if dash_left > 0.0 else ArenaConfig.PLAYER_MAX_SPEED
+		dash_left -= step
+		pl.global_position += Vector2(-1.0, 0.0) * spd * step
+		await get_tree().physics_frame
+		t += step
+	await frames(3)
+	var d := pl.center().distance_to(lock_at)
+	check(d > LastBossConfig.PLANET_KILL_RADIUS,
+		"jalan + DASH keluar zona mematikan (%.0f > %.0f px)" % [d, LastBossConfig.PLANET_KILL_RADIUS])
+	check(_deaths == 0, "Bara yang DASH menjauh SELAMAT dari ledakan inti (HP %d)" % pl.hp)
+	await kill_arena(a)
+
+
+## Gelombang susulan memuai keluar setelah ledakan inti.
+func test_planet_waves() -> void:
+	var a := await make_lethal_arena()
+	var pl := a.player_actor()
+	# Bara berdiri di zona luar (selamat dari inti, tapi di jalur gelombang).
+	# Aura MENGIKUTI Bara selama membidik, jadi Bara dipindah setelah terkunci.
+	var p := spawn_planet(a, pl.center())
+	for i in 80:
+		await sim(0.05)
+		if p.is_locked():
+			break
+	pl.global_position += Vector2(LastBossConfig.PLANET_KILL_RADIUS + 30.0, 0.0)
+	var hp_before := pl.hp
+	var saw_wave := false
+	for i in 200:
+		pl.velocity = Vector2.ZERO
+		await sim(0.05)
+		if not is_instance_valid(p):
+			break
+		if p.wave_radius() > 0.0:
+			saw_wave = true
+		if p.waves_done() >= LastBossConfig.PLANET_WAVES:
+			break
+	check(saw_wave, "gelombang susulan memuai keluar setelah ledakan")
+	check(_deaths == 0, "Bara di zona luar TIDAK mati (gelombang tidak mematikan)")
+	check(pl.hp < hp_before, "berdiri diam di zona luar tetap terluka (%d -> %d)" % [hp_before, pl.hp])
+	await kill_arena(a)
+
+
+## Dash (kebal sesaat) di pusat TIDAK menyelamatkan: yang menyelamatkan JARAK.
+func test_planet_dash_no_save() -> void:
+	var a := await make_lethal_arena()
+	var pl := a.player_actor()
+	var p := spawn_planet(a, pl.center())
+	for i in 100:
+		await sim(0.05)
+		if is_instance_valid(p) and p.step == LastBossPlanet.Step.CHARGE \
+				and p._t > LastBossConfig.PLANET_FALL - 0.2:
+			break
+	pl.grant_invuln(0.6)
+	await wait_blast(p)
+	check(_deaths >= 1, "kebal dash di pusat ledakan TIDAK menyelamatkan (harus menjauh)")
+	await kill_arena(a)
+
+
+## Guard (tangkis) di pusat juga TIDAK menyelamatkan.
+func test_planet_guard_no_save() -> void:
+	var dealt := int(round(LastBossConfig.PLANET_KILL_DAMAGE * ArenaConfig.GUARD_DAMAGE_TAKEN))
+	check(dealt >= ArenaConfig.PLAYER_MAX_HP,
+		"guard di zona mematikan tetap tumbang (%d damage >= HP %d)" % [dealt, ArenaConfig.PLAYER_MAX_HP])
+
+
 func test_blackhole_laser() -> void:
 	var a := await make_arena()
 	await enter_fight(a)
@@ -559,8 +1065,308 @@ func test_blackhole_laser() -> void:
 	await kill_arena(a)
 
 
+# ------------------------------------------------------------------ kesulitan 5 Des 2026: nova, kombo, buta
+
+## LASER SUPER NOVA: tiang raksasa dari lantai ke langit, SANGAT lebar,
+## menembus dash, tapi selalu ada celah aman yang terjangkau.
+func test_nova_numbers() -> void:
+	check(LastBossConfig.NOVA_HALF_WIDTH >= 40.0,
+		"tiang nova SANGAT BESAR (%.0f px lebar, layar 320 px)" % (LastBossConfig.NOVA_HALF_WIDTH * 2.0))
+	var walk := ArenaConfig.PLAYER_MAX_SPEED * LastBossConfig.NOVA_TELEGRAPH
+	check(walk > LastBossConfig.NOVA_SAFE_REACH,
+		"celah terjauh (%.0f px) bisa dicapai dengan JALAN selama tanda (%.0f px)"
+			% [LastBossConfig.NOVA_SAFE_REACH, walk])
+	check(LastBossConfig.NOVA_SAFE_GAP > ArenaConfig.PLAYER_RADIUS * 2.0,
+		"celah aman lebih lebar dari badan Bara (%.0f > %.0f px)"
+			% [LastBossConfig.NOVA_SAFE_GAP, ArenaConfig.PLAYER_RADIUS * 2.0])
+
+
+## Jalur diacak TAPI selalu menyisakan celah aman terjangkau (200 undian).
+func test_nova_lanes_fair() -> void:
+	var a := await make_arena()
+	await enter_fight(a)
+	var worst := 0.0
+	var bad := 0
+	for i in 200:
+		var px := a.boss.rng().randf_range(20.0, ArenaConfig.ARENA_SIZE.x - 20.0)
+		var lanes := a.boss.plan_nova_lanes(px, LastBossConfig.NOVA_PILLARS_ENRAGED)
+		var safe := LastBoss.nova_safe_spot(lanes, px)
+		if safe == INF:
+			bad += 1
+		else:
+			worst = maxf(worst, absf(safe - px))
+	check(bad == 0, "200 undian jalur nova: SEMUA punya celah aman (%d gagal)" % bad)
+	check(worst <= LastBossConfig.NOVA_SAFE_REACH + 0.01,
+		"celah terjauh dari Bara %.0f px (<= %.0f px, terjangkau dengan jalan)"
+			% [worst, LastBossConfig.NOVA_SAFE_REACH])
+	await kill_arena(a)
+
+
+## Tiang nova benar-benar meletus, melukai yang berdiri di jalurnya, dan
+## TIDAK melukai yang berdiri di celah. Langit juga menggelap.
+func test_nova_pillars() -> void:
+	var a := await make_arena()
+	await enter_fight(a)
+	var peak := await force_skill_class(a, &"nova", LastBossNova)
+	check(peak > 0, "tiang LASER SUPER NOVA muncul (puncak %d)" % peak)
+	check(peak >= 2, "beberapa tiang sekaligus (puncak %d)" % peak)
+	await kill_arena(a)
+
+
+func test_nova_hits_and_spares() -> void:
+	var a := await make_lethal_arena()
+	var pl := a.player_actor()
+	# Di dalam jalur -> kena.
+	var n := LastBossNova.make(pl.center().x, 0.25, 1)
+	n.arena = a
+	n.boss = a.boss
+	a.actors_layer().add_child(n)
+	var hp_before := pl.hp
+	pl.grant_invuln(5.0)   # dash/kebal TIDAK boleh menyelamatkan
+	for i in 80:
+		await sim(0.05)
+		if not is_instance_valid(n) or pl.hp < hp_before:
+			break
+	check(pl.hp < hp_before, "tiang nova melukai Bara di jalurnya MESKIPUN kebal/dash (%d -> %d)" % [hp_before, pl.hp])
+	await frames(3)
+	# Di celah -> aman.
+	pl.hp = pl.max_hp
+	var safe_x := pl.center().x + LastBossConfig.NOVA_HALF_WIDTH + LastBossConfig.NOVA_SAFE_GAP
+	var n2 := LastBossNova.make(pl.center().x, 0.25, 2)
+	n2.arena = a
+	n2.boss = a.boss
+	a.actors_layer().add_child(n2)
+	pl.global_position.x = safe_x
+	var hp2 := pl.hp
+	for i in 80:
+		pl.global_position.x = safe_x
+		await sim(0.05)
+		if not is_instance_valid(n2):
+			break
+	check(pl.hp == hp2, "Bara yang berdiri di CELAH tidak terluka (HP %d)" % pl.hp)
+	await kill_arena(a)
+
+
+func test_nova_dims_world() -> void:
+	var a := await make_arena()
+	await enter_fight(a)
+	check(a.world_dim() <= 0.01, "langit normal sebelum nova")
+	for i in 120:
+		if a.boss.use_skill(&"nova"):
+			break
+		await sim(0.1)
+	var dim := 0.0
+	for i in 60:
+		await sim(0.1)
+		dim = maxf(dim, a.world_dim())
+		if dim > 0.1:
+			break
+	check(dim > 0.1, "langit MENGGELAP saat LASER SUPER NOVA (%.2f)" % dim)
+	await kill_arena(a)
+
+
+## KOMBO: MATA & PORTAL punya peluang memanggil skill lain BERSAMAAN.
+func test_combo_numbers() -> void:
+	check(absf(LastBossConfig.COMBO_CHANCE - 0.4) < 0.001,
+		"peluang kombo 40%% (sekarang %.0f%%)" % (LastBossConfig.COMBO_CHANCE * 100.0))
+	check(LastBossConfig.COMBO_TRIGGERS.has(&"eye") and LastBossConfig.COMBO_TRIGGERS.has(&"portal"),
+		"pemicu kombo = JURUS MATA dan PORTAL")
+	for s: StringName in LastBossConfig.COMBO_POOL:
+		check(s != &"sweep" and s != &"planet",
+			"kombo tidak memakai skill yang memindahkan bos (%s)" % s)
+
+
+## force_combo = 1 -> skill kedua benar-benar berjalan bersamaan.
+func test_combo_runs_together() -> void:
+	var a := await make_arena()
+	await enter_fight(a)
+	a.boss.force_combo = 1
+	var saw := &""
+	for i in 120:
+		if a.boss.use_skill(&"eye"):
+			break
+		await sim(0.1)
+	for i in 120:
+		await sim(0.05)
+		if a.boss.combo_skill != &"":
+			saw = a.boss.combo_skill
+			break
+	check(saw != &"", "kombo berjalan bersamaan dengan JURUS MATA (partner: %s)" % saw)
+	check(a.boss.current_skill == &"eye", "skill utama tetap JURUS MATA (kombo tidak mengambil alih)")
+	check(a.boss.combo_count >= 1, "kombo tercatat (%d)" % a.boss.combo_count)
+	# Portal juga memicu.
+	a.boss.combo_skill = &""
+	await kill_arena(a)
+
+
+func test_combo_from_portal() -> void:
+	var a := await make_arena()
+	await enter_fight(a)
+	a.boss.force_combo = 1
+	for i in 200:
+		if a.boss.use_skill(&"portal"):
+			break
+		await sim(0.1)
+	var saw := false
+	for i in 150:
+		await sim(0.05)
+		if a.boss.combo_skill != &"":
+			saw = true
+			break
+	check(saw, "PORTAL juga bisa memanggil skill lain bersamaan")
+	# force_combo = 0 -> tidak pernah kombo.
+	a.boss.force_combo = 0
+	await kill_arena(a)
+
+
+## BUTA lebih gelap + efek LAMBAT.
+func test_blind_harder() -> void:
+	check(LastBossConfig.BLIND_RADIUS < 26.0,
+		"lubang pandangan lebih kecil (%.0f < 26 px)" % LastBossConfig.BLIND_RADIUS)
+	check(LastBossConfig.BLIND_DARKNESS >= 1.0, "di luar lubang HITAM TOTAL")
+	check(LastBossConfig.BLIND_INNER_DIM > 0.0, "lubang pandangan pun ikut diredupkan")
+	check(LastBossConfig.BLIND_SLOW_MULT < 1.0, "kena bola mata = LAMBAT (x%.2f)" % LastBossConfig.BLIND_SLOW_MULT)
+	var a := await make_arena()
+	await enter_fight(a)
+	a.boss.set_physics_process(false)
+	for h in a.actors_layer().get_children():
+		if h is LastBossEyeOrb:
+			(h as LastBossEyeOrb).fizzle(0.01)
+	await frames(2)
+	a.clear_blind()
+	await frames(2)
+	var pl := a.player_actor()
+	check(is_equal_approx(pl.move_speed_mult(), 1.0), "kecepatan normal sebelum kena")
+	a.blind_player(LastBossConfig.BLIND_TIME)
+	check(a.is_player_slowed(), "kena bola mata -> status LAMBAT aktif")
+	check(pl.move_speed_mult() < 1.0, "gerak Bara benar-benar melambat (x%.2f)" % pl.move_speed_mult())
+	await sim(LastBossConfig.BLIND_SLOW_TIME + 0.4)
+	check(not a.is_player_slowed(), "lambat hilang sendiri setelah %.1f dtk" % LastBossConfig.BLIND_SLOW_TIME)
+	await kill_arena(a)
+
+
 func angle_diff(a: float, b: float) -> float:
 	return wrapf(a - b, -PI, PI)
+
+
+# ------------------------------------------------------------------ pilih mode / UI / glow / tangan
+
+## Panel PILIH MODE muncul dulu, dunia beku, bos belum lahir; memilih = mulai.
+func test_mode_panel() -> void:
+	var a := await make_arena(1234, LastBossArena.DefeatMode.ASK)
+	await sim(0.5)
+	check(a.mode_panel != null and is_instance_valid(a.mode_panel),
+		"panel PILIH MODE muncul sebelum bertarung")
+	check(a.boss == null, "bos belum lahir sebelum mode dipilih")
+	check(a.time_scale == 0.0, "dunia beku selama panel terbuka")
+	if a.mode_panel != null:
+		a.mode_panel._pick(0)   # ULANG DARI AWAL
+	await frames(3)
+	check(a.defeat_mode == LastBossArena.DefeatMode.RESTART, "kartu 1 = ULANG DARI AWAL")
+	check(a.boss != null and is_instance_valid(a.boss), "setelah memilih, bos lahir & pertarungan mulai")
+	check(not a.paused, "dunia berjalan lagi setelah memilih")
+	await kill_arena(a)
+
+
+func _kill_player(a: LastBossArena) -> void:
+	var pl := a.player_actor() as ArenaPlayer
+	pl.hurt(9999, Vector2.DOWN, 0.0)
+
+
+## TETAP BANGKIT: Bara tumbang -> bangkit, HP bos TIDAK pulih, pertarungan lanjut.
+func test_mode_respawn() -> void:
+	var a := await make_arena(1234, LastBossArena.DefeatMode.RESPAWN)
+	a.invincible = false
+	await enter_fight(a)
+	a.boss.set_physics_process(false)
+	a.boss.hp = 600
+	_kill_player(a)
+	await sim(2.0)
+	var pl := a.player_actor()
+	check(pl.is_alive() and pl.hp == pl.max_hp, "TETAP BANGKIT: Bara bangkit dengan HP penuh")
+	check(a.boss.hp == 600, "TETAP BANGKIT: HP Amora tidak pulih (%d)" % a.boss.hp)
+	check(a.state == BattleArena.State.FIGHT, "TETAP BANGKIT: pertarungan jalan terus")
+	check(a.respawns == 1, "tercatat 1 kali bangkit")
+	await kill_arena(a)
+
+
+## ULANG DARI AWAL: Bara tumbang -> KALAH, lalu Amora baru dengan HP PENUH.
+func test_mode_restart() -> void:
+	var a := await make_arena(1234, LastBossArena.DefeatMode.RESTART)
+	a.invincible = false
+	var finished := [false]
+	a.battle_finished.connect(func(_r: Dictionary) -> void: finished[0] = true)
+	await enter_fight(a)
+	var old_boss := a.boss
+	old_boss.hp = 300
+	_kill_player(a)
+	await frames(3)
+	check(a.state == BattleArena.State.LOSE, "ULANG DARI AWAL: Bara tumbang = layar KALAH")
+	await sim(LastBossArena.RESTART_DELAY * a.pace + 0.5)
+	await enter_fight(a)
+	check(a.restarts == 1, "pertarungan diulang sekali")
+	check(a.boss != null and is_instance_valid(a.boss) and a.boss != old_boss, "Amora baru lahir")
+	check(a.boss != null and a.boss.hp == a.boss.max_hp, "Amora mulai lagi dengan HP PENUH")
+	var pl := a.player_actor()
+	check(pl.is_alive() and pl.hp == pl.max_hp, "Bara mulai lagi dengan HP penuh")
+	check(pl.global_position.distance_to(LastBossArena.PLAYER_START) < 30.0, "Bara kembali ke titik awal")
+	check(a.state == BattleArena.State.FIGHT, "bertarung lagi")
+	check(not finished[0], "battle_finished TIDAK dikirim saat mengulang (pemanggil tetap menunggu)")
+	check(not is_instance_valid(old_boss) or old_boss.is_queued_for_deletion(), "bos lama dibuang")
+	await kill_arena(a)
+
+
+## UI pertarungan sama dengan pertarungan awal: turunan BossHud, HUD lama tersembunyi.
+func test_battle_ui() -> void:
+	var a := await make_arena()
+	await enter_fight(a)
+	var hud: LastBossHud = null
+	var old: ArenaHud = null
+	for c in a.ui_layer().get_children():
+		if c is LastBossHud:
+			hud = c
+		elif c is ArenaHud:
+			old = c
+	check(hud != null and hud is BossHud, "HUD bos terakhir = BossHud (UI sama dengan pertarungan awal)")
+	check(old != null and not old.visible, "HUD lama battle-new disembunyikan")
+	check(hud != null and hud.last_boss == a.boss, "bar HP membaca Amora")
+	a.boss.use_skill(&"eye")
+	await sim(0.3)
+	check(hud != null and hud._move_labels().size() == 1 and hud._move_labels()[0] == "JURUS MATA",
+		"nama skill Amora tampil di HUD")
+	await kill_arena(a)
+
+
+## Yang menyala hanya serangan: badan Bara & Amora dijepit, ambang glow 1.0.
+func test_glow_only_attacks() -> void:
+	var a := await make_arena()
+	await enter_fight(a)
+	check(LastBossBloom.GLOW_THRESHOLD >= 1.0, "ambang glow >= 1.0 (sprite biasa tidak menyala)")
+	check(LastBossBloom.GLOW_BLOOM == 0.0, "glow_bloom 0 (kalau tidak, seluruh layar ikut berpendar)")
+	check(LastBossShade.is_no_glow(a.player_actor().rig.sprite()), "badan Bara tidak menyala")
+	check(LastBossShade.is_no_glow(a.boss.rig.sprite()), "badan Amora tidak menyala")
+	a.boss.use_skill(&"eye")
+	var bright := false
+	for i in 40:
+		await sim(0.1)
+		for h in hazards_of(a, LastBossEyeOrb):
+			if (h as CanvasItem).self_modulate.r > 1.0:
+				bright = true
+		if bright:
+			break
+	check(bright, "serangan bos tetap menyala (self_modulate > 1)")
+	await kill_arena(a)
+
+
+## Tangan A-Cradle menjangkau lebih jauh, tapi dash-tusuk tetap aman.
+func test_hand_reach() -> void:
+	check(LastBossConfig.HAND_RANGE > 46.0, "jangkauan menempel lebih jauh dari dulu (%.0f > 46 px)" % LastBossConfig.HAND_RANGE)
+	var reach := LastBossConfig.HAND_READY_DIST + LastBossConfig.HAND_PULL + LastBossConfig.HAND_HIT_RADIUS
+	check(reach > 66.0 + 26.0, "jangkauan tamparan lebih jauh dari dulu (%.0f > 92 px)" % reach)
+	check(LastBossConfig.HAND_ARM_SEGMENT * 2.0 >= LastBossConfig.HAND_READY_DIST + LastBossConfig.HAND_PULL,
+		"lengan cukup panjang untuk telapak di jangkauan terjauh")
+	check(LastBossConfig.HAND_KNOCKBACK / 7.0 > LastBossConfig.HAND_RANGE,
+		"tamparan masih melempar Bara keluar jangkauan")
 
 
 # ------------------------------------------------------------------ pemaksa skill

@@ -1,1 +1,14 @@
-res://battle-new/ArenaConfig.gd
+res://last-bos/LastBossConfig.gd
+res://last-bos/CradleHands.gd
+res://last-bos/LastBoss.gd
+res://last-bos/LastBossArena.gd
+res://last-bos/LastBossBloom.gd
+res://last-bos/LastBossHud.gd
+res://last-bos/LastBossShade.gd
+res://last-bos/tests/shot_last_boss.gd
+res://last-bos/tests/test_last_boss.gd
+res://last-bos/LastBossBlind.gd
+res://last-bos/hazards/GiantPlanet.gd
+res://Chapter/Chapter1/Bab1Nav.gd
+res://Chapter/Chapter1/PenutupBab1.gd
+res://ui/MainMenuAwal.gd
