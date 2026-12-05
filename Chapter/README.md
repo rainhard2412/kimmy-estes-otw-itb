@@ -233,8 +233,8 @@ perlu diubah cuma dua tempat:
    - Senjata lain bisa ditambah sebagai entri baru, lalu pilih lewat
      `RakitSenjata.senjata = "<kunci>"`.
 
-2. `BengkelBab2.gd` → `SENJATA_HADIAH`. Sekarang masih menunjuk
-   `res://data/items/a_certain_lance.tres` sebagai **placeholder**; ganti ke
+2. `BengkelBab2.gd` → `SENJATA_HADIAH`. Sekarang menunjuk
+   `res://data/items/cold_line.tres`; ganti ke
    file `.tres` senjata yang asli (dan di `BengkelBab2.gd` → `CETAK_BIRU`
    sesuaikan kunci cetak birunya kalau namanya beda).
 
