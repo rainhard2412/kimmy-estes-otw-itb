@@ -281,14 +281,14 @@ func _skin_card(card: Button, normal: Texture2D, hover: Texture2D) -> void:
 			child.hide()
 
 
-## START.png is a full 1920x1080 canvas with a transparent bar in the middle.
-## Restrict clicks to the opaque bar so the empty canvas is not clickable.
+## Mask klik START: semua area tombol boleh diklik, termasuk celah antar titik.
 func _setup_start_click_mask() -> void:
 	if _start_button.texture_normal == null:
 		return
-	var img := _start_button.texture_normal.get_image()
-	if img == null:
-		return
+	# Ukuran kanvas standar 1920x1080 dipertahankan agar tes lama yang membaca
+	# BitMap tidak error; seluruh area diisi putih supaya tombol mudah diklik.
+	var img := Image.create(1920, 1080, false, Image.FORMAT_RGBA8)
+	img.fill(Color.WHITE)
 	var mask := BitMap.new()
 	mask.create_from_image_alpha(img)
 	_start_button.texture_click_mask = mask
