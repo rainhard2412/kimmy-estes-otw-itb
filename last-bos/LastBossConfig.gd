@@ -10,7 +10,7 @@ extends RefCounted
 # ------------------------------------------------------------------ nama & badan
 
 const BOSS_NAME := "AMORA"
-const HP := 1500
+const HP := 100
 const SCORE := 5000
 ## Dorongan yang diterima (bos berat, nyaris tidak tergeser).
 const KNOCKBACK_TAKEN := 0.05
@@ -536,16 +536,17 @@ const ROW_SHIFT := 0.14
 ## Lama Bara pindah satu lajur (detik). Pendek = terasa tangkas.
 const LANE_SHIFT := 0.16
 ## Kecepatan kamera/lorong naik (px/dtk). Makin cepat = makin panik.
-const SCROLL_SPEED := 140.0
-const SCROLL_SPEED_END := 220.0
+const SCROLL_SPEED := 155.0
+const SCROLL_SPEED_END := 240.0
 ## Lama seluruh fase kabur (detik) sebelum Bara lolos.
-const FLEE_TIME := 22.0
+## 6 Des 2026: pemilik minta kejar-kejaran LUMAYAN LAMA (dulu 22 dtk).
+const FLEE_TIME := 50.0
 ## Jeda antar serangan di lorong (diacak). Makin ke akhir makin pendek.
-const LANE_ATTACK_GAP := Vector2(1.5, 2.1)
-const LANE_ATTACK_GAP_END := Vector2(0.85, 1.2)
+const LANE_ATTACK_GAP := Vector2(1.05, 1.5)
+const LANE_ATTACK_GAP_END := Vector2(0.55, 0.85)
 ## Tanda bahaya sebelum serangan mengenai lajur (detik). Cukup untuk pindah.
-const LANE_TELEGRAPH := 0.95
-const LANE_TELEGRAPH_END := 0.7
+const LANE_TELEGRAPH := 0.8
+const LANE_TELEGRAPH_END := 0.55
 ## Lama serangan berbahaya setelah tanda habis.
 const LANE_STRIKE := 0.4
 ## Damage serangan lorong. Bara HP 60; kena 3x = tumbang, jadi masih ada maaf.
@@ -597,3 +598,21 @@ const NOVA_GRAY_IN := 0.45
 const NOVA_GRAY_OUT := 0.5
 ## Seberapa pekat hitam-putihnya (1 = penuh).
 const NOVA_GRAY_AMOUNT := 1.0
+
+# ------------------------------------------------------------------ VARIASI LORONG (6 Des 2026)
+# Permintaan pemilik: laser HITAM, lebih sulit, lebih lama, dan variasi gameplay
+# yang unik. Tambahan: papan catur (CELLS), kombinasi laser tegak+mendatar
+# (COMBO), dan INTI CAHAYA (orb) yang memberi kebal sesaat kalau diambil.
+## Mulai kapan (pecahan waktu fase kabur) tiap serangan baru boleh muncul.
+const CHASE_CELLS_FROM := 0.30
+const CHASE_COMBO_FROM := 0.50
+## Peluang serangan papan catur / kombinasi (setelah boleh muncul).
+const CHASE_CELLS_CHANCE := 0.16
+const CHASE_COMBO_CHANCE := 0.16
+## INTI CAHAYA: muncul tiap sekian detik di satu petak di depan Bara. Diambil =
+## kebal ORB_INVULN detik. Mengambilnya berisiko (harus pindah petak).
+const ORB_EVERY := Vector2(7.0, 10.0)
+const ORB_INVULN := 2.0
+## Seberapa jauh di depan (detik tempuh) inti muncul, dan jarak ambil (px).
+const ORB_AHEAD_TIME := 1.5
+const ORB_PICK_RADIUS := 15.0

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://brjbyb5pbskdu"
-path="res://.godot/imported/32_lorong_dinding_tanda.png-ea5def497e6e4cb033dd1ced5f9b695a.ctex"
+uid="uid://brucylnq3frx4"
+path="res://.godot/imported/dark_laser.png-d35627f919de32c1d7907467be7bf095.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://last-bos/tests/_shots/32_lorong_dinding_tanda.png"
-dest_files=["res://.godot/imported/32_lorong_dinding_tanda.png-ea5def497e6e4cb033dd1ced5f9b695a.ctex"]
+source_file="res://last-bos/tests/_shots/dark_laser.png"
+dest_files=["res://.godot/imported/dark_laser.png-d35627f919de32c1d7907467be7bf095.ctex"]
 
 [params]
 

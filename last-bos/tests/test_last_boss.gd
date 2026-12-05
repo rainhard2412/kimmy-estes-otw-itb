@@ -88,6 +88,9 @@ func _ready() -> void:
 	await test_hands_block_teleport()
 	print("\n=== Fase 3 Amora (wujud sejati -> Bara kabur) ===")
 	test_chase_lanes_fair()
+	test_chase_combo_fair()
+	test_chase_cells_fair()
+	test_chase_laser_dark()
 	await test_defeat_cinematic()
 	print("\n=== PILIH MODE kalah + UI pertarungan + glow hanya serangan ===")
 	await test_mode_panel()
@@ -359,7 +362,7 @@ func test_skill_variety() -> void:
 ## Jalankan sinematik fase 3 sampai selesai, sambil MENGGERAKKAN Bara menjauh
 ## saat tahap FLEE (fase kabur menunggu pemain berlari; kalau diam saja, dia
 ## menunggu sampai FLEE_TIME lalu Bara kabur sendiri — jauh lebih lama).
-func run_cinematic(a: LastBossArena, limit := 2400) -> AmoraDefeat:
+func run_cinematic(a: LastBossArena, limit := 6000) -> AmoraDefeat:
 	var cine := a.defeat_cinematic
 	for i in limit:
 		await frames(1)
@@ -465,13 +468,13 @@ func test_defeat_cinematic() -> void:
 	var hits := [0]
 	var last_hp := [0]
 	var attacks := [0]
-	for i in 3000:
+	for i in 6000:
 		await frames(1)
 		if not is_instance_valid(cine):
 			break
 		if a.boss.rig.scale.length() > base_scale.length() * 1.5:
 			grew = true
-		if cine.step == AmoraDefeat.Step.CUTSCENE:
+		if cine.step == AmoraDefeat.Step.VIDEO:
 			saw_grip = true
 		if cine.step == AmoraDefeat.Step.PHASE3:
 			saw_phase3 = true
@@ -503,7 +506,7 @@ func test_defeat_cinematic() -> void:
 		if cine.step == AmoraDefeat.Step.WHITE:
 			saw_white = true
 	check(grew, "Amora membesar (wujud Aeon mengintimidasi)")
-	check(saw_grip, "tahap CUTSCENE: Amora menunjuk, cahaya telunjuk menutupi layar")
+	check(saw_grip or not ResourceLoader.exists(AmoraDefeat.VIDEO_PATH), "tahap VIDEO: animasi Amora masuk V3 diputar (atau dilewati kalau .ogv belum ada)")
 	check(saw_phase3, "tahap PHASE3: wujud sejati bangkit")
 	check(phase3_scale >= LastBossConfig.PHASE3_GROW * 0.9,
 		"wujud fase 3 jauh lebih besar (%.1fx dari badan biasa)" % phase3_scale)
@@ -1441,3 +1444,53 @@ func force_skill_class(a: LastBossArena, id: StringName, klass: GDScript) -> int
 		if a.boss.phase == LastBoss.Phase.IDLE and peak > 0:
 			break
 	return peak
+
+## KOMBO (laser tegak + pita mendatar): selalu ada petak aman dalam jangkauan Bara.
+func test_chase_combo_fair() -> void:
+	var ch := LastBossChase.make(null, null, 91)
+	var fair := true
+	for trial in 3000:
+		var l := trial % LastBossConfig.LANES
+		var r := (trial / LastBossConfig.LANES) % LastBossConfig.ROWS
+		var plan: Dictionary = ch.plan_combo(l, r)
+		if not LastBossChase.combo_safe_exists(l, r, plan["lanes"], plan["rows"]):
+			fair = false
+	check(fair, "3000 kombo acak: SELALU ada petak aman (lajur & baris kosong) dalam jangkauan")
+	ch.free()
+
+
+## PAPAN CATUR: satu langkah lurus ke petak tetangga SELALU pindah paritas
+## (aman), dan di tiap petak ada tetangga lurus yang valid.
+func test_chase_cells_fair() -> void:
+	var ok := true
+	for parity in 2:
+		for l in LastBossConfig.LANES:
+			for r in LastBossConfig.ROWS:
+				var danger := (l + r) % 2 == parity
+				if not danger:
+					continue
+				var has_safe_step := false
+				for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var nl: int = l + d.x
+					var nr: int = r + d.y
+					if nl < 0 or nl >= LastBossConfig.LANES or nr < 0 or nr >= LastBossConfig.ROWS:
+						continue
+					if (nl + nr) % 2 != parity:
+						has_safe_step = true
+				if not has_safe_step:
+					ok = false
+	check(ok, "papan catur: dari petak bahaya mana pun ada SATU langkah ke petak aman")
+	check(LastBossConfig.LANE_SHIFT < LastBossConfig.LANE_TELEGRAPH_END + 0.2,
+		"satu langkah (%.2f dtk) muat dalam tanda papan catur (%.2f dtk)"
+			% [LastBossConfig.LANE_SHIFT, LastBossConfig.LANE_TELEGRAPH_END + 0.2])
+
+
+## Laser lorong HITAM: memakai shader gelap (blend_mix), bukan aditif.
+func test_chase_laser_dark() -> void:
+	var beam := LastBossShade.laser(100.0, 40.0, 2, true)
+	var sh := (beam.material as ShaderMaterial).shader
+	check(sh != null and sh.resource_path.ends_with("amora_laser_dark.gdshader"),
+		"laser lorong memakai shader hitam")
+	check(sh != null and sh.code.find("render_mode blend_mix") >= 0 and sh.code.find("render_mode blend_add") < 0,
+		"laser hitam memakai blend_mix, bukan aditif (hitam tak bisa digambar aditif)")
+	beam.free()

@@ -246,6 +246,10 @@ func _update_camera(delta: float) -> void:
 		var want_c := Vector2(ArenaConfig.ARENA_SIZE.x * 0.5, chase.baseline_y() - 36.0)
 		_camera.position = _camera.position.lerp(want_c, 1.0 - exp(-12.0 * delta))
 		return
+	# SINEMATIK AMORA BERUBAH: kamera dikunci ke Amora (bukan Bara).
+	if cine_cam_on:
+		_camera.position = _camera.position.lerp(cine_cam_target, 1.0 - exp(-5.0 * delta))
+		return
 	var want := _player.center()
 	if boss != null and is_instance_valid(boss) and boss.is_alive() and boss.phase == LastBoss.Phase.ENTER:
 		want = boss.center() + Vector2(0.0, 10.0)
@@ -508,6 +512,9 @@ func _on_boss_died(_actor: ArenaActor) -> void:
 
 # ------------------------------------------------------------------ fase 3: Bara kabur
 
+## Kamera dikunci ke titik sinematik (dipakai AmoraDefeat saat Amora berubah).
+var cine_cam_on := false
+var cine_cam_target := Vector2.ZERO
 ## Sedang fase kabur (pemain bergerak, serangan mati)?
 var fleeing := false
 ## Lorong kabur berlajur yang sedang jalan (null kalau tidak).
