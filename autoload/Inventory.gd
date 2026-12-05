@@ -200,7 +200,7 @@ func load_save(data: Dictionary, equipment: Dictionary = {}) -> void:
 	for id in data:
 		if _items.has(String(id)):
 			_set_count(String(id), clampi(int(data[id]), 0, cap(_items[String(id)])))
-	for b in ["lmb", "rmb"]:
+	for b in ["lmb", "rmb", "ult"]:
 		var w := item(String(equipment.get(b, ""))) as WeaponData
 		if w != null and count(w) > 0 and b in w.buttons():
 			equipped[b] = w.id

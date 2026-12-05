@@ -25,7 +25,7 @@ const MASAMURA := "res://data/items/masamura.tres"
 var failures := 0
 var checks := 0
 var sections_done := 0
-const EXPECTED_SECTIONS := 8
+const EXPECTED_SECTIONS := 9
 
 
 func check(cond: bool, msg: String) -> void:
@@ -62,6 +62,9 @@ func _ready() -> void:
 	print("
 === Cold Line di arena ===")
 	await test_cold_line(); sections_done += 1
+	print("
+=== Tebasan Seribu (ultimate) di arena ===")
+	await test_slash_ult(); sections_done += 1
 	check(sections_done == EXPECTED_SECTIONS, "setiap bagian tes selesai sampai akhir")
 	print("\n%d pemeriksaan, %s" % [checks, "SEMUA LULUS" if failures == 0 else "%d GAGAL" % failures])
 	get_tree().quit(1 if failures else 0)
@@ -717,3 +720,82 @@ func place_in_front(pl: ArenaPlayer, e: ArenaEnemy, dist: float, dir := Vector2.
 	e.global_position = pl.center() + dir * dist - ArenaActor.CENTER_OFFSET
 	e.velocity = Vector2.ZERO
 	e.knock = Vector2.ZERO
+
+
+# ------------------------------------------------------------------ Tebasan Seribu (ultimate)
+
+## Senjata slot ULT mengganti drum: tiap sabetan = hitbox garis dengan damage
+## yang menyusut, lalu satu pukulan selayar. Yang diuji: slot & pasang, damage
+## menyusut, hitbox garis kena/tidak kena, dan Bara terkunci + kebal.
+func test_slash_ult() -> void:
+	var w := load("res://data/items/tebasan_seribu.tres") as WeaponData
+	check(w != null and w.slot == WeaponData.Slot.ULT, "tebasan_seribu.tres = senjata slot ULT")
+	check(w.buttons() == ["ult"], "buttons() = [ult]")
+	Inventory.clear()
+	Inventory._items[w.id] = w
+	Inventory.add(w, 1)
+	check(Inventory.equip(w), "bisa dipasang")
+	check(Inventory.weapon_on("ult") == w, "terpasang di slot ULT")
+	check(Inventory.weapon_on("lmb") == null and Inventory.weapon_on("rmb") == null,
+		"slot ULT tidak memakai LMB/RMB")
+	# Simpanan: slot ULT ikut tersimpan & kembali.
+	var eq := Inventory.equipment_to_save()
+	Inventory.load_save(Inventory.to_save(), eq)
+	check(Inventory.weapon_on("ult") == w, "slot ULT ikut tersimpan & termuat kembali")
+
+	var out := await arena_with([load("res://data/enemies/kapak.tres")])
+	var a: BattleArena = out[0]
+	var pl: ArenaPlayer = out[1]
+	var e: ArenaEnemy = out[2]
+	var act := pl.weapon_action("ult") as SlashUltAction
+	check(act != null and act != w.action, "aksi disalin")
+	act.first_damage = 12.0
+	act.decay = 0.5
+	act.min_damage = 1
+	act.hit_width = 10.0
+	check([act.slash_damage(0), act.slash_damage(1), act.slash_damage(2), act.slash_damage(9)] == [12, 6, 3, 1],
+		"damage menyusut 12 -> 6 -> 3 -> ... -> min 1")
+
+	park(e)
+	e.max_hp = 9000
+	e.hp = 9000
+	e._invuln = 0.0
+	place_in_front(pl, e, 40.0)
+	var dmg: Array[int] = []
+	e.damaged.connect(func(_who: ArenaActor, n: int) -> void: dmg.append(n))
+
+	check(pl.try_ult_weapon(), "tombol ULT memakai senjata ini")
+	check(act.is_running(), "urutan berjalan")
+	check(is_equal_approx(pl.cd_ult, act.cooldown), "cooldown ULT dihitung sejak ditekan")
+	check(pl.state == ArenaPlayer.State.CASTING, "Bara terkunci saat urutan")
+	check(pl.is_invulnerable(), "Bara kebal saat urutan")
+
+	# Sabetan pertama VFX asli langsung muncul saat ditekan (posisinya acak).
+	check(dmg.size() <= 1, "sabetan pertama VFX asli langsung jalan (%s)" % str(dmg))
+	dmg.clear()
+	# Hitbox garis: garis lewat musuh = kena, garis menjauh = tidak.
+	var streak := Node2D.new()
+	a.fx_layer().add_child(streak)
+	streak.global_position = pl.center()
+	streak.global_rotation = (e.center() - pl.center()).angle()
+	act._count = 0
+	act._hit_line(pl, streak)
+	check(dmg == [12], "garis menembus musuh = kena damage sabetan pertama (%s)" % str(dmg))
+	streak.global_position = pl.center() + Vector2(0.0, 400.0)   # jauh dari musuh
+	act._hit_line(pl, streak)
+	check(dmg == [12], "garis jauh dari musuh = tidak kena (%s)" % str(dmg))
+	streak.global_position = pl.center()
+	act._hit_line(pl, streak)
+	check(dmg == [12, 3], "sabetan ke-3 kena 3 damage, bukan 12 (%s)" % str(dmg))
+	streak.queue_free()
+
+	act.slash_duck_db = 3.0
+	check(is_equal_approx(act.slash_duck(0), 0.0), "sabetan sendirian = keras penuh")
+	check(is_equal_approx(act.slash_duck(1), -3.0) and is_equal_approx(act.slash_duck(3), -6.0),
+		"makin banyak sabetan bertumpuk, makin pelan (-3 dB tiap berlipat dua)")
+	act.stop(pl)
+	check(not act.is_running(), "dibatalkan = berhenti")
+	check(pl.state == ArenaPlayer.State.FREE, "Bara bebas lagi setelah urutan")
+	check(not a.frozen, "dunia tidak tertinggal beku")
+	Inventory._items.erase(w.id)
+	await kill_arena(a)

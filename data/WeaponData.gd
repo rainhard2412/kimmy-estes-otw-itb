@@ -7,7 +7,8 @@ extends ItemData
 ## Aturan (lihat Inventory): paling banyak punya 1 per senjata; boleh pasang satu
 ## senjata LMB + satu RMB, atau satu senjata BOTH sendirian.
 
-enum Slot { LMB, RMB, BOTH }
+## ULT = mengganti ultimate (drum); terpisah dari LMB/RMB.
+enum Slot { LMB, RMB, BOTH, ULT }
 
 @export var slot := Slot.RMB
 ## Apa yang terjadi saat tombolnya ditekan. Semua angka tuning ada di sini.
@@ -21,8 +22,10 @@ func buttons() -> Array[String]:
 			return ["lmb"]
 		Slot.RMB:
 			return ["rmb"]
+		Slot.ULT:
+			return ["ult"]
 	return ["lmb", "rmb"]
 
 
 func slot_text() -> String:
-	return ["LMB", "RMB", "LMB+RMB"][slot]
+	return ["LMB", "RMB", "LMB+RMB", "ULT"][slot]

@@ -61,6 +61,8 @@ var waves: Array[WaveData] = []
 ## Semua aktor & peluru mengalikan delta-nya dengan ini (bukan Engine.time_scale,
 ## supaya HUD, minigame, dan tween tetap berjalan normal).
 var time_scale := 1.0
+## true = dunia berhenti total (freeze-frame ultimate tebasan).
+var frozen := false
 
 var state := State.INTRO
 var score := 0
@@ -207,6 +209,9 @@ func _update_time_scale(delta: float) -> void:
 	if paused or state == State.REVIVE or state == State.WIN or state == State.LOSE:
 		time_scale = 0.0
 		return
+	if frozen:
+		time_scale = 0.0
+		return
 	if _hitstop > 0.0:
 		_hitstop = maxf(_hitstop - delta, 0.0)
 		time_scale = 0.05
@@ -306,6 +311,12 @@ func _use_skill1() -> void:
 # ------------------------------------------------------------------ ultimate + minigame drum
 
 func _use_ultimate() -> void:
+	if _player.weapon("ult") != null:
+		if _player.try_ult_weapon():
+			_hud.pulse(2)
+		else:
+			_hud.deny(2)
+		return
 	if not _player.can_ult():
 		_hud.deny(2)
 		return
@@ -391,11 +402,12 @@ func on_player_projectile_hit(e: ArenaActor, damage: int, dir: Vector2, knockbac
 
 ## Serangan jarak dekat Bara (skill 1) kena musuh. Mengembalikan damage masuk;
 ## 0 berarti musuh sedang kebal, jadi pemanggil boleh mencoba lagi.
-func on_player_melee_hit(e: ArenaActor, damage: int, dir: Vector2, knockback: float, kind: int) -> int:
-	return _damage_enemy(e as ArenaEnemy, damage, dir, knockback, kind)
+## quiet = tanpa hitstop/getar/bunyi (serangan yang kena puluhan kali sedetik).
+func on_player_melee_hit(e: ArenaActor, damage: int, dir: Vector2, knockback: float, kind: int, quiet := false) -> int:
+	return _damage_enemy(e as ArenaEnemy, damage, dir, knockback, kind, quiet)
 
 
-func _damage_enemy(e: ArenaEnemy, damage: int, dir: Vector2, knockback: float, kind: int) -> int:
+func _damage_enemy(e: ArenaEnemy, damage: int, dir: Vector2, knockback: float, kind: int, quiet := false) -> int:
 	if e == null or not is_instance_valid(e) or not e.is_alive():
 		return 0
 	var at := e.center()
@@ -407,6 +419,8 @@ func _damage_enemy(e: ArenaEnemy, damage: int, dir: Vector2, knockback: float, k
 	ArenaFx.spawn(_fx_layer, kind, at, dir, e.size_scale)
 	ArenaFx.number(_fx_layer, at + Vector2(0.0, -8.0), str(dealt),
 		Color(1.0, 0.45, 0.15) if big else Color(1.0, 0.85, 0.3), big)
+	if quiet:
+		return dealt
 	if not big:
 		_sfx.hit()   # ledakan ultimate punya bunyinya sendiri
 	_hitstop = maxf(_hitstop, ArenaConfig.HITSTOP_BIG if big else ArenaConfig.HITSTOP_SMALL)

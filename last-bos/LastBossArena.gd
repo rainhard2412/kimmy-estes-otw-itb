@@ -58,6 +58,8 @@ const CAMERA_BOSS_PULL_MAX := 48.0
 var boss: LastBoss = null
 ## Glow/bloom khusus arena ini (lihat LastBossBloom.gd).
 var bloom: LastBossBloom = null
+## Efek seluruh layar (lensa lubang hitam, hitam-putih, jumpscare).
+var screen_fx: LastBossScreenFx = null
 var _blind: LastBossBlind = null
 var _last_hud: LastBossHud = null
 ## Sisa waktu Bara tidak bisa bergerak (tersedot portal).
@@ -126,6 +128,15 @@ func _ready() -> void:
 	bloom = LastBossBloom.make()
 	add_child(bloom)
 	LastBossShade.no_glow(_player.rig)
+
+	# EFEK SELURUH LAYAR (lensa lubang hitam yang menekuk map, hitam-putih super
+	# nova, jumpscare). Perlu membaca layar yang sudah digambar, jadi dipasang di
+	# CanvasLayer sendiri (layer 1) DI ATAS dunia; HUD dinaikkan ke layer 5 supaya
+	# bar HP & slot tidak ikut tertekuk/abu-abu. Keduanya khusus arena ini —
+	# battle-new/ tidak diubah.
+	_ui.layer = 5
+	screen_fx = LastBossScreenFx.new()
+	add_child(screen_fx)
 
 	# PILIH MODE kalah dulu (dunia beku selama panel terbuka).
 	await _ask_mode()
@@ -230,7 +241,9 @@ func _update_camera(delta: float) -> void:
 		_camera.limit_bottom = 1000000
 		_camera.limit_left = -1000000
 		_camera.limit_right = 1000000
-		var want_c := Vector2(ArenaConfig.ARENA_SIZE.x * 0.5, _player.center().y - 36.0)
+		# Ikuti GARIS DASAR lorong (bukan Bara): Bara bisa pindah BARIS atas/bawah,
+		# dan kalau kamera ikut Bara, perpindahan baris itu tidak terlihat.
+		var want_c := Vector2(ArenaConfig.ARENA_SIZE.x * 0.5, chase.baseline_y() - 36.0)
 		_camera.position = _camera.position.lerp(want_c, 1.0 - exp(-12.0 * delta))
 		return
 	var want := _player.center()
@@ -396,6 +409,35 @@ func world_dim() -> float:
 	return _dim.modulate.a if _dim != null and is_instance_valid(_dim) else 0.0
 
 
+## Layar hitam-putih (aba-aba super nova). 1 = penuh, 0 = normal.
+func set_gray(amount: float, speed := 4.0) -> void:
+	if screen_fx != null and is_instance_valid(screen_fx):
+		screen_fx.set_gray(amount, speed)
+
+
+func gray_amount() -> float:
+	return screen_fx.gray_amount() if screen_fx != null and is_instance_valid(screen_fx) else 0.0
+
+
+## JUMPSCARE: layar tiba-tiba gelap sebentar lalu balik normal.
+func jumpscare(seconds := 0.1, fade := 0.12) -> void:
+	if _over or screen_fx == null or not is_instance_valid(screen_fx):
+		return
+	screen_fx.jumpscare(seconds, fade)
+
+
+## Lubang hitam minta map ditekuk di titik dunia `at` (dipanggil tiap frame).
+func bend_space(at: Vector2, radius: float, strength: float) -> void:
+	if screen_fx != null and is_instance_valid(screen_fx):
+		screen_fx.push_hole(at, radius, strength)
+
+
+## Kembalikan layar normal (bos mati / pertarungan diulang).
+func clear_screen_fx() -> void:
+	if screen_fx != null and is_instance_valid(screen_fx):
+		screen_fx.set_gray(0.0, 50.0)
+
+
 func is_player_blinded() -> bool:
 	return _blind != null and is_instance_valid(_blind) and _blind.is_blinded()
 
@@ -438,6 +480,7 @@ func _on_boss_died(_actor: ArenaActor) -> void:
 	clear_blind()
 	release_player()
 	dim_world(0.0, 0.3)
+	clear_screen_fx()
 	_flash_screen(0.8)
 	_shake(9.0, 0.7)
 	# FASE 3 (AmoraDefeat.gd): wujud sejati bangkit, lalu Bara KABUR. Selama
@@ -584,6 +627,7 @@ func _reset_fight() -> void:
 	clear_blind()
 	release_player()
 	dim_world(0.0, 0.01)
+	clear_screen_fx()
 	_root_immune = 0.0
 	# Bara utuh lagi di titik awal.
 	_player.dead = false

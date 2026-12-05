@@ -22,7 +22,7 @@ extends ShipRoom
 
 ## WeaponData yang masuk tas setelah merakit. Kosongkan ("") kalau tidak mau
 ## memberi apa-apa. Saat ini memakai senjata yang sudah ada di data/items/.
-const SENJATA_HADIAH := "res://data/items/a_certain_lance.tres"
+const SENJATA_HADIAH := "res://data/items/cold_line.tres"
 ## Cetak biru yang dipakai minigame (lihat minigame/RakitSenjata.gd).
 const CETAK_BIRU := "wahana_blade"
 

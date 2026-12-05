@@ -8,11 +8,14 @@ extends RefCounted
 ##   bab 1, beat Bab1 apa pun (selain TAMAT)  -> Bab1.lanjutkan()
 ##   bab 1, beat TAMAT                         -> Bab 2 dari awal (tas dibawa)
 ##   bab 2, beat Bab2 apa pun (selain TAMAT)   -> Bab2.lanjutkan()
-##   bab 2, beat TAMAT                         -> Bab 2 sudah tamat (Bab 3 belum
+##   bab 2, beat TAMAT                         -> Bab 3 dari awal (tas dibawa)
+##   bab 3, beat Bab3 apa pun (selain TAMAT)   -> Bab3.lanjutkan()
+##   bab 3, beat TAMAT                         -> Bab 3 sudah tamat (Bab 4 belum
 ##                                                 ada), tidak ditawarkan
 ##
 ## Jadi menamatkan Bab 1 membuat tombol STORY menawarkan "LANJUT — BAB 2", dan
-## itulah pemicu Bab 2 di main menu. Bab1.gd tetap mengurus Bab 1 sendiri.
+## itulah pemicu Bab 2 di main menu. Begitu pula Bab 2 tamat -> Bab 3. Tiap
+## Bab*.gd tetap mengurus babnya sendiri.
 
 
 ## Ringkasan simpanan untuk kotak LANJUT, atau "" kalau tidak ada yang bisa
@@ -27,8 +30,14 @@ static func ringkasan_simpanan() -> String:
 		if beat == Bab1.TAMAT:
 			return "BAB 2  -  %s" % Bab2.JUDUL_BABAK[Bab2.JUDUL]
 		return Bab1.ringkasan_simpanan()
-	if bab == 2 and Bab2.SCENE.has(beat):
-		return GameSave.ringkasan(Bab2.JUDUL_BABAK)
+	if bab == 2:
+		if beat == Bab2.TAMAT:
+			return "BAB 3  -  %s" % Bab3.JUDUL_BABAK[Bab3.JUDUL]
+		if Bab2.SCENE.has(beat):
+			return GameSave.ringkasan(Bab2.JUDUL_BABAK)
+		return ""
+	if bab == 3 and Bab3.SCENE.has(beat):
+		return GameSave.ringkasan(Bab3.JUDUL_BABAK)
 	return ""
 
 
@@ -39,6 +48,10 @@ static func scene_simpanan() -> String:
 	var beat := String(data.get("beat", ""))
 	if bab == 1 and beat == Bab1.TAMAT:
 		return Bab2.SCENE[Bab2.JUDUL]
+	if bab == 2 and beat == Bab2.TAMAT:
+		return Bab3.SCENE[Bab3.JUDUL]
+	if bab == 3:
+		return Bab3.scene_simpanan(beat)
 	if bab == 2:
 		return Bab2.scene_simpanan(beat)
 	return Bab1.scene_simpanan()
@@ -52,6 +65,14 @@ static func lanjutkan() -> void:
 	if bab == 1 and beat == Bab1.TAMAT:
 		_pulihkan_tas(data)
 		await Bab2.mulai_baru()
+		return
+	if bab == 2 and beat == Bab2.TAMAT:
+		_pulihkan_tas(data)
+		await Bab3.mulai_baru()
+		return
+	if bab == 3 and Bab3.SCENE.has(beat):
+		_pulihkan_tas(data)
+		await Bab3.lanjutkan(data)
 		return
 	if bab == 2 and Bab2.SCENE.has(beat):
 		_pulihkan_tas(data)
