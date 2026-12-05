@@ -94,8 +94,12 @@ const LOADING_MIN_TIME := 2.0
 
 @onready var _settings_panel: Control = $SettingsPanel
 @onready var _settings_back_button: Button = $SettingsPanel/Panel/BackButton
-@onready var _volume_slider: HSlider = $SettingsPanel/Panel/VolumeSlider
-@onready var _fullscreen_check: CheckButton = $SettingsPanel/Panel/FullscreenCheck
+@onready var _volume_slider: HSlider = $SettingsPanel/Panel/AudioPage/VolumeSlider
+@onready var _fullscreen_check: CheckButton = $SettingsPanel/Panel/AudioPage/FullscreenCheck
+@onready var _audio_tab: Button = $SettingsPanel/Panel/Tabs/AudioTab
+@onready var _controls_tab: Button = $SettingsPanel/Panel/Tabs/ControlsTab
+@onready var _audio_page: Control = $SettingsPanel/Panel/AudioPage
+@onready var _controls_page: Control = $SettingsPanel/Panel/ControlsPage
 
 @onready var _credits_panel: Control = $CreditsPanel
 @onready var _credits_back_button: Button = $CreditsPanel/Panel/BackButton
@@ -216,6 +220,11 @@ func _ready() -> void:
 	_volume_slider.value_changed.connect(_on_volume_changed)
 	_fullscreen_check.toggled.connect(_on_fullscreen_toggled)
 	_volume_slider.value = 100.0
+
+	# Tab SUARA & LAYAR / KONTROL di panel SETTING.
+	_audio_tab.pressed.connect(_show_settings_tab.bind(false))
+	_controls_tab.pressed.connect(_show_settings_tab.bind(true))
+	_build_controls_page()
 
 	_chapter1_button.pressed.connect(func(): _choose_mode(true))
 	_crafting_button.pressed.connect(_open_crafting_panel)
@@ -560,6 +569,8 @@ func _open_panel(panel: Control) -> void:
 	var box: Control = panel.get_node("Panel")
 	box.scale = Vector2.ONE * 0.85
 	_tween_to(box, "scale", Vector2.ONE, 0.25, 0.0, Tween.TRANS_BACK)
+	if panel == _settings_panel:
+		_show_settings_tab(false)
 	var back: Button = panel.get_node("Panel/BackButton")
 	back.grab_focus()
 
@@ -567,6 +578,8 @@ func _open_panel(panel: Control) -> void:
 func _close_panel(panel: Control) -> void:
 	panel.hide()
 	get_viewport().gui_release_focus()
+	if panel == _settings_panel:
+		_batal_tunggu_tombol()
 
 
 func _on_quit_pressed() -> void:
@@ -804,9 +817,254 @@ func _on_fullscreen_toggled(on: bool) -> void:
 	)
 
 
+# ------------------------------------------------------------------ setting: tab KONTROL
+#
+# Tab KONTROL mengubah binding ArenaInput (dipakai semua arena battle-new/).
+# Keyboard: 2 slot per aksi. Gamepad: 1 tombol stik per aksi. Perubahan langsung
+# tersimpan ke user://battle_new_controls.cfg lewat ArenaInput.
+
+## Aksi yang ditampilkan di panel + nama Indonesia-nya (urut seperti ArenaInput).
+const CONTROL_ROWS: Array[StringName] = [
+	ArenaInput.LEFT, ArenaInput.RIGHT, ArenaInput.UP, ArenaInput.DOWN,
+	ArenaInput.ATTACK, ArenaInput.SKILL1, ArenaInput.ULT, ArenaInput.DASH,
+	ArenaInput.GUARD, ArenaInput.SPRINT, ArenaInput.BEAT_LEFT, ArenaInput.BEAT_RIGHT,
+	ArenaInput.PAUSE,
+]
+
+## true = tab gamepad sedang aktif, false = keyboard.
+var _controls_gamepad := false
+## Baris yang sedang menunggu tombol baru, atau &"" kalau tidak ada.
+var _menunggu_aksi: StringName = &""
+## Untuk keyboard: slot (0/1) yang ditunggu. Gamepad abaikan.
+var _menunggu_slot := 0
+## action -> tombol slot (keyboard: [Button, Button]; gamepad: [Button]).
+var _control_tombol := {}
+var _keyboard_sub_tab: Button
+var _gamepad_sub_tab: Button
+var _controls_hint: Label
+var _controls_list: VBoxContainer
+
+
+func _build_controls_page() -> void:
+	ArenaInput.ensure_loaded()
+	var pop_med := Bab1Font.font("medium")
+	var pop_bold := Bab1Font.font("bold")
+
+	# Sub-tab KEYBOARD / XBOX / GAMEPAD.
+	var sub := HBoxContainer.new()
+	sub.position = Vector2(76, 37)
+	sub.add_theme_constant_override("separation", 4)
+	_controls_page.add_child(sub)
+	_keyboard_sub_tab = _sub_tab("KEYBOARD", pop_med)
+	_keyboard_sub_tab.custom_minimum_size = Vector2(60, 10)
+	_keyboard_sub_tab.pressed.connect(_show_controls_device.bind(false))
+	sub.add_child(_keyboard_sub_tab)
+	_gamepad_sub_tab = _sub_tab("XBOX / GAMEPAD", pop_med)
+	_gamepad_sub_tab.custom_minimum_size = Vector2(68, 10)
+	_gamepad_sub_tab.pressed.connect(_show_controls_device.bind(true))
+	sub.add_child(_gamepad_sub_tab)
+
+	# Petunjuk kecil di bawah sub-tab.
+	_controls_hint = Label.new()
+	_controls_hint.position = Vector2(14, 49)
+	_controls_hint.size = Vector2(252, 8)
+	_controls_hint.add_theme_font_override("font", pop_med)
+	_controls_hint.add_theme_font_size_override("font_size", 5)
+	_controls_hint.add_theme_color_override("font_color", Color(0.72, 0.78, 0.9, 0.9))
+	_controls_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_controls_page.add_child(_controls_hint)
+
+	# Daftar aksi dalam scroll (13 baris tidak muat tanpa scroll).
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(14, 57)
+	scroll.size = Vector2(252, 95)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_controls_page.add_child(scroll)
+	_controls_list = VBoxContainer.new()
+	_controls_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_controls_list.add_theme_constant_override("separation", 2)
+	scroll.add_child(_controls_list)
+
+	# Tombol "Kembalikan ke awal" (kotak, sejajar KEMBALI di kanan).
+	var reset := _binding_button(pop_med)
+	reset.text = "KEMBALIKAN KE AWAL"
+	reset.custom_minimum_size = Vector2(100, 11)
+	reset.add_theme_font_size_override("font_size", 6)
+	reset.pressed.connect(_on_controls_reset)
+	_controls_page.add_child(reset)
+	# Ukuran diatur setelah masuk tree (kalau tidak, layout menimpanya).
+	reset.position = Vector2(14, 156)
+	reset.size = Vector2(100, 11)
+
+	_control_tombol.clear()
+	for aksi in CONTROL_ROWS:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		var nama := Label.new()
+		nama.text = String(ArenaInput.LABELS.get(aksi, aksi))
+		nama.custom_minimum_size = Vector2(112, 11)
+		nama.add_theme_font_override("font", pop_med)
+		nama.add_theme_font_size_override("font_size", 7)
+		nama.add_theme_color_override("font_color", Color(0.92, 0.95, 1, 0.95))
+		nama.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(nama)
+		# Slot tombol: keyboard 2, gamepad 1.
+		var slots: Array[Button] = []
+		for slot in 2:
+			var b := _binding_button(pop_bold)
+			b.pressed.connect(_on_binding_slot.bind(aksi, slot))
+			row.add_child(b)
+			slots.append(b)
+		_control_tombol[aksi] = slots
+		_controls_list.add_child(row)
+	_show_controls_device(false)
+
+
+## Tombol slot binding (kotak berbingkai tipis, Poppins).
+func _binding_button(font: Font) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(56, 11)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.focus_mode = Control.FOCUS_ALL
+	b.clip_text = true
+	b.add_theme_font_override("font", font)
+	b.add_theme_font_size_override("font_size", 7)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(st, _mode_back_button.get_theme_stylebox(st))
+	b.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
+	return b
+
+
+func _sub_tab(text: String, font: Font) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.toggle_mode = true
+	b.custom_minimum_size = Vector2(0, 11)
+	b.focus_mode = Control.FOCUS_ALL
+	b.add_theme_font_override("font", font)
+	b.add_theme_font_size_override("font_size", 6)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(st, _settings_back_button.get_theme_stylebox(st))
+	b.add_theme_color_override("font_color", Color(1, 1, 1, 0.65))
+	b.add_theme_color_override("font_pressed_color", Color(1, 1, 1, 1))
+	b.add_theme_color_override("font_hover_color", Color(1, 1, 1, 0.9))
+	return b
+
+
+## Ganti tab besar SUARA & LAYAR <-> KONTROL.
+func _show_settings_tab(controls: bool) -> void:
+	_batal_tunggu_tombol()
+	_audio_page.visible = not controls
+	_controls_page.visible = controls
+	_audio_tab.button_pressed = not controls
+	_controls_tab.button_pressed = controls
+	if controls:
+		_refresh_controls()
+
+
+## Ganti sub-tab KEYBOARD <-> GAMEPAD.
+func _show_controls_device(gamepad: bool) -> void:
+	_batal_tunggu_tombol()
+	_controls_gamepad = gamepad
+	_keyboard_sub_tab.button_pressed = not gamepad
+	_gamepad_sub_tab.button_pressed = gamepad
+	_controls_hint.text = (
+		"Klik tombol stik untuk ganti. Esc batal."
+		if gamepad else
+		"Klik slot untuk ganti. Esc batal, Hapus untuk kosongkan."
+	)
+	_refresh_controls()
+
+
+## Perbarui teks semua tombol binding sesuai device & binding sekarang.
+func _refresh_controls() -> void:
+	for aksi in CONTROL_ROWS:
+		var slots: Array = _control_tombol.get(aksi, [])
+		for slot in slots.size():
+			var b: Button = slots[slot]
+			if _controls_gamepad:
+				# Gamepad: 1 tombol dipakai (slot 0), slot 1 disembunyikan.
+				b.visible = slot == 0
+				if slot == 0:
+					b.text = ArenaInput.joy_text(aksi)
+			else:
+				b.visible = true
+				b.text = ArenaInput.slot_text(aksi, slot)
+	_tandai_tombol_tunggu()
+
+
+func _on_binding_slot(aksi: StringName, slot: int) -> void:
+	_menunggu_aksi = aksi
+	_menunggu_slot = slot
+	_tandai_tombol_tunggu()
+
+
+func _tandai_tombol_tunggu() -> void:
+	if _menunggu_aksi == &"":
+		return
+	var slots: Array = _control_tombol.get(_menunggu_aksi, [])
+	var idx := 0 if _controls_gamepad else _menunggu_slot
+	if idx < slots.size():
+		(slots[idx] as Button).text = "..."
+
+
+func _batal_tunggu_tombol() -> void:
+	if _menunggu_aksi == &"":
+		return
+	_menunggu_aksi = &""
+	_refresh_controls()
+
+
+func _on_controls_reset() -> void:
+	ArenaInput.reset_all()
+	_batal_tunggu_tombol()
+	_refresh_controls()
+
+
+## Tangkap tombol baru saat satu slot sedang menunggu (dipanggil dari _input).
+## Mengembalikan true kalau event dipakai untuk rebinding.
+func _controls_tangkap(event: InputEvent) -> bool:
+	if _menunggu_aksi == &"":
+		return false
+	if not event.is_pressed() or event.is_echo() or event is InputEventMouseMotion:
+		return false
+	# Esc batal; Hapus/Backspace mengosongkan slot (khusus keyboard).
+	if event is InputEventKey:
+		var k := event as InputEventKey
+		if k.physical_keycode == KEY_ESCAPE:
+			_batal_tunggu_tombol()
+			return true
+		if not _controls_gamepad and (k.physical_keycode == KEY_DELETE or k.physical_keycode == KEY_BACKSPACE):
+			ArenaInput.set_binding(_menunggu_aksi, _menunggu_slot, null)
+			_menunggu_aksi = &""
+			_refresh_controls()
+			return true
+	var desc := ArenaInput.describe_event(event)
+	if desc.is_empty():
+		return false
+	if _controls_gamepad:
+		# Tab gamepad hanya menerima tombol stik.
+		if String(desc.get("type", "")) != "joy":
+			return false
+		ArenaInput.set_joy_binding(_menunggu_aksi, desc)
+	else:
+		# Tab keyboard menolak tombol stik.
+		if String(desc.get("type", "")) == "joy":
+			return false
+		ArenaInput.set_binding(_menunggu_aksi, _menunggu_slot, desc)
+	_menunggu_aksi = &""
+	_refresh_controls()
+	return true
+
+
 # ------------------------------------------------------------------ input
 
 func _input(event: InputEvent) -> void:
+	# Rebinding kontrol di panel SETTING menyerap tombol berikutnya.
+	if _settings_panel.visible and _menunggu_aksi != &"":
+		if _controls_tangkap(event):
+			get_viewport().set_input_as_handled()
+		return
 	# The launch prompt accepts a click anywhere, so catch it before the GUI.
 	if _phase != Phase.READY:
 		return
