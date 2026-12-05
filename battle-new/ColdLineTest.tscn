@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://ckd1lnt3stcld"]
+
+[ext_resource type="Script" uid="uid://dr20ss5h1mbvl" path="res://battle-new/WeaponTest.gd" id="1"]
+
+[node name="ColdLineTest" type="Node"]
+script = ExtResource("1")
+weapon_path = "res://data/items/cold_line.tres"

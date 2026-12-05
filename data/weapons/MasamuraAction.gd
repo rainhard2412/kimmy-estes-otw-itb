@@ -42,12 +42,27 @@ extends WeaponAction
 @export var fx_scale := 0.9
 ## Jarak gambar dari tengah badan Bara (pixel).
 @export var fx_offset := 16.0
+@export_group("Bunyi")
+## Frame (mulai 1) saat bunyi ancang-ancang tebasan kedua mulai.
+@export var charge_frame := 6
+@export_range(-40.0, 12.0, 0.5) var sfx_volume_db := 0.0
+## Paling banyak sekian bunyi "kena" berbunyi bersamaan: satu tebasan yang
+## mengenai banyak musuh kalau tidak dibatasi jadi bising & keras berlipat.
+@export_range(1, 8, 1) var max_hit_sounds := 2
+@export_group("")
 @export_group("Debug")
 ## Tampilkan hitbox (busur merah) saat menebas. Matikan sebelum rilis.
 @export var show_hitbox := false
 @export_group("")
 
+const SFX_SLASH1 := preload("res://asset/weapon/masamura/masamura-slash-1.ogg")
+const SFX_CHARGE := preload("res://asset/weapon/masamura/masamura-charge.ogg")
+const SFX_HIT := preload("res://asset/weapon/masamura/murasama-hit.ogg")
+const SFX_SLASH2 := preload("res://asset/weapon/masamura/masamura-slash-2.ogg")
+
 var _time := 0.0
+## Frame terakhir yang sudah diproses: bunyi diputar sekali saat frame berganti.
+var _last_frame := 0
 var _running := false
 var _fx: Sprite2D = null
 var _debug: WeaponHitboxDebug = null
@@ -59,6 +74,7 @@ func start(player: ArenaPlayer, dir: Vector2, _button: String) -> bool:
 	if _running or player == null or player.arena == null:
 		return false
 	_time = 0.0
+	_last_frame = 0
 	_running = true
 	_hit = [[], []]
 	if absf(dir.x) > 0.1:
@@ -85,6 +101,14 @@ func tick(player: ArenaPlayer, dt: float) -> void:
 	if player == null or not is_instance_valid(player) or not player.is_alive():
 		stop(player)
 		return
+	if frame != _last_frame:
+		_last_frame = frame
+		if frame == slash1_frames.x:
+			_play_sfx(player, SFX_SLASH1)
+		elif frame == charge_frame:
+			_play_sfx(player, SFX_CHARGE)
+		elif frame == slash2_frames.x:
+			_play_sfx(player, SFX_SLASH2, 1.25)
 	var dir := player.aim_direction()
 	if is_instance_valid(_fx):
 		_fx.texture = ArenaArt.masamura_frame(frame - 1)
@@ -163,4 +187,34 @@ func _hit_arc(player: ArenaPlayer, dir: Vector2, slash: int) -> void:
 		# 0 = musuh sedang kebal (baru muncul): jangan ditandai, boleh kena nanti.
 		if dealt > 0:
 			done.append(e)
+			_play_hit_sfx(player)
 			heal_from(player, dealt, slash1_lifesteal if slash == 0 else slash2_lifesteal)
+
+
+## Bunyi sekali-pakai (pola sama dengan LanceAction): pemutar sendiri per bunyi,
+## jadi bunyi ancang-ancang tidak dipotong tebasan kedua.
+func _play_sfx(player: ArenaPlayer, stream: AudioStream, pitch = 1.0) -> void:
+	if player == null or not is_instance_valid(player) or player.arena == null:
+		return
+	var sp := AudioStreamPlayer.new()
+	sp.pitch_scale = pitch
+	sp.stream = stream
+	sp.volume_db = sfx_volume_db
+	player.arena.fx_layer().add_child(sp)
+	sp.finished.connect(sp.queue_free)
+	sp.play()
+
+
+## Bunyi "kena", kecuali sudah ada `max_hit_sounds` yang sedang berbunyi.
+func _play_hit_sfx(player: ArenaPlayer) -> void:
+	if player != null and is_instance_valid(player) and player.arena != null 			and _hit_sounds_playing(player) < max_hit_sounds:
+		_play_sfx(player, SFX_HIT)
+
+
+## Berapa bunyi "kena" yang masih berbunyi sekarang.
+func _hit_sounds_playing(player: ArenaPlayer) -> int:
+	var n := 0
+	for c: Node in player.arena.fx_layer().get_children():
+		if c is AudioStreamPlayer and (c as AudioStreamPlayer).stream == SFX_HIT 				and (c as AudioStreamPlayer).playing:
+			n += 1
+	return n

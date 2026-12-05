@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://last-bos/tests/shot_last_boss_mode.gd" id="1"]
+
+[node name="ShotLastBossMode" type="Node"]
+script = ExtResource("1")
