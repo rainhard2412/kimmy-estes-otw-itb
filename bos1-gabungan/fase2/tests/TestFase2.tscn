@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+; Tes otomatis Bos 1 Fase 2 "Timira". Scene (bukan cuma script) supaya
+; autoload GameState & SceneManager tersedia seperti saat game berjalan.
+;   godot --headless --path . res://bos1-gabungan/fase2/tests/TestFase2.tscn
+
+[ext_resource type="Script" path="res://bos1-gabungan/fase2/tests/test_fase2.gd" id="1"]
+
+[node name="TestFase2" type="Node"]
+script = ExtResource("1")
