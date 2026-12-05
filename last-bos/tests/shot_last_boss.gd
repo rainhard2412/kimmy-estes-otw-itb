@@ -26,10 +26,10 @@ func _ready() -> void:
 	boss._rock_left = 0.0
 	await shoot("3_batu_planet", 0.45)
 
-	# Skill MATA: bola merah menyembur, lalu mengejar.
+	# Skill MATA: partikel merah mengitari Amora lalu masuk ke mata, baru bola.
 	await use(&"eye")
-	await shoot("4_mata_ancang", 0.5)
-	await shoot("5_mata_bola", 1.3)
+	await shoot("4_mata_ancang", LastBossConfig.SKILL_WINDUP + LastBossConfig.EYE_CHARGE_TIME * 0.5)
+	await shoot("5_mata_bola", 1.0)
 	await shoot("6_mata_mengejar", 1.4)
 	# Buta: paksa supaya terlihat di foto.
 	arena.blind_player(LastBossConfig.BLIND_TIME)
@@ -56,7 +56,8 @@ func _ready() -> void:
 	arena.clear_blind()
 	await use(&"lightning")
 	arena.clear_blind()
-	await shoot("11_petir_tanda", LastBossConfig.SKILL_WINDUP + 0.6)
+	await shoot("11a_petir_pratanda", LastBossConfig.SKILL_WINDUP + LastBossConfig.LIGHTNING_CHARGE_TIME * 0.5)
+	await shoot("11_petir_tanda", LastBossConfig.LIGHTNING_CHARGE_TIME * 0.5 + 0.6)
 	await shoot("12_petir_sambar", 0.45)
 	await shoot("13_petir_lagi", 1.0)
 
@@ -71,10 +72,18 @@ func _ready() -> void:
 	await shoot("18_mata_raksasa", LastBossConfig.SKILL_WINDUP + LastBossConfig.BIGEYE_OPEN + 0.5)
 	await shoot("19_mata_kunci", LastBossConfig.BIGEYE_TRACK - 0.4)
 
-	# Skill baru: LUBANG HITAM.
+	# LUBANG HITAM: Amora lenyap masuk lubang, lubang muncul (map tertekuk),
+	# Amora muncul lagi, laser menembak (jumpscare).
 	await use(&"blackhole")
-	await shoot("20_lubang_bidik", LastBossConfig.SKILL_WINDUP + LastBossConfig.BH_OPEN + 0.5)
+	await shoot("20a_lubang_amora_lenyap", LastBossConfig.SKILL_WINDUP + LastBossConfig.BH_HIDE_TIME * 0.6)
+	await shoot("20_lubang_bidik", LastBossConfig.BH_HIDE_TIME * 0.4 + LastBossConfig.BH_OPEN + 0.5)
 	await shoot("20b_lubang_laser", 0.45)
+
+	# SUPER NOVA: layar hitam-putih + indikator, lalu tiang naik & warna kembali.
+	await wait_idle()
+	await use(&"nova")
+	await shoot("hard_0_nova_hitamputih", LastBossConfig.SKILL_WINDUP + LastBossConfig.NOVA_GRAY_IN + 0.5)
+	await shoot("hard_1_nova_naik", LastBossConfig.NOVA_TELEGRAPH)
 
 	# Teleport: tangkap momen lenyap & muncul.
 	await wait_idle()
@@ -125,6 +134,9 @@ func _ready() -> void:
 	if cine != null:
 		await shoot_at_cine("29_fase3_bangkit", cine, AmoraDefeat.Step.PHASE3,
 			AmoraDefeat.PHASE3_TIME * 0.85)
+		await shoot_at_cine("29a_cutscene_gambar", cine, AmoraDefeat.Step.CUTSCENE, AmoraCutscene.SHOW_TIME * 0.9)
+		await shoot("29b_cutscene_cahaya", AmoraCutscene.SHOW_TIME * 0.1 + AmoraCutscene.SPARK_TIME * 0.8)
+		await shoot("29c_cutscene_membesar", AmoraCutscene.SPARK_TIME * 0.2 + AmoraCutscene.GROW_TIME * 0.5)
 		await shoot_at_cine("30_bara_kabur", cine, AmoraDefeat.Step.FLEE, 0.6)
 		# Lorong: foto tiap jenis serangan saat tanda bahaya & saat menyerang.
 		var got := {}
@@ -135,7 +147,7 @@ func _ready() -> void:
 			for s in cine.chase.strikes():
 				if not is_instance_valid(s):
 					continue
-				var kname: String = ["laser", "aura", "dinding"][s.kind]
+				var kname: String = ["laser", "aura", "dinding", "baris"][s.kind]
 				var key := "%s_%d" % [kname, s.step]
 				if got.has(key):
 					continue

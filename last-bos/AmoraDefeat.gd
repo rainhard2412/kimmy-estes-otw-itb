@@ -7,18 +7,17 @@ extends Node2D
 ## URUTAN (lihat enum Step):
 ##   RISE     waktu berhenti, kamera mundur, Amora membesar & naik, tubuhnya
 ##            perlahan menjadi GALAKSI, rambut & pakaian menjadi MERAH
-##   GRIP     dua tangan raksasa + kubus rubik rangka 3x3 mengelilingi robot
-##            Bara (seperti akan menggenggam, tapi belum tergenggam penuh)
-##   PHASE3   wujud FASE 3 bangkit: membesar lagi (PHASE3_GROW). Kalau pemilik
-##            sudah menaruh asset/LastBoss/fase3.png, gambar itu yang dipakai
-##            (lihat LastBossArt.phase3_texture); kalau belum, wujud galaksi.
-##   FLEE     **BARA KABUR.** Pemain MEMEGANG KONTROL (gerak + dash) tapi
-##            SERANGANNYA DIMATIKAN — arena dipindah ke State.INTRO, dan semua
-##            serangan di BattleArena dijaga `state != State.FIGHT`. Jadi
-##            frustrasi Bara jadi frustrasi pemain: tombol serang tidak berguna,
-##            yang tersisa hanya berlari. Amora melayang mengejar pelan (tidak
-##            melukai). Lolos kalau cukup jauh / sampai tepi arena; kalau waktu
-##            habis Bara kabur sendiri (tidak ada game over — ini jalan cerita).
+##   PHASE3   wujud FASE 3 bangkit: membesar lagi (PHASE3_GROW), gambar
+##            asset/LastBoss/fase3.png (amoraV2) menggantikan wujud galaksi.
+##            HANYA memperlihatkan Amora BERUBAH — tidak ada lagi animasi tangan
+##            raksasa melingkari robot (dihapus atas permintaan pemilik 5 Des
+##            2026 sesi 4).
+##   CUTSCENE gambar "Amora menunjuk gundam" (AmoraCutscene): cahaya lahir di
+##            ujung telunjuknya, membesar sampai menutupi semuanya -> putih.
+##   FLEE     **BARA KABUR** di DIMENSI PUTIH. Pemain MEMEGANG KONTROL (gerak +
+##            dash) tapi SERANGANNYA DIMATIKAN. Lorong berlajur + berbaris
+##            (atas/bawah juga), Amora menembaki dari belakang. Lolos / waktu
+##            habis -> kabur sendiri (tidak ada game over — ini jalan cerita).
 ##   WHITEOUT layar memutih
 ##   WHITE    hening sejenak di DIMENSI PUTIH, lalu selesai (signal `finished`)
 ##
@@ -31,10 +30,9 @@ signal flee_started
 ## Bara berhasil lolos (atau waktunya habis dan dia kabur sendiri).
 signal fled(escaped: bool)
 
-enum Step { RISE, GRIP, PHASE3, FLEE, WHITEOUT, WHITE, DONE }
+enum Step { RISE, PHASE3, CUTSCENE, FLEE, WHITEOUT, WHITE, DONE }
 
 const RISE_TIME := 3.2
-const GRIP_TIME := 3.4
 const PHASE3_TIME := 2.6
 const WHITEOUT_TIME := 1.1
 const WHITE_TIME := 2.0
@@ -59,8 +57,6 @@ var _boss_base_scale := Vector2.ONE
 var _boss_base_pos := Vector2.ZERO
 var _cam_base_zoom := Vector2.ONE
 var _galaxy_mat: ShaderMaterial = null
-## Titik pusat genggaman di layar (sekitar robot Bara).
-var _grip_screen := Vector2.ZERO
 
 ## Sprite gambar fase 3 milik pemilik (null kalau belum ada -> wujud galaksi).
 var _phase3_sprite: Sprite2D = null
@@ -70,6 +66,10 @@ var _phase3_base_scale := Vector2.ONE
 var escaped := false
 ## Lorong kabur berlajur (LastBossChase) selama tahap FLEE.
 var chase: LastBossChase = null
+## Sinematik "Amora menunjuk" (gambar + cahaya telunjuk) selama tahap CUTSCENE.
+var cutscene: AmoraCutscene = null
+## Latar DIMENSI PUTIH selama tahap FLEE (menutupi angkasa).
+var _white_world: ColorRect = null
 
 
 static func make(arena_node: LastBossArena, boss_node: LastBoss) -> AmoraDefeat:
@@ -143,10 +143,10 @@ func _physics_process(delta: float) -> void:
 	match step:
 		Step.RISE:
 			_tick_rise()
-		Step.GRIP:
-			_tick_grip()
 		Step.PHASE3:
 			_tick_phase3()
+		Step.CUTSCENE:
+			_tick_cutscene()
 		Step.FLEE:
 			_tick_flee(delta)
 		Step.WHITEOUT:
@@ -180,18 +180,8 @@ func _tick_rise() -> void:
 		if cam != null:
 			cam.zoom = _cam_base_zoom.lerp(_cam_base_zoom * 0.82, k)
 	if _t >= RISE_TIME:
-		if arena != null and is_instance_valid(arena):
-			arena.sfx().ult()
-			arena.shake_screen(7.0, 0.5)
-		_grip_screen = _player_screen()
-		_enter(Step.GRIP)
-
-
-func _tick_grip() -> void:
-	# Tangan + rubik rangka mengepung (digambar di _draw_overlay). Robot Bara
-	# diguncang sedikit; genggaman berhenti SEBELUM penuh (85%).
-	_grip_screen = _player_screen()
-	if _t >= GRIP_TIME:
+		# Langsung ke wujud sejati: TIDAK ada lagi tangan raksasa yang melingkari
+		# robot Bara — hanya Amora yang berubah.
 		_begin_phase3()
 
 
@@ -237,7 +227,89 @@ func _tick_phase3() -> void:
 	if arena != null and is_instance_valid(arena) and int(_t * 10.0) % 4 == 0:
 		arena.shake_screen(2.0 + 4.0 * k, 0.12)
 	if _t >= PHASE3_TIME:
+		_begin_cutscene()
+
+
+# ------------------------------------------------------------------ SINEMATIK "AMORA MENUNJUK"
+
+## Gambar Amora menunjuk gundam: cahaya lahir di telunjuknya lalu membesar
+## menutupi semuanya. Setelah layar putih penuh, pindah ke DIMENSI PUTIH (kabur).
+func _begin_cutscene() -> void:
+	_enter(Step.CUTSCENE)
+	var ui := _arena_ui()
+	if ui == null:
 		_begin_flee()
+		return
+	cutscene = AmoraCutscene.make()
+	cutscene.z_index = 70
+	ui.add_child(cutscene)
+	cutscene.finished.connect(_on_cutscene_done, CONNECT_ONE_SHOT)
+	if arena != null and is_instance_valid(arena):
+		arena.sfx().ult()
+		arena.show_hint("")
+
+
+func _tick_cutscene() -> void:
+	# Pengaman: kalau node sinematik hilang tanpa sinyal, lanjut saja.
+	if cutscene == null or not is_instance_valid(cutscene):
+		_begin_flee()
+
+
+func _on_cutscene_done() -> void:
+	if step != Step.CUTSCENE:
+		return
+	# Dunia di balik cahaya menjadi DIMENSI PUTIH: latar angkasa ditutup putih.
+	_install_white_world()
+	# Layar sudah putih penuh dari cahaya: lepas sinematik & pudarkan putih UI
+	# supaya lorong di dimensi putih terlihat.
+	if cutscene != null and is_instance_valid(cutscene):
+		var c := cutscene
+		var t := c.create_tween()
+		t.tween_property(c, "modulate:a", 0.0, 0.6)
+		t.tween_callback(c.queue_free)
+	cutscene = null
+	_begin_flee()
+
+
+## Latar DIMENSI PUTIH: ColorRect putih raksasa di DUNIA, di belakang aktor &
+## serangan (z negatif) tapi di depan latar bintang. Jadi Bara, Amora, dan
+## serangan lorong tetap terlihat — hanya angkasanya yang jadi putih.
+func _install_white_world() -> void:
+	if arena == null or not is_instance_valid(arena):
+		return
+	var world := arena.actors_layer().get_parent() if arena.actors_layer() != null else null
+	if world == null:
+		return
+	_white_world = ColorRect.new()
+	var big := 200000.0
+	_white_world.size = Vector2(big, big)
+	_white_world.position = Vector2(-big * 0.5, -big * 0.5)
+	_white_world.color = Color(0.93, 0.94, 0.97, 1.0)
+	_white_world.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_white_world.z_index = -50
+	world.add_child(_white_world)
+	world.move_child(_white_world, mini(1, world.get_child_count() - 1))
+
+
+## Sedang di DIMENSI PUTIH (tes)?
+func in_white_dimension() -> bool:
+	return _white_world != null and is_instance_valid(_white_world)
+
+
+## Node yang dipasang DI LUAR node ini (latar putih di dunia, sinematik di UI)
+## harus ikut dibuang — kalau tidak, mode ULANG DARI AWAL meninggalkan dunia
+## putih & gambar sinematik menempel di arena baru.
+func _exit_tree() -> void:
+	if _white_world != null and is_instance_valid(_white_world):
+		_white_world.queue_free()
+	_white_world = null
+	if cutscene != null and is_instance_valid(cutscene):
+		cutscene.queue_free()
+	cutscene = null
+	if _overlay != null and is_instance_valid(_overlay):
+		_overlay.queue_free()
+	if _white != null and is_instance_valid(_white):
+		_white.queue_free()
 
 
 # ------------------------------------------------------------------ BARA KABUR (lorong berlajur)
@@ -323,13 +395,7 @@ func _player_screen() -> Vector2:
 
 ## Semua digambar di ruang layar (overlay ada di CanvasLayer UI).
 func _draw_overlay() -> void:
-	if step == Step.GRIP:
-		_draw_grip(_overlay)
-	elif step == Step.PHASE3 and _t < PHASE3_TIME * 0.5:
-		# Genggaman pecah saat wujud sejati bangkit: tangan & rubik memudar.
-		_overlay.modulate.a = 1.0 - _t / (PHASE3_TIME * 0.5)
-		_draw_grip(_overlay)
-	elif step == Step.FLEE:
+	if step == Step.FLEE:
 		_overlay.modulate.a = 1.0
 		_draw_flee_vignette(_overlay)
 
@@ -351,67 +417,7 @@ func _draw_flee_vignette(c: CanvasItem) -> void:
 		c.draw_rect(Rect2(0.0, 0.0, w, size.y), col)
 		c.draw_rect(Rect2(size.x - w, 0.0, w, size.y), col)
 
-
-## Dua tangan raksasa + kubus rubik rangka 3x3 mengelilingi robot, "seperti akan
-## menggenggam tapi belum tergenggam". Ukuran membesar lalu berhenti di 85%.
-func _draw_grip(c: CanvasItem) -> void:
-	var k := _ease_out(clampf(_t / (GRIP_TIME * 0.6), 0.0, 1.0)) * 0.85
-	var center := _grip_screen
-	var spin := _total * 0.6
-	var reach := lerpf(130.0, 54.0, k)   # tangan menutup dari luar ke dalam
-
-	# Kubus rubik rangka 3x3 (proyeksi isometrik sederhana) berputar di sekeliling.
-	_draw_rubik(c, center, lerpf(70.0, 40.0, k), spin, k)
-
-	# Dua tangan raksasa (kiri-bawah & kanan-atas), jari-jari melengkung ke dalam.
-	var red := Color(0.9, 0.1, 0.14)
-	var glow := Color(1.0, 0.35, 0.3, 0.5)
-	_draw_hand(c, center + Vector2(-reach, reach * 0.7), 0.6, k, red, glow)
-	_draw_hand(c, center + Vector2(reach, -reach * 0.7), 0.6 + PI, k, red, glow)
-
-
-func _draw_rubik(c: CanvasItem, center: Vector2, radius: float, spin: float, k: float) -> void:
-	# Kubus 3x3 rangka dalam proyeksi miring, berputar pelan.
-	var a := 0.35 + 0.4 * k
-	var col := Color(0.75, 0.85, 1.0, a)
-	var ax := Vector2(cos(spin), sin(spin) * 0.5) * radius
-	var ay := Vector2(cos(spin + TAU / 3.0), sin(spin + TAU / 3.0) * 0.5) * radius
-	var az := Vector2(0.0, -radius * 0.9)
-	# 4 garis rusuk utama per sumbu untuk kisi 3x3 (cukup untuk kesan kubus).
-	for i in 4:
-		var f := lerpf(-1.0, 1.0, float(i) / 3.0)
-		# bidang depan: garis sejajar ax & ay
-		c.draw_line(center + ax * -1.0 + ay * f + az, center + ax * 1.0 + ay * f + az, col, 1.0)
-		c.draw_line(center + ay * -1.0 + ax * f + az, center + ay * 1.0 + ax * f + az, col, 1.0)
-		# rusuk kedalaman
-		c.draw_line(center + ax * f + ay * -1.0 - az, center + ax * f + ay * -1.0 + az, Color(col, a * 0.6), 1.0)
-	# Simpul bercahaya di 8 sudut.
-	for sx in [-1.0, 1.0]:
-		for sy in [-1.0, 1.0]:
-			for sz in [-1.0, 1.0]:
-				var corner: Vector2 = center + ax * float(sx) + ay * float(sy) + az * float(sz)
-				c.draw_circle(corner, 1.6, Color(1.0, 0.9, 0.7, a))
-
-
-func _draw_hand(c: CanvasItem, at: Vector2, rot: float, k: float, red: Color, glow: Color) -> void:
-	# Telapak + 5 jari melengkung ke pusat (digayakan, bukan realistis). Jari
-	# "belum tergenggam": ujungnya berhenti sebelum menutup.
-	var scale := lerpf(26.0, 40.0, k)
-	var close := k   # 0 terbuka, 1 menggenggam (dibatasi 0.85 di pemanggil)
-	# Telapak.
-	var palm := at
-	c.draw_circle(palm, scale * 0.55, glow)
-	c.draw_circle(palm, scale * 0.42, red)
-	# 5 jari.
-	for i in 5:
-		var spread := lerpf(-0.9, 0.9, float(i) / 4.0)
-		var base_ang := rot + spread
-		var len_f := scale * (1.5 if i == 2 else (1.2 if i == 1 or i == 3 else 0.9))
-		var curl := lerpf(0.1, 1.1, close)
-		var p0 := palm + Vector2.from_angle(base_ang) * scale * 0.4
-		var p1 := p0 + Vector2.from_angle(base_ang) * len_f * 0.6
-		var p2 := p1 + Vector2.from_angle(base_ang + curl) * len_f * 0.5
-		c.draw_line(palm, p0, red, scale * 0.16)
-		c.draw_line(p0, p1, red, scale * 0.14)
-		c.draw_line(p1, p2, red, scale * 0.12)
-		c.draw_circle(p2, scale * 0.07, Color(1.0, 0.5, 0.4))
+# Catatan: animasi TANGAN RAKSASA + kubus rubik yang melingkari robot Bara
+# (dulu tahap GRIP, fungsi _draw_grip/_draw_rubik/_draw_hand) DIHAPUS atas
+# permintaan pemilik 5 Des 2026 sesi 4: setelah Amora kalah, yang diperlihatkan
+# hanya Amora BERUBAH, lalu langsung sinematik "Amora menunjuk" (AmoraCutscene).

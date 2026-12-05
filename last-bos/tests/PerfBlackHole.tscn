@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+; Ukur lag skill lubang hitam.
+;   godot --path . res://last-bos/tests/PerfBlackHole.tscn
+
+[ext_resource type="Script" path="res://last-bos/tests/perf_blackhole.gd" id="1"]
+
+[node name="PerfBlackHole" type="Node"]
+script = ExtResource("1")

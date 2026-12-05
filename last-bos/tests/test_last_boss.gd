@@ -13,7 +13,7 @@ extends Node
 ##   - HP habis -> MENANG, battle_finished terkirim sekali, buta & root dibersihkan
 ## Tes ini hanya membaca last-bos/ dan battle-new/ — tidak mengubah apa pun.
 
-const ArenaScene := preload("res://last-bos/LazstBossArena.tscn")
+const ArenaScene := preload("res://last-bos/LastBossArena.tscn")
 
 var failures := 0
 var checks := 0
@@ -450,7 +450,7 @@ func test_defeat_cinematic() -> void:
 		await kill_arena(a)
 		return
 	check(cine.step == AmoraDefeat.Step.RISE, "mulai di tahap RISE (membesar + jadi galaksi)")
-	# Tunggu sampai tahap GRIP (tangan + rubik).
+	# Tahap GRIP (tangan melingkari robot) sudah DIHAPUS; yang dicek: CUTSCENE.
 	var saw_grip := false
 	var saw_white := false
 	var saw_phase3 := false
@@ -471,7 +471,7 @@ func test_defeat_cinematic() -> void:
 			break
 		if a.boss.rig.scale.length() > base_scale.length() * 1.5:
 			grew = true
-		if cine.step == AmoraDefeat.Step.GRIP:
+		if cine.step == AmoraDefeat.Step.CUTSCENE:
 			saw_grip = true
 		if cine.step == AmoraDefeat.Step.PHASE3:
 			saw_phase3 = true
@@ -503,7 +503,7 @@ func test_defeat_cinematic() -> void:
 		if cine.step == AmoraDefeat.Step.WHITE:
 			saw_white = true
 	check(grew, "Amora membesar (wujud Aeon mengintimidasi)")
-	check(saw_grip, "tahap GRIP: tangan raksasa + rubik mengelilingi robot")
+	check(saw_grip, "tahap CUTSCENE: Amora menunjuk, cahaya telunjuk menutupi layar")
 	check(saw_phase3, "tahap PHASE3: wujud sejati bangkit")
 	check(phase3_scale >= LastBossConfig.PHASE3_GROW * 0.9,
 		"wujud fase 3 jauh lebih besar (%.1fx dari badan biasa)" % phase3_scale)
@@ -1174,6 +1174,8 @@ func test_combo_numbers() -> void:
 	for s: StringName in LastBossConfig.COMBO_POOL:
 		check(s != &"sweep" and s != &"planet",
 			"kombo tidak memakai skill yang memindahkan bos (%s)" % s)
+	check(not LastBossConfig.COMBO_POOL.has(&"nova"),
+		"SUPER NOVA hanya keluar SENDIRIAN (tidak bisa disummon mata/portal)")
 
 
 ## force_combo = 1 -> skill kedua benar-benar berjalan bersamaan.

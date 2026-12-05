@@ -3,6 +3,58 @@
 Catatan serah-terima. Kalau sesi Claude hilang, bilang:
 **"lanjutin bos terakhir di folder last-bos, baca CATATAN.md"**
 
+## Permintaan pemilik 5 Des 2026 (sesi 4) — SKILL TANPA NAMA + ABA-ABA
+
+Pemilik: *"skill-nya sekarang sudah tidak ada namanya, jadi skill ya langsung
+skill. Tetapi setiap skill ada loading-nya dulu atau gerakan dulu sebelum
+skill."*
+
+**1. Nama skill dibuang.** Banner "JURUS SERIBU MATA!" dll dihapus
+(`SKILL_BANNER` hilang dari `LastBoss.gd`), dan SOROTAN besar nama skill di HUD
+dipadamkan (`LastBossHud._process` menulis `_move_call_left = 0`). Yang tersisa:
+**chip kecil** di bawah bar HP (pilihan pemilik). Banner cerita (kemarahan,
+berubah wujud) tetap ada.
+
+**2. Tiap skill punya ABA-ABA / LOADING** sebelum bahayanya keluar
+(`LastBoss._prelude`, angkanya di bagian "ABA-ABA / LOADING" di
+`LastBossConfig.gd`):
+
+| Skill | Aba-aba |
+|---|---|
+| **MATA** | **Partikel merah mengitari Amora lalu TERHISAP ke matanya** (`LastBossFx.eye_charge`), baru bola keluar. `EYE_CHARGE_TIME` 0,75 dtk. |
+| **LUBANG HITAM** | Amora **LENYAP tersedot "masuk ke lubang"** (`_hide_into_hole`, kebal & tak terlihat), lubang muncul dengan aba-abanya, lalu Amora **MUNCUL LAGI** (`_reveal`) tepat saat lubang terbuka. |
+| **PETIR** | **Kilat-kilat kecil menyambar dulu** di sekitar Bara (`lightning_charge`, memakai gambar pemilik `efekSerangan/efek1-3.png`), baru jaring sinar besar. Sengaja pendek (0,6 dtk). |
+| **SUPER NOVA** | **Layar player jadi HITAM-PUTIH** (`shaders/gray_world.gdshader`), indikator tiang terlihat jelas, lalu saat tiang **NAIK** hitam-putihnya hilang (`SuperNova._erupt` memanggil `set_gray(0)`). |
+| **LASER** & **MATA RAKSASA** | **Tidak diubah** (pemilik: "samakan saja seperti sebelumnya"). |
+
+**3. LUBANG HITAM: MENEKUK MAP + anti-lag + jumpscare.**
+- **Menekuk map** seperti lubang hitam asli: `shaders/black_hole_lens.gdshader`
+  membaca layar (BackBufferCopy) dan menarik+memelintir gambarnya ke pusat
+  lubang — latar bintang, Bara, dan serangan lain semuanya ikut tertekuk.
+- **SATU pass untuk SEMUA lubang** (array `holes[8]` di shader). Penting: kalau
+  tiap lubang punya pass sendiri, 3 lubang saat marah = 3 kali membaca layar
+  (mahal). Lubang melapor tiap frame lewat `arena.bend_space()`.
+- **Anti-lag:** badan lubang sekarang **SATU sprite** (`portalblackhole.png`,
+  gambar pemilik) yang cukup diputar/diskalakan. Versi lama menggambar ulang
+  poligon korona 28 titik + 3 busur + beberapa lingkaran lewat `_draw` TIAP
+  FRAME untuk tiap lubang. `_draw` sekarang hanya garis bidik / laser / cincin
+  runtuh, dan `_needs_draw()` melewatkan redraw saat tidak ada yang berubah.
+- **JUMPSCARE:** saat laser menembak, layar **tiba-tiba GELAP** lalu langsung
+  balik normal (`arena.jumpscare`, `BH_JUMPSCARE_DARK` 0,09 dtk).
+
+**4. SUPER NOVA hanya keluar SENDIRIAN.** `nova` dihapus dari `COMBO_POOL`, jadi
+MATA/PORTAL tidak bisa mensummonnya (animasi hitam-putihnya tidak masuk akal
+kalau tumpang tindih). Dijaga tes.
+
+**5. FASE 3 dirombak** — lihat bagian "FASE 3" di bawah.
+
+**Efek seluruh layar** diurus satu node: **`LastBossScreenFx.gd`** (lensa lubang
+hitam, hitam-putih, jumpscare). Ketiganya butuh membaca layar, dan menyalin
+layar itu mahal — jadi hanya ADA SATU `BackBufferCopy`, dipakai bersama, dan
+seluruh rantai **dimatikan saat tidak ada efek** (`_refresh_active`). Dipasang di
+CanvasLayer 1 (di atas dunia, DI BAWAH HUD yang dinaikkan ke layer 5), supaya
+bar HP & slot skill **tidak** ikut tertekuk/abu-abu.
+
 ## Cara main / cek
 
 | Apa | Cara |
@@ -75,12 +127,51 @@ waktu terkunci (1,5 dtk) cukup untuk berjalan keluar zona mematikan (butuh ~1,0
 dtk), jadi reaksi cepat = selamat, ragu-ragu = tumbang. Bolanya memakai sprite
 asteroid `large` yang sudah ada; zona, bayangan, ledakan, dan kawah digambar kode.
 
-**FASE 3 — AMORA SEJATI + BARA KABUR** (`AmoraDefeat.gd`). Saat HP Amora habis
-dia **TIDAK mati**. Urutan (enum `Step`): `RISE` (membesar, tubuh jadi galaksi
-lewat shader, rambut merah) → `GRIP` (tangan raksasa + kubus rubik mengepung
-robot) → `PHASE3` (**wujud sejati bangkit**, membesar lagi sampai `PHASE3_GROW`
-3,2× badan biasa) → `FLEE` (**Bara kabur**) → `WHITEOUT` → `WHITE` → selesai
+**FASE 3 — AMORA SEJATI + CUTSCENE + BARA KABUR** (`AmoraDefeat.gd`). Saat HP
+Amora habis dia **TIDAK mati**. Urutan (enum `Step`), dirombak 5 Des 2026 sesi 4:
+
+`RISE` (membesar, tubuh jadi galaksi lewat shader) → `PHASE3` (**wujud sejati
+bangkit**, gambar `asset/LastBoss/fase3.png` menggantikan wujud galaksi, membesar
+sampai `PHASE3_GROW` 3,2×) → `CUTSCENE` (**gambar Amora menunjuk**) → `FLEE`
+(**Bara kabur di DIMENSI PUTIH**) → `WHITEOUT` → `WHITE` → selesai
 (`finished` → arena MENANG seperti biasa).
+
+**Tahap `GRIP` DIHAPUS** (pemilik: *"animasi tangan yang melingkari player hilang,
+tetapi hanya memperlihatkan Amora berubah"*). Fungsi `_draw_grip`/`_draw_rubik`/
+`_draw_hand` dibuang.
+
+**`CUTSCENE` — `AmoraCutscene.gd`** (pemilik: *"di telunjuknya nanti muncul cahaya,
+habis itu cahayanya membesar hingga menutupi semuanya, baru pindah dimensi ke
+putih putih"*):
+- Gambar `asset/LastBoss/fase3_cutscene.jpeg` (Amora raksasa menunjuk gundam
+  kecil) masuk + zoom halus ke arah telunjuk (`SHOW`).
+- **Cahaya lahir di ujung telunjuk** (`SPARK`): titik putih berdenyut + kilau
+  bintang 4 sudut. Titiknya `FINGER_UV` (0.506, 0.60) — dihitung ulang mengikuti
+  potongan `STRETCH_KEEP_ASPECT_COVERED` (`finger_screen()`), jadi cahayanya
+  selalu tepat di jari meski ukuran layar berubah.
+- **Cahaya MEMBESAR sampai menutupi semuanya** (`GROW`) → putih penuh.
+- Lalu **DIMENSI PUTIH**: `_install_white_world()` memasang ColorRect putih
+  raksasa di `_world` (z −50), jadi angkasanya putih tapi Bara, Amora & serangan
+  lorong tetap terlihat.
+
+**`FLEE` — lorong kabur LEBIH SULIT: lajur + BARIS** (pemilik: *"player bukan
+hanya kanan kiri tapi bisa naik turun juga untuk menghindari serangannya"*).
+- Dulu 5 lajur saja (kiri/kanan). Sekarang kisi **LANES 5 × ROWS 3**:
+  kiri/kanan pindah **lajur**, **ATAS/BAWAH pindah BARIS** (`ROW_GAP` 46 px),
+  dash melompat **dua petak** ke arah yang ditekan.
+- **Serangan baru `Kind.ROW`**: pita MENDATAR menutup satu/dua **baris** — harus
+  naik/turun. `AURA` sekarang meledak di satu **petak** (lajur × baris), bukan
+  satu lajur penuh.
+- **Keadilan tetap dijaga** (lihat aturan di bawah): `_pick_lanes` **dan**
+  `_pick_rows` selalu menyisakan petak aman yang terjangkau (±2).
+- **Kamera mengikuti GARIS DASAR lorong (`baseline_y()`), bukan Bara.** Ini
+  penting: kalau kamera mengikuti Bara, perpindahan baris tidak terlihat sama
+  sekali di layar. Karena itu semua serangan juga dipaku ke garis dasar, bukan ke
+  ketinggian Bara (kalau mengikuti Bara, naik/turun tidak menghindari apa pun).
+- **Portal kabur** `efekSerangan/portalkaburfase3.png` muncul di ujung lorong di
+  paruh akhir dan mendekat — pemain melihat ke mana dia berlari.
+- Warna lorong **digelapkan** untuk dimensi putih (`white_dimension`): garis
+  terang lama tidak terlihat di latar putih.
 
 Fase `FLEE` (`FLEE_PLAYER_CONTROL = true`): **pemain tetap memegang kontrol**
 (gerak + dash) tapi **semua serangan dimatikan** — arena pindah ke `State.INTRO`,
@@ -93,11 +184,10 @@ atau sampai tepi arena; kalau `FLEE_TIME` (7 dtk) habis, Bara kabur sendiri (tid
 ada game over — ini jalan cerita). `FLEE_PLAYER_CONTROL = false` = sinematik murni
 (Bara langsung kabur sendiri).
 
-**Gambar fase 3 dari pemilik:** taruh di `asset/LastBoss/fase3.png` (latar
-transparan, pusat gambar = pusat badan). Otomatis dipakai menggantikan wujud
-galaksi — lihat `LastBossArt.phase3_texture()` dan `PHASE3_HEIGHT`. Selama file
-belum ada, fase 3 memakai wujud galaksi dari gambar idle + shader. Logika tidak
-perlu diubah saat gambar datang.
+**Gambar fase 3 dari pemilik:** `asset/LastBoss/fase3.png` = **salinan
+`amoraV2.png`** (5 Des 2026 sesi 4 — pemilik menyebut "amora v3" tapi file v3 tidak
+ada di repo; pemilik setuju memakai amoraV2). Kalau v3 datang, **cukup timpa
+`fase3.png`** — tidak perlu ubah kode (`LastBossArt.phase3_texture()`).
 
 ## Isi folder
 
