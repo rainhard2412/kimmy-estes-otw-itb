@@ -63,7 +63,7 @@ const RADIO := Bab3Sfx.RADIO
 const REAKTOR := Bab3Sfx.REAKTOR
 const GEMERETAK := Bab3Sfx.GEMERETAK
 const HANTAM := Bab3Sfx.HANTAM
-const RAUNGAN := Bab3Sfx.RAUNGAN
+const RAUNGAN := "res://asset/SFX/mandate/portal tp.ogg"
 
 ## Kalau file bab4 hilang: bunyi Bab 3 yang paling dekat.
 const PENGGANTI := {
