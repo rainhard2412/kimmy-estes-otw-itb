@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://o4s01dyuatom" path="res://battle-new/tests/shot_mandate_p2.gd" id="1"]
+
+[node name="ShotMandateP2" type="Node2D"]
+script = ExtResource("1")

@@ -348,9 +348,8 @@ func tes_alur() -> void:
 	if pn == null:
 		return
 	periksa(GameSave.muat().get("beat") == Bab4.PENUTUP, "titik simpan: penutup")
-	periksa(pn._ilustrasi.texture == null, "penutup: bingkai ilustrasi KOSONG (tanpa gambar)")
-	periksa(pn._placeholder.visible and pn._placeholder.text.contains("Area Ilustrasi Ending"),
-		"penutup: placeholder '[Area Ilustrasi Ending: ...]' terlihat")
+	periksa(pn._ilustrasi.texture != null, "penutup: ilustrasi ending terpasang")
+	periksa(not pn._placeholder.visible, "penutup: placeholder tersembunyi")
 	periksa(pn._bingkai is PanelContainer, "penutup: bingkai berupa PanelContainer")
 	periksa(pn._kutipan.text.contains("a single seed remembers how to bloom"), "penutup: kutipan benar")
 	periksa(pn._penutup.text.contains("Chapter 4") and pn._penutup.text.contains("End of Wijayakusuma"),

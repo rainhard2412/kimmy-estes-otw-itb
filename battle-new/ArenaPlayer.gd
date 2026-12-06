@@ -38,6 +38,10 @@ var facing := Vector2.RIGHT
 var guarding := false
 ## Tahan tombol sprint = melaju lebih cepat, selama apa pun (tanpa stamina).
 var sprinting := false
+## true = kendali DICABUT: input gerak/dash/senjata diabaikan dan Bara tidak
+## bergerak sendiri. Dipakai ganti dimensi Mandate fase 2, yang memindahkannya
+## dengan tween. Kebal diurus pemanggil (grant_invuln).
+var controls_locked := false
 
 ## Cooldown sisa, dalam detik waktu dunia.
 var cd_attack := 0.0
@@ -99,6 +103,15 @@ func _physics_process(delta: float) -> void:
 	_state_time += dt
 	_cool_down(dt)
 	_regen_mana(dt)
+	# Kendali dicabut (ditarik ke dimensi lain): posisi diatur tween pemanggil,
+	# jadi jangan bergerak sendiri dan jangan jalankan aksi apa pun.
+	if controls_locked:
+		velocity = Vector2.ZERO
+		knock = Vector2.ZERO
+		_invuln = maxf(_invuln - dt, 0.0)
+		rig.time_scale = time_scale()
+		_update_lean(dt)
+		return
 	_tick_weapons(dt)
 
 	match state:
@@ -204,7 +217,7 @@ func _mouse_direction() -> Vector2:
 # ------------------------------------------------------------------ dash
 
 func try_dash() -> bool:
-	if state != State.FREE or cd_dash > 0.0 or not is_alive():
+	if controls_locked or state != State.FREE or cd_dash > 0.0 or not is_alive():
 		return false
 	var dir := _move_input()
 	if dir == Vector2.ZERO:
@@ -311,6 +324,8 @@ func cancel_weapons() -> void:
 ## Tembak musuh terdekat (atau pakai senjata LMB kalau ada).
 ## Mengembalikan true kalau benar-benar menyerang.
 func try_attack() -> bool:
+	if controls_locked:
+		return false
 	if _actions.has("lmb"):
 		return _use_weapon("lmb")
 	if not is_alive() or cd_attack > 0.0:
@@ -356,6 +371,8 @@ func nearest_enemy(range_limit := 1e9) -> ArenaActor:
 # ------------------------------------------------------------------ skill 1 (bidik manual)
 
 func try_skill1() -> bool:
+	if controls_locked:
+		return false
 	if _actions.has("rmb"):
 		return _use_weapon("rmb")
 	if state != State.FREE or not is_alive() or cd_skill1 > 0.0:
@@ -407,12 +424,14 @@ func _process_skill1(dt: float) -> void:
 
 ## Ultimate dari senjata slot ULT (mis. tebasan beruntun), bukan drum.
 func try_ult_weapon() -> bool:
+	if controls_locked:
+		return false
 	return _use_weapon("ult")
 
 
 ## Bisa dipakai? (mana & cooldown siap)
 func can_ult() -> bool:
-	return is_alive() and state == State.FREE and cd_ult <= 0.0 and mana >= ArenaConfig.ULT_MANA
+	return not controls_locked and is_alive() and state == State.FREE and cd_ult <= 0.0 and mana >= ArenaConfig.ULT_MANA
 
 
 ## Mulai ancang-ancang: Bara mengambang aman, arena membuka minigame drum.

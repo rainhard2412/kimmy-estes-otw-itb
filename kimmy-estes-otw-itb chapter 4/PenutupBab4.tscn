@@ -1,10 +1,11 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 ; LAYAR PENUTUP BAB 4: bingkai ilustrasi KOSONG (tanpa gambar AI) + kutipan.
 ; Rekan tim: isi properti Texture pada  Bingkai/Isi/Ilustrasi  (TextureRect)
 ; dengan gambar ending manual; placeholder akan hilang sendiri.
 
 [ext_resource type="Script" path="res://kimmy-estes-otw-itb chapter 4/PenutupBab4.gd" id="1_penutup"]
+[ext_resource type="Texture2D" path="res://asset/ending.png" id="2_ending"]
 
 [sub_resource type="StyleBoxFlat" id="Bingkai_style"]
 bg_color = Color(0.05, 0.06, 0.1, 1)
@@ -67,6 +68,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+texture = ExtResource("2_ending")
 expand_mode = 1
 stretch_mode = 6
 

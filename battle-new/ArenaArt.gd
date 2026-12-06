@@ -406,6 +406,14 @@ const MANDATE_PUPIL := preload("res://asset/mandate-of-heaven/Pupil.png")
 ## Retakan kecil (kisi 4x2, 5 frame: 1-4 membuka, 5 = celah hitam) dan tentakel.
 const MANDATE_FRACTURES := preload("res://asset/mandate-of-heaven/mini-fractures.png")
 const MANDATE_TENTACLE := preload("res://asset/mandate-of-heaven/tentakel.png")
+## Fase 2: wujud pecah (ganti dimensi), badan diam & dash (hitam / putih = warna
+## terbalik), dan bola tepi.
+const MANDATE_P2_INTRO := preload("res://asset/mandate-of-heaven/phase2intro.png")
+const MANDATE_P2_STATIONARY_BLACK := preload("res://asset/mandate-of-heaven/blackstationary.png")
+const MANDATE_P2_STATIONARY_WHITE := preload("res://asset/mandate-of-heaven/whitestationary.png")
+const MANDATE_P2_DASH_BLACK := preload("res://asset/mandate-of-heaven/blackdashing.png")
+const MANDATE_P2_DASH_WHITE := preload("res://asset/mandate-of-heaven/whitedashing.png")
+const MANDATE_P2_EDGEBALL := preload("res://asset/mandate-of-heaven/edgeball.png")
 
 
 ## Satu pose Gundam sebagai frame PoseAnimator. Potongan AtlasTexture dibuat

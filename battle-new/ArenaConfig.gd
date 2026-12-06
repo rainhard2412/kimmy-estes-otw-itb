@@ -505,10 +505,9 @@ const MANDATE_SFX_LASER_DB := 0.0
 # --- Mandate: rentetan retakan kecil (setelah pecah) ---
 ## Retakan kecil mulai terbuka sekian detik setelah pecah (layar putih sudah reda).
 const MANDATE_BATCH_DELAY := 1.2
-## HP (bagian dari maks) di bawah/sama dengan ini = fase 2: tiap rentetan 50:50
-## laser / tentakel. Sebelumnya hanya laser.
-const MANDATE_PHASE2_HP := 0.5
-const MANDATE_PHASE2_TENTACLE_CHANCE := 0.5
+## Peluang tiap rentetan jadi tentakel (sisanya laser). Berlaku sejak rentetan
+## pertama (tidak lagi digerbang HP).
+const MANDATE_TENTACLE_CHANCE := 0.5
 ## Lebar celah (frame 5) di layar (px).
 const MANDATE_FRACTURE_SIZE := 64.0
 ## Membuka (frame 1 -> 5) dan menutup (5 -> 1) (detik).
@@ -568,6 +567,94 @@ const MANDATE_TENTACLE_PEEK := 5.0
 ## Kena pukul biasa (dash MENYELAMATKAN).
 const MANDATE_TENTACLE_DAMAGE := 9
 const MANDATE_TENTACLE_KNOCKBACK := 150.0
+
+# --- Mandate FASE 2 (setelah HP habis pertama kali; MandatePhase2.gd) ---
+## Urutan tetap: edgeball -> dash -> laser barrage -> ulang. Tiap pergantian
+## serangan = "ganti dimensi" penuh: kaca pecah + phase2intro, Bara ditarik ke
+## pusat (tanpa kendali), kamera zoom + layar hitam, latar ganti, dimensi kosong
+## sebentar. Selama ganti dimensi Bara KEBAL dan Mandate tidak bisa dilukai.
+## Ganti dimensi: tarikan Bara ke pusat (detik), zoom kamera (x zoom normal).
+const MANDATE_P2_PULL_TIME := 1.0
+const MANDATE_P2_ZOOM := 2.0
+## Layar hitam: naik, tahan (latar ganti di sini), turun (detik).
+const MANDATE_P2_BLACK_IN := 0.5
+const MANDATE_P2_BLACK_HOLD := 0.3
+const MANDATE_P2_BLACK_OUT := 0.4
+## Dimensi kosong setelah layar hitam, sebelum serangan dimulai (detik).
+const MANDATE_P2_EMPTY_TIME := 1.0
+## Lebar gambar phase2intro di layar (px) saat ganti dimensi.
+const MANDATE_P2_INTRO_SIZE := 400.0
+## Latar: lama cross-fade antar mode shader (detik).
+const MANDATE_P2_BG_FADE := 0.25
+
+# --- Mandate fase 2: EDGEBALL (latar kaleidoskop) ---
+## Dua bola terkunci di kiri & kanan, setinggi tengah arena (px dari tepi).
+const MANDATE_P2_ORB_INSET := 90.0
+## Tinggi bola di layar (px) dan radius badannya untuk serangan Bara.
+const MANDATE_P2_ORB_SIZE := 90.0
+const MANDATE_P2_ORB_RADIUS := 32.0
+## Jumlah proyektil per serangan (acak) dan jeda antar kemunculan (detik).
+const MANDATE_P2_PROJ_COUNT := Vector2i(10, 14)
+const MANDATE_P2_PROJ_INTERVAL := 0.5
+## Muncul dari latar (tumbuh, gelap, TIDAK melukai), lalu melambat sampai diam.
+const MANDATE_P2_PROJ_EMERGE := 0.8
+const MANDATE_P2_PROJ_SETTLE := 0.4
+## Laju awal saat menetap (px/detik, arah acak) dan laju merayap ke bola.
+const MANDATE_P2_PROJ_DRIFT := 60.0
+const MANDATE_P2_PROJ_CRAWL := 40.0
+## Radius proyektil (= hitbox; bintang Cradle diskalakan ke ini) & warnanya.
+const MANDATE_P2_PROJ_RADIUS := 7.0
+const MANDATE_P2_PROJ_TINT := Color(0.35, 0.6, 1.0)
+## Skala & kegelapan saat baru muncul dari latar (0 = sejauh-jauhnya).
+const MANDATE_P2_PROJ_START_SCALE := 0.1
+const MANDATE_P2_PROJ_FAR_DARK := 0.25
+## Kena pukul biasa (dash MENYELAMATKAN). Sekali kena lalu lenyap.
+const MANDATE_P2_PROJ_DAMAGE := 7
+const MANDATE_P2_PROJ_KNOCKBACK := 100.0
+## Proyektil muncul paling dekat sejauh ini dari tepi arena (px).
+const MANDATE_P2_PROJ_MARGIN := 40.0
+
+# --- Mandate fase 2: DASH (latar garis terpelintir) ---
+## Tiga kali dash. Tiap dash: garis peringatan lewat Bara, arah TERKUNCI.
+const MANDATE_P2_DASH_COUNT := 3
+## Lebar gambar blackdashing di layar (px) — sedikit lebih besar dari fase 1.
+const MANDATE_P2_DASH_SIZE := 440.0
+## Setengah lebar daerah kena dash (px). Menembus kebal dash (keluar lajur!).
+const MANDATE_P2_DASH_HALF_WIDTH := 70.0
+## Lama garis peringatan sebelum menerjang (detik) dan laju terjangan (px/detik).
+const MANDATE_P2_DASH_TELEGRAPH := 0.9
+const MANDATE_P2_DASH_SPEED := 900.0
+## Mulai sejauh ini di luar layar (px). Dash 1-2 berhenti sejauh ini DI DALAM
+## tepi seberang (pecah + balik warna di situ); dash terakhir keluar layar.
+const MANDATE_P2_DASH_OFFSCREEN := 300.0
+const MANDATE_P2_DASH_END_INSET := 120.0
+## Jeda setelah pecah sebelum dash berikutnya (detik).
+const MANDATE_P2_DASH_GAP := 0.7
+## Ukuran retakan frame 5 yang dicap di ujung dash (px).
+const MANDATE_P2_DASH_STAMP_SIZE := 160.0
+const MANDATE_P2_DASH_DAMAGE := 14
+const MANDATE_P2_DASH_KNOCKBACK := 220.0
+
+# --- Mandate fase 2: LASER BARRAGE (latar pusaran derau biru tua) ---
+## Mandate "ke latar": blackstationary diperkecil & digelapkan, X = X Bara
+## setiap frame, tinggi tetap. Hitbox ikut skala gambar.
+const MANDATE_P2_BODY_SIZE := 160.0
+const MANDATE_P2_BODY_RADIUS := 55.0
+## Skala "jauh" saat di latar (x ukuran badan) dan kegelapannya.
+const MANDATE_P2_BACK_SCALE := 0.55
+const MANDATE_P2_BACK_DARK := 0.6
+## Tinggi badan di latar (px dari atas arena) dan lama terbang ke latar (detik).
+const MANDATE_P2_BACK_Y := 90.0
+const MANDATE_P2_BACK_FLY := 0.8
+## Retakan di mana saja di arena (jumlah acak), 3 tembakan serentak, membidik
+## ulang Bara sebelum tiap tembakan.
+const MANDATE_P2_BARRAGE_COUNT := Vector2i(14, 18)
+const MANDATE_P2_BARRAGE_VOLLEYS := 3
+## Jeda antar tembakan (detik; termasuk garis peringatan yang makin terang).
+const MANDATE_P2_BARRAGE_INTERVAL := 1.1
+## Menembus kebal dash (aturan laser fase 1).
+const MANDATE_P2_BARRAGE_DAMAGE := 8
+const MANDATE_P2_BARRAGE_KNOCKBACK := 120.0
 
 
 # ------------------------------------------------------------------ musuh: Dukun Penyembuh (healer)

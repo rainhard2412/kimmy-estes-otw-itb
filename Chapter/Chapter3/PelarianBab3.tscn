@@ -1,22 +1,18 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=3 uid="uid://bi8vv4q8ce3dd"]
 
-; BABAK 3 Bab 3 - ADEGAN 3: pengejaran di sabuk asteroid (sudut pandang dari
-; belakang kapal). Latar bintang & nebula memakai aset yang sudah ada; kapal,
-; asteroid, bos, HUD dan garis peringatan dibangun oleh PelarianBab3.gd.
+[ext_resource type="Script" uid="uid://cl15auqq2svmf" path="res://Chapter/Chapter3/PelarianBab3.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://bdfwqd51qnjvo" path="res://asset/SBS - Seamless Space Backgrounds - Large 1024x1024/Large 1024x1024/Starfields/Starfield_03-1024x1024.png" id="2_bintang"]
+[ext_resource type="Texture2D" uid="uid://beewj70nnsk8k" path="res://asset/FelixArea/Nebula Blue.png" id="3_nebula"]
+[ext_resource type="Texture2D" uid="uid://lskxtdacytwu" path="res://asset/FelixArea/Stars Small_1.png" id="4_stars_mid"]
+[ext_resource type="Texture2D" uid="uid://b0t1rmw4xwltn" path="res://asset/FelixArea/Stars-Big_1_2_PC.png" id="5_stars_near"]
 
-[ext_resource type="Script" path="res://Chapter/Chapter3/PelarianBab3.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://asset/SBS - Seamless Space Backgrounds - Large 1024x1024/Large 1024x1024/Starfields/Starfield_03-1024x1024.png" id="2_bintang"]
-[ext_resource type="Texture2D" path="res://asset/FelixArea/Nebula Blue.png" id="3_nebula"]
-[ext_resource type="Texture2D" path="res://asset/FelixArea/Stars Small_1.png" id="4_stars_mid"]
-[ext_resource type="Texture2D" path="res://asset/FelixArea/Stars-Big_1_2_PC.png" id="5_stars_near"]
-
-[node name="PelarianBab3" type="Node2D"]
+[node name="PelarianBab3" type="Node2D" unique_id=1936776213]
 script = ExtResource("1_script")
 
-[node name="Latar" type="CanvasLayer" parent="."]
+[node name="Latar" type="CanvasLayer" parent="." unique_id=1500403723]
 layer = -3
 
-[node name="Isi" type="ColorRect" parent="Latar"]
+[node name="Isi" type="ColorRect" parent="Latar" unique_id=788123137]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -25,46 +21,46 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.02, 0.02, 0.05, 1)
 
-[node name="Angkasa" type="Node2D" parent="."]
-texture_filter = 4
+[node name="Angkasa" type="Node2D" parent="." unique_id=1815571507]
 z_index = -2
+texture_filter = 4
 
-[node name="Nebula" type="Sprite2D" parent="Angkasa"]
+[node name="Nebula" type="Sprite2D" parent="Angkasa" unique_id=1360965931]
 modulate = Color(0.6, 0.55, 0.85, 0.7)
 position = Vector2(160, 52)
 scale = Vector2(0.55, 0.55)
 texture = ExtResource("3_nebula")
 
-[node name="Bintang" type="Sprite2D" parent="Angkasa"]
+[node name="Bintang" type="Sprite2D" parent="Angkasa" unique_id=1798142105]
 modulate = Color(1, 1, 1, 0.55)
 position = Vector2(160, 70)
 scale = Vector2(0.34, 0.34)
 texture = ExtResource("2_bintang")
 
-[node name="BintangTengah" type="Sprite2D" parent="Angkasa"]
+[node name="BintangTengah" type="Sprite2D" parent="Angkasa" unique_id=1624339931]
 modulate = Color(0.9, 0.95, 1, 0.5)
 position = Vector2(160, 90)
 scale = Vector2(0.3, 0.3)
 texture = ExtResource("4_stars_mid")
 
-[node name="BintangDekat" type="Sprite2D" parent="Angkasa"]
+[node name="BintangDekat" type="Sprite2D" parent="Angkasa" unique_id=121020651]
 modulate = Color(1, 1, 1, 0.45)
 position = Vector2(160, 110)
 scale = Vector2(0.36, 0.36)
 texture = ExtResource("5_stars_near")
 
-[node name="Dunia" type="Node2D" parent="."]
+[node name="Dunia" type="Node2D" parent="." unique_id=1601911735]
 
-[node name="Kapal" type="Node2D" parent="Dunia"]
-position = Vector2(160, 118)
+[node name="Kapal" type="Node2D" parent="Dunia" unique_id=1850972886]
 z_index = 5
+position = Vector2(160, 118)
 
-[node name="UI" type="CanvasLayer" parent="."]
+[node name="UI" type="CanvasLayer" parent="." unique_id=172813138]
 
-[node name="FX" type="CanvasLayer" parent="."]
+[node name="FX" type="CanvasLayer" parent="." unique_id=1102128533]
 layer = 40
 
-[node name="Fade" type="ColorRect" parent="FX"]
+[node name="Fade" type="ColorRect" parent="FX" unique_id=1057163404]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

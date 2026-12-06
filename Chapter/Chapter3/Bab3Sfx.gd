@@ -30,7 +30,7 @@ const BIP := DIR + "peringatan_bip.ogg"
 const MERIAM := DIR + "meriam_tembak.ogg"
 const ASTEROID_PECAH := DIR + "asteroid_pecah.ogg"
 # Adegan 4-5
-const RAUNGAN := DIR + "raungan_ultrasonik.ogg"
+const RAUNGAN := DIR + "raungan_ultrasonik_2.ogg"
 const REAKTOR := DIR + "reaktor_isi_daya.wav"
 const LEDAKAN := DIR + "ledakan_besar.ogg"
 const GELOMBANG := DIR + "gelombang_kejut.ogg"

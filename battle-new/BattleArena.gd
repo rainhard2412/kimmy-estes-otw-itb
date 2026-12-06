@@ -97,6 +97,9 @@ var _spawner: WaveSpawner
 var _hud: ArenaHud
 ## Lapisan putih penuh Mandate of Heaven (dibuat saat pertama dipakai).
 var _white: ColorRect = null
+var _black: ColorRect = null
+## Zoom kamera dari scene, untuk kembali setelah zoom ganti dimensi Mandate.
+var _base_zoom := Vector2.ONE
 var _controls: ControlsPanel
 var _sfx: ArenaSfx
 var _backdrop: ArenaBackdrop
@@ -160,6 +163,7 @@ func _ready() -> void:
 	_spawner.all_cleared.connect(_on_all_cleared)
 
 	_camera.position = _player.position
+	_base_zoom = _camera.zoom
 	_camera.limit_left = 0
 	_camera.limit_top = 0
 	_camera.limit_right = int(ArenaConfig.ARENA_SIZE.x)
@@ -757,6 +761,56 @@ func fx_layer() -> Node2D:
 	return _fx_layer
 
 
+## Lapisan dunia (tempat latar, aktor, peluru). Dipakai latar dimensi Mandate fase 2.
+func world_layer() -> Node2D:
+	return _world
+
+
+func backdrop() -> ArenaBackdrop:
+	return _backdrop
+
+
+## Mandate fase 2: arena berganti "dimensi" — asteroid dibuang dan angkasa
+## disembunyikan. Salinan rintangan ikut dikosongkan supaya peluru & AI berhenti
+## melihat batu yang sudah tidak ada.
+func enter_empty_dimension() -> void:
+	if _backdrop == null or not is_instance_valid(_backdrop):
+		return
+	_backdrop.clear_asteroids()
+	_obstacles = _backdrop.obstacle_list()
+
+
+## Layar HITAM penuh (ganti dimensi Mandate fase 2): naik `fade_in`, tahan
+## `hold`, turun `fade_out`. `await`-able: selesai setelah layar bening lagi.
+## Lapisan sendiri di ATAS HUD, jadi selama hitam penuh HUD juga tersembunyi.
+func fade_black(fade_in: float, hold: float, fade_out: float) -> Signal:
+	if _black == null or not is_instance_valid(_black):
+		_black = ColorRect.new()
+		_black.color = Color.BLACK
+		_black.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ui.add_child(_black)
+	_black.modulate.a = 0.0
+	var t := create_tween()
+	t.tween_property(_black, "modulate:a", 1.0, maxf(fade_in, 0.01))
+	t.tween_interval(maxf(hold, 0.0))
+	t.tween_property(_black, "modulate:a", 0.0, maxf(fade_out, 0.01))
+	return t.finished
+
+
+## Layar sudah gelap penuh? Dipakai ganti latar tepat saat tidak kelihatan.
+func is_black() -> bool:
+	return _black != null and is_instance_valid(_black) and _black.modulate.a > 0.98
+
+
+## Zoom kamera ke `mult` x zoom awal selama `seconds`. `await`-able.
+func zoom_camera(mult: float, seconds: float) -> Signal:
+	var t := create_tween()
+	t.tween_property(_camera, "zoom", _base_zoom * maxf(mult, 0.01), maxf(seconds, 0.01)) \
+		.set_trans(Tween.TRANS_CUBIC)
+	return t.finished
+
+
 func projectile_layer() -> Node2D:
 	return _projectiles
 
@@ -774,6 +828,11 @@ func _prune_enemies() -> void:
 
 
 # ------------------------------------------------------------------ juice layar
+
+## Getar layar (dipakai Mandate fase 2 dari luar).
+func shake_screen(strength: float, duration := 0.2) -> void:
+	_shake(strength, duration)
+
 
 func _shake(strength: float, duration := 0.2) -> void:
 	var t := create_tween()

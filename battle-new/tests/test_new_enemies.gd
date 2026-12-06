@@ -13,7 +13,7 @@ const ArenaScene := preload("res://battle-new/BattleArena.tscn")
 var failures := 0
 var checks := 0
 var sections_done := 0
-const EXPECTED_SECTIONS := 14
+const EXPECTED_SECTIONS := 15
 
 
 func check(cond: bool, msg: String) -> void:
@@ -64,6 +64,8 @@ func _ready() -> void:
 	await test_mandate_batches(); sections_done += 1
 	print("\n=== Mandate: tarikan & pusaran ===")
 	await test_mandate_pull(); sections_done += 1
+	print("\n=== Mandate: FASE 2 ===")
+	await test_mandate_phase2(); sections_done += 1
 	check(sections_done == EXPECTED_SECTIONS, "setiap bagian tes selesai sampai akhir")
 	print("\n%d pemeriksaan, %s" % [checks, "SEMUA LULUS" if failures == 0 else "%d GAGAL" % failures])
 	get_tree().quit(1 if failures else 0)
@@ -1420,12 +1422,13 @@ func fractures_of(a: BattleArena) -> Array:
 
 func test_mandate_batches() -> void:
 	# --- murni: pilihan fase, tata letak, waktu, bentuk daerah kena ---
-	check(ArenaEnemy.mandate_pick_batch(1.0, 0.0) == MandateBatch.Kind.LASER
-		and ArenaEnemy.mandate_pick_batch(0.51, 0.0) == MandateBatch.Kind.LASER,
-		"fase 1 (HP > 50%): hanya laser, berapa pun lemparannya")
-	check(ArenaEnemy.mandate_pick_batch(0.5, 0.1) == MandateBatch.Kind.TENTACLE
-		and ArenaEnemy.mandate_pick_batch(0.5, 0.9) == MandateBatch.Kind.LASER,
-		"fase 2 (HP <= 50%): campuran laser / tentakel")
+	# --- murni: pilihan rentetan (tidak lagi digerbang HP), tata letak, waktu, daerah kena ---
+	check(ArenaEnemy.mandate_pick_batch(ArenaConfig.MANDATE_TENTACLE_CHANCE + 0.01) == MandateBatch.Kind.LASER
+		and ArenaEnemy.mandate_pick_batch(0.99) == MandateBatch.Kind.LASER,
+		"lemparan >= peluang tentakel: laser")
+	check(ArenaEnemy.mandate_pick_batch(0.0) == MandateBatch.Kind.TENTACLE
+		and ArenaEnemy.mandate_pick_batch(ArenaConfig.MANDATE_TENTACLE_CHANCE - 0.01) == MandateBatch.Kind.TENTACLE,
+		"lemparan < peluang tentakel: tentakel (berlaku sejak rentetan pertama)")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12
 	var counts := {}
@@ -1889,4 +1892,138 @@ func test_mandate_pull() -> void:
 	check(is_equal_approx(te.pull_force, 75.0) and is_equal_approx(ArenaEnemy.create(ArenaEnemyData.new(), a).pull_force, ArenaConfig.MANDATE_PULL_SPEED),
 		"pull_force dari data dipakai; 0 = default ArenaConfig")
 	te.free()
+	await kill_arena(a)
+
+
+## Tunggu sampai `cond` true (atau batas frame habis). true = tercapai.
+func wait_until(cond: Callable, max_frames := 1200) -> bool:
+	for i in max_frames:
+		if cond.call():
+			return true
+		await get_tree().physics_frame
+	return cond.call()
+
+
+func test_mandate_phase2() -> void:
+	# --- murni: tata letak barrage di SELURUH arena, waktu tembakan, ujung dash ---
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 99
+	var arena_rect := Rect2(Vector2.ZERO, ArenaConfig.ARENA_SIZE)
+	var lay := MandateP2Barrage.layout(rng)
+	var all_in := true
+	var far := 0.0
+	for p in lay:
+		all_in = all_in and arena_rect.has_point(p)
+		far = maxf(far, p.distance_to(ArenaConfig.ARENA_SIZE * 0.5))
+	check(lay.size() >= ArenaConfig.MANDATE_P2_BARRAGE_COUNT.x and lay.size() <= ArenaConfig.MANDATE_P2_BARRAGE_COUNT.y,
+		"barrage: jumlah retakan dalam rentang (%d)" % lay.size())
+	check(all_in and far > 250.0, "barrage: retakan di mana saja di arena, termasuk jauh (%.0f px)" % far)
+	check(MandateP2Barrage.volley_time(1) - MandateP2Barrage.volley_time(0)
+		== ArenaConfig.MANDATE_P2_BARRAGE_INTERVAL, "barrage: jeda antar tembakan tetap")
+	var from := Vector2(-300.0, 270.0)
+	var end := MandatePhase2._end_inside(from, Vector2.RIGHT)
+	check(is_equal_approx(end.x, ArenaConfig.ARENA_SIZE.x - ArenaConfig.MANDATE_P2_DASH_END_INSET),
+		"dash: berhenti END_INSET di dalam tepi seberang (x=%.0f)" % end.x)
+	check(MandatePhase2._mode_for(MandatePhase2.Attack.EDGEBALL) == MandateDimension.Mode.KALEIDOSCOPE
+		and MandatePhase2._mode_for(MandatePhase2.Attack.DASH) == MandateDimension.Mode.TWISTED
+		and MandatePhase2._mode_for(MandatePhase2.Attack.BARRAGE) == MandateDimension.Mode.VORTEX,
+		"tiap serangan punya latarnya sendiri")
+
+	# --- arena: HP habis pertama kali = TIDAK mati, masuk fase 2 dengan HP penuh ---
+	var r := await arena_with([ArenaWaves.mandate()], true)
+	var a: BattleArena = r[0]
+	var pl: ArenaPlayer = r[1]
+	var m: ArenaEnemy = r[2]
+	a.obstacle_count = 0
+	await wait_until(func() -> bool: return m.state == ArenaEnemy.State.WINDUP)
+	m._state_time = ArenaEnemy._mandate_windup_time()
+	await frames(2)   # pecah: lubang tampak = bisa dilukai
+	m._invuln = 0.0
+	var died := [false]
+	m.died.connect(func(_x: ArenaActor) -> void: died[0] = true)
+	m.hurt(m.max_hp + 50, Vector2.LEFT, 0.0)
+	check(not died[0] and m.is_alive() and not m.dead, "HP habis pertama kali: Mandate TIDAK mati")
+	check(m.hp == m.max_hp, "fase 2 mulai dengan HP penuh (%d/%d)" % [m.hp, m.max_hp])
+	check(m._mandate_p2 != null, "fase 2 dimulai (MandatePhase2 dibuat)")
+	var p2: MandatePhase2 = m._mandate_p2
+	await frames(2)
+	check(p2.shifting and pl.controls_locked, "ganti dimensi: Bara tanpa kendali")
+	check(not pl.try_dash(), "ganti dimensi: dash TIDAK bisa dipakai")
+	m._invuln = 0.0
+	check(m.is_invulnerable() and m.hurt(10, Vector2.LEFT, 0.0) == 0, "ganti dimensi: bos tidak bisa dilukai")
+	check(a.obstacles().is_empty(), "asteroid dibuang saat masuk dimensi")
+	check(p2.dimension != null and p2.dimension.mode == MandateDimension.Mode.KALEIDOSCOPE or p2.attack == MandatePhase2.Attack.EDGEBALL,
+		"serangan pertama = edgeball")
+
+	# Bara ditarik ke pusat gambar, lalu layar hitam, lalu dimensi kosong.
+	var reached := await wait_until(func() -> bool: return not p2.shifting)
+	check(reached, "ganti dimensi selesai")
+	check(not pl.controls_locked, "setelah ganti dimensi Bara dapat kendali lagi")
+	check(pl.center().distance_to(ArenaConfig.ARENA_SIZE * 0.5) < 12.0,
+		"Bara ditarik ke pusat Mandate (%.0f px)" % pl.center().distance_to(ArenaConfig.ARENA_SIZE * 0.5))
+	check(p2.dimension.mode == MandateDimension.Mode.KALEIDOSCOPE, "latar edgeball = kaleidoskop")
+
+	# Edgeball: dua bola, keduanya bisa dipukul (HP bersama).
+	await wait_until(func() -> bool: return p2.step == MandatePhase2.Step.ATTACK)
+	check(p2._orbs.size() == 2, "edgeball: dua bola")
+	var left := p2._orbs[0].global_position
+	var right := p2._orbs[1].global_position
+	check(left.x < 200.0 and right.x > ArenaConfig.ARENA_SIZE.x - 200.0 and is_equal_approx(left.y, right.y),
+		"edgeball: terkunci kiri & kanan setinggi sama")
+	pl.global_position = right + Vector2(-40.0, 0.0) - ArenaActor.CENTER_OFFSET
+	check(m.center().distance_to(right) < 1.0, "edgeball: bola terdekat ke Bara = sasaran (kanan)")
+	pl.global_position = left + Vector2(40.0, 0.0) - ArenaActor.CENTER_OFFSET
+	check(m.center().distance_to(left) < 1.0, "edgeball: pindah ke kiri = sasaran bola kiri")
+	m._invuln = 0.0
+	var hp1 := m.hp
+	check(m.hurt(5, Vector2.LEFT, 0.0) > 0 and m.hp < hp1, "edgeball: bola bisa dipukul, HP bos berkurang")
+
+	# Proyektil: tidak berbahaya saat muncul, berbahaya setelah menetap.
+	await wait_until(func() -> bool: return not p2._projectiles.is_empty())
+	var pr: MandateP2Projectile = p2._projectiles[0]
+	check(not pr.is_dangerous() and pr.scale.x < 0.5, "proyektil: muncul kecil dari latar, belum melukai")
+	await wait_until(func() -> bool: return not is_instance_valid(pr) or pr.is_dangerous(), 200)
+	check(not is_instance_valid(pr) or pr.is_dangerous(), "proyektil: setelah menetap jadi berbahaya")
+
+	# Habiskan edgeball cepat: buang semua proyektil yang tersisa -> serangan berikutnya.
+	p2._spawned = p2._to_spawn
+	for q in p2._projectiles:
+		if is_instance_valid(q):
+			q.queue_free()
+	p2._projectiles.clear()
+	await wait_until(func() -> bool: return p2.attack == MandatePhase2.Attack.DASH)
+	check(p2.attack == MandatePhase2.Attack.DASH, "urutan tetap: edgeball -> dash")
+	check(p2._projectiles.is_empty() and p2._orbs.is_empty(), "ganti dimensi membuang semua bahaya")
+	await wait_until(func() -> bool: return not p2.shifting)
+	check(p2.dimension.mode == MandateDimension.Mode.TWISTED, "latar dash = garis terpelintir")
+
+	# Dash: arah terkunci, ujung dash membalik warna dimensi.
+	await wait_until(func() -> bool: return p2.step == MandatePhase2.Step.ATTACK and p2._dash_running)
+	var locked := p2._dash_dir
+	pl.global_position += Vector2(80.0, 60.0)   # Bara pindah: dash tidak boleh membelok
+	await frames(3)
+	check(p2._dash_dir == locked, "dash: arah terkunci, tidak mengejar")
+	var inv0 := p2.dimension.is_inverted()
+	await wait_until(func() -> bool: return p2._dash_index >= 1, 600)
+	check(p2.dimension.is_inverted() != inv0, "ujung dash: warna dimensi terbalik")
+
+	# Lewati sisa dash -> barrage.
+	await wait_until(func() -> bool: return p2.attack == MandatePhase2.Attack.BARRAGE, 2400)
+	check(p2.attack == MandatePhase2.Attack.BARRAGE, "urutan tetap: dash -> barrage")
+	await wait_until(func() -> bool: return not p2.shifting)
+	check(not p2.dimension.is_inverted(), "ganti dimensi memulihkan warna normal")
+	check(p2.dimension.mode == MandateDimension.Mode.VORTEX, "latar barrage = pusaran")
+	await wait_until(func() -> bool: return p2.step == MandatePhase2.Step.ATTACK)
+	await frames(2)
+	pl.global_position = Vector2(300.0, 400.0)
+	await frames(2)
+	check(is_equal_approx(p2.global_position.x, pl.center().x), "barrage: X bos terpaku pada X Bara")
+	m._invuln = 0.0
+	check(m.hurt(5, Vector2.LEFT, 0.0) > 0, "barrage: bos di latar tetap bisa dipukul")
+
+	# Fase 2 habis = mati sungguhan, semua bahaya dan kunci dibersihkan.
+	m._invuln = 0.0
+	m.hurt(m.max_hp + 50, Vector2.LEFT, 0.0)
+	check(died[0] and m.dead, "HP fase 2 habis: Mandate mati sungguhan")
+	check(not pl.controls_locked, "setelah mati: kendali Bara tidak terkunci")
 	await kill_arena(a)

@@ -110,6 +110,9 @@ var pull_force := ArenaConfig.MANDATE_PULL_SPEED
 var _mandate_vortex: MandateVortex = null
 var _mandate_age := 0.0             ## Mandate: detik sejak retakan besar ini muncul
 var _mandate_batch_started := false ## Mandate: rentetan siklus ini sudah dimulai?
+## Mandate FASE 2: null = masih fase 1. Dibuat saat HP habis pertama kali
+## (lihat _die()); sejak itu ia yang mengurus tampilan & serangan bos.
+var _mandate_p2: MandatePhase2 = null
 
 # --- angka per-musuh (diisi setup() dari ArenaConfig + penimpa ArenaEnemyData)
 var heal_radius := ArenaConfig.HEALER_HEAL_RADIUS
@@ -316,15 +319,33 @@ func _ready() -> void:
 
 
 ## Mandate hanya bisa dilukai saat lubang pecahnya tampak (retakan = belum ada badan).
+## Fase 2: kapan pun gambarnya ada, kecuali selama ganti dimensi.
 func is_invulnerable() -> bool:
-	if kind == Kind.MANDATE and (_mandate == null or not _mandate.is_shatter_shown()):
-		return true
+	if kind == Kind.MANDATE:
+		if _mandate_p2 != null:
+			if not _mandate_p2.is_hittable():
+				return true
+		elif _mandate == null or not _mandate.is_shatter_shown():
+			return true
 	return super.is_invulnerable()
 
 
 ## Pusat badan ikut membesar untuk musuh berukuran besar (bos).
+## Mandate fase 2: pusat = gambar fase 2 (yang bergerak sendiri). Saat edgeball
+## ada dua bola; dikembalikan yang TERDEKAT ke Bara, supaya semua jalur serangan
+## Bara (peluru, tebas, ultimate) bisa mengenai bola mana pun tanpa diubah.
 func center() -> Vector2:
+	if _mandate_p2 != null and is_instance_valid(_mandate_p2):
+		return _mandate_p2.nearest_hit_point(_nearest_ref())
 	return global_position + CENTER_OFFSET * size_scale
+
+
+## Titik acuan "terdekat": posisi Bara (untuk memilih bola edgeball).
+func _nearest_ref() -> Vector2:
+	var pl := _player()
+	if pl != null and is_instance_valid(pl):
+		return pl.center()
+	return global_position
 
 
 func _physics_process(delta: float) -> void:
@@ -1199,6 +1220,11 @@ func _pick_cradle_attack() -> StringName:
 ##   RECOVER  : memudar; habis itu MOVE lagi
 func _process_mandate(dt: float, pl: ArenaActor) -> void:
 	velocity = Vector2.ZERO
+	# Fase 2: MandatePhase2 mengambil alih seluruh tampilan & serangan.
+	if _mandate_p2 != null and is_instance_valid(_mandate_p2):
+		radius = _mandate_p2.current_radius()
+		_mandate_p2.advance(dt, pl)
+		return
 	_mandate_pull(dt, pl)
 	match state:
 		State.SPAWNING:
@@ -1222,8 +1248,7 @@ func _process_mandate(dt: float, pl: ArenaActor) -> void:
 				_mandate.look_at_point(pl.center(), dt)
 			if not _mandate_batch_started and _state_time >= ArenaConfig.MANDATE_BATCH_DELAY:
 				_mandate_batch_started = true
-				_mandate_batch = MandateBatch.start(arena, self, mandate_pick_batch(
-					float(hp) / float(max_hp), _rng.randf()), pl, _rng)
+				_mandate_batch = MandateBatch.start(arena, self, mandate_pick_batch(_rng.randf()), pl, _rng)
 			if _mandate_batch != null and is_instance_valid(_mandate_batch) 					and _mandate_batch.advance(dt, pl):
 				_mandate_batch = null
 			# Mata menunggu sampai rentetan selesai (minimal MANDATE_SHATTER_TIME).
@@ -1299,12 +1324,32 @@ func _mandate_sfx(stream: AudioStream, db: float) -> void:
 		MandateBatch.play_sfx(arena.fx_layer(), stream, db)
 
 
-## Jenis rentetan retakan kecil: laser saja sampai HP <= MANDATE_PHASE2_HP, lalu
-## tiap rentetan acak laser / tentakel. `roll` 0..1. Murni, supaya bisa diuji.
-static func mandate_pick_batch(hp_fraction: float, roll: float) -> MandateBatch.Kind:
-	if hp_fraction <= ArenaConfig.MANDATE_PHASE2_HP and roll < ArenaConfig.MANDATE_PHASE2_TENTACLE_CHANCE:
+## Jenis rentetan retakan kecil: tiap rentetan acak laser / tentakel (tidak lagi
+## digerbang HP). `roll` 0..1. Murni, supaya bisa diuji.
+static func mandate_pick_batch(roll: float) -> MandateBatch.Kind:
+	if roll < ArenaConfig.MANDATE_TENTACLE_CHANCE:
 		return MandateBatch.Kind.TENTACLE
 	return MandateBatch.Kind.LASER
+
+
+## HP habis pertama kali: siklus fase 1 dibuang, fase 2 dimulai dengan HP penuh.
+func _mandate_enter_phase2() -> void:
+	hp = max_hp
+	_statuses.clear()
+	# Sisa fase 1 dibersihkan: rentetan retakan kecil, pusaran, dan rig retakan.
+	if _mandate_batch != null and is_instance_valid(_mandate_batch):
+		_mandate_batch.queue_free()
+	_mandate_batch = null
+	if _mandate_vortex != null and is_instance_valid(_mandate_vortex):
+		_mandate_vortex.kill()
+	_mandate_vortex = null
+	if _mandate != null and is_instance_valid(_mandate):
+		_mandate.visible = false
+	modulate.a = 1.0
+	state = State.ATTACK   # bukan WINDUP/RECOVER: fase 2 punya langkahnya sendiri
+	_state_time = 0.0
+	_mandate_p2 = MandatePhase2.start(arena, self)
+	damaged.emit(self, 0)   # HUD menggambar bar bos lagi dari HP penuh
 
 
 ## Retakan pertama: titik acak di dekat Bara.
@@ -1878,6 +1923,13 @@ func _on_hurt(_dealt: int, _from_dir: Vector2, _knockback: float) -> void:
 
 
 func _die() -> void:
+	# Mandate of Heaven TIDAK mati saat HP pertama habis: ia pecah ke fase 2
+	# dengan HP penuh lagi (bar bos terisi ulang di layar). Fase 2 yang habis = mati.
+	if kind == Kind.MANDATE and _mandate_p2 == null and not dead:
+		_mandate_enter_phase2()
+		return
+	if _mandate_p2 != null and is_instance_valid(_mandate_p2):
+		_mandate_p2.shut_down()
 	if _mandate_batch != null and is_instance_valid(_mandate_batch):
 		_mandate_batch.queue_free()   # retakan kecil lenyap bersama bosnya
 	if _mandate_vortex != null and is_instance_valid(_mandate_vortex):
