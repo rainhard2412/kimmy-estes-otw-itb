@@ -94,6 +94,7 @@ static func potong(host: Node, path: String, lama := 0.8, db := -10.0) -> void:
 	var t := host.create_tween()
 	t.tween_interval(maxf(lama - 0.25, 0.0))
 	t.tween_property(p, "volume_db", -40.0, 0.25)
-	t.tween_callback(func() -> void:
-		if is_instance_valid(p):
-			p.queue_free())
+	# Bunyi bisa selesai & membebaskan dirinya lebih dulu (finished -> queue_free): jangan
+	# tangkap `p` di lambda (Godot lapor "Lambda capture was freed"). Callable ke metode
+	# objeknya sendiri otomatis tidak dipanggil kalau objeknya sudah tiada.
+	t.tween_callback(p.queue_free)

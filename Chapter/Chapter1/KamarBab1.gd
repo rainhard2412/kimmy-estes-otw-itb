@@ -202,13 +202,14 @@ func _pasang_selimut() -> Sprite2D:
 	return s
 
 
-## Bara bangun: selimutnya tersingkap (memudar lalu dibuang).
+## Bara bangun: selimutnya tersingkap (memudar). Sengaja TIDAK dibuang: lambda
+## `line_started` di atas menyimpan referensinya dan dipanggil lagi di tiap baris
+## dialog berikutnya; node yang sudah di-free membuat Godot melaporkan error
+## "Lambda capture was freed". Dia ikut hilang bersama scene kamar.
 func _angkat_selimut(selimut: Sprite2D) -> void:
 	if not is_instance_valid(selimut):
 		return
-	var t := create_tween()
-	t.tween_property(selimut, "modulate:a", 0.0, 0.25)
-	t.tween_callback(selimut.queue_free)
+	create_tween().tween_property(selimut, "modulate:a", 0.0, 0.25)
 
 
 # ------------------------------------------------------------------ kelopak mata

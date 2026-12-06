@@ -37,6 +37,11 @@ const THOUGHT_TEXT := Color(0.78, 0.76, 0.98)
 @onready var _text: RichTextLabel = $Box/Text
 @onready var _next: Label = $Box/Next
 
+## Foto untuk suara non-karakter (pengumuman kapal, sistem): WAHANA. Tanpa ini kotak
+## foto berisi huruf pertama nama ("P" untuk PENGUMUMAN).
+const POTRET_SISTEM := preload("res://asset/Char/bara/bara_idle.png")
+const NAMA_SISTEM := ["pengumuman", "sistem", "system", "pusat", "wahana"]
+
 ## Pemutar dubbing: satu baris = satu rekaman; berhenti saat baris dilewati / ditutup.
 var _suara: AudioStreamPlayer
 var _lines: Array = []
@@ -150,6 +155,8 @@ func _show_next() -> void:
 	_pasang_gaya_nama(bos)
 
 	var tex: Texture2D = setengah_badan(line.get("portrait"))
+	if tex == null and speaker.strip_edges().to_lower().split(" ")[0] in NAMA_SISTEM:
+		tex = POTRET_SISTEM
 	_portrait.texture = tex
 	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_portrait.visible = tex != null

@@ -299,13 +299,18 @@ func tes_alur() -> void:
 			t_cr += get_process_delta_time()
 		e.hurt(999999, Vector2.DOWN, 0.0)
 
-	# 4b. AMORA.
+	# 4b. AMORA. Aturan sekarang: Normal = ulang pertarungan dari awal, Baby = bangkit di
+	# tempat. Tes ini memeriksa jalur "bangkit di tempat", jadi dijalankan di Baby Mode
+	# (dikembalikan ke semula di akhir tes). AmoraBab4 membaca ini di _ready.
+	var kesulitan_awal := GameState.difficulty
+	GameState.set_difficulty(GameState.Difficulty.BABY)
 	var am := await _tunggu_scene("AmoraBab4", 40.0) as LastBossArena
 	periksa(am != null, "Cradle kalah -> babak AMORA muncul")
 	if am == null:
 		return
 	periksa(GameSave.muat().get("beat") == Bab4.AMORA, "titik simpan: amora")
 	await _tes_amora(am)
+	GameState.set_difficulty(kesulitan_awal)
 
 	# 5. PORTAL.
 	var po := await _tunggu_scene("PortalBab4", 40.0)

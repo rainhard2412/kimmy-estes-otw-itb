@@ -60,6 +60,23 @@ func _ready() -> void:
 	_pasang_kapal()
 
 
+## BattleArena._process / _unhandled_input memakai _hud, _spawner & _controls, yang
+## baru dibuat di BattleArena._ready. Karena _ready di sini menunggu layar persiapan
+## DULU sebelum `super()`, Godot sudah memanggil _process selama layar itu terbuka
+## (-> "Invalid assignment of property 'score' on a base object of type 'Nil'").
+## Lewati semuanya sampai arena benar-benar dibangun. battle-new/ tidak diubah.
+func _process(delta: float) -> void:
+	if _hud == null or _spawner == null:
+		return
+	super(delta)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _hud == null or _controls == null:
+		return
+	super(event)
+
+
 func _exit_tree() -> void:
 	_lepas_tombol_cerita()
 	super()
