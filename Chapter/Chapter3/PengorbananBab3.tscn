@@ -1,17 +1,14 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://dny60e7qo6t5y"]
 
-; BABAK 5 Bab 3 - ADEGAN 5: pengorbanan Reyhan (sinematik penuh).
-; Pemandangan & aktornya dibangun PengorbananBab3.gd dari aset yang sudah ada.
+[ext_resource type="Script" uid="uid://uieodsjalgur" path="res://Chapter/Chapter3/PengorbananBab3.gd" id="1_script"]
 
-[ext_resource type="Script" path="res://Chapter/Chapter3/PengorbananBab3.gd" id="1_script"]
-
-[node name="PengorbananBab3" type="Node2D"]
+[node name="PengorbananBab3" type="Node2D" unique_id=1618872237]
 script = ExtResource("1_script")
 
-[node name="Latar" type="CanvasLayer" parent="."]
+[node name="Latar" type="CanvasLayer" parent="." unique_id=1942096563]
 layer = -4
 
-[node name="Isi" type="ColorRect" parent="Latar"]
+[node name="Isi" type="ColorRect" parent="Latar" unique_id=112532911]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -20,17 +17,17 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.02, 0.01, 0.04, 1)
 
-[node name="Dunia" type="Node2D" parent="."]
+[node name="Dunia" type="Node2D" parent="." unique_id=1760773231]
 
-[node name="Camera2D" type="Camera2D" parent="."]
+[node name="Camera2D" type="Camera2D" parent="." unique_id=432238855]
 position = Vector2(160, 90)
 
-[node name="UI" type="CanvasLayer" parent="."]
+[node name="UI" type="CanvasLayer" parent="." unique_id=630659809]
 
-[node name="FX" type="CanvasLayer" parent="."]
+[node name="FX" type="CanvasLayer" parent="." unique_id=515975283]
 layer = 40
 
-[node name="Kilat" type="ColorRect" parent="FX"]
+[node name="Kilat" type="ColorRect" parent="FX" unique_id=1785489291]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -39,7 +36,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(1, 1, 1, 0)
 
-[node name="Fade" type="ColorRect" parent="FX"]
+[node name="Fade" type="ColorRect" parent="FX" unique_id=1308294489]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
