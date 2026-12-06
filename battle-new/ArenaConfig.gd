@@ -431,6 +431,145 @@ const CRADLE_SWARM_HOVER_SNAP_TIME := 0.3
 const CRADLE_HIT_GRACE := 2.0
 
 
+# ------------------------------------------------------------------ musuh: Mandate of Heaven (bos retakan)
+## Tidak punya badan tetap. Satu siklus:
+##   retakan muncul -> retak (TAHAN di frame 3, lalu TAHAN di frame 6) -> PECAH:
+##   Bara yang masih di dalam lingkaran kena -> "Retakan" (mata) tampak di tempat
+##   itu, pupilnya menatap Bara (HANYA saat ini Mandate bisa dilukai) -> memudar
+##   -> retakan berikutnya di titik TEBAKAN gerak Bara.
+## Pecah pertama = layar putih; berikutnya = kaca pecah (MandateGlass).
+## Gambar: MandateRig.gd. Damage = attack_damage di data (x ENEMY_DAMAGE_SCALE).
+
+## Jari-jari daerah kena saat pecah (px). Lingkaran retakan di layar = ini.
+const MANDATE_STRIKE_RADIUS := 200.0
+## Badan untuk serangan Bara (kira-kira lubang hitam Retakan).
+const MANDATE_RADIUS := 100.0
+## Lebar gambar Retakan (mata) di layar (px).
+const MANDATE_SHATTER_SIZE := 400.0
+## Lama tiap frame retakan saat BERGERAK (frame 1->2->3 dan 4->5->6).
+const MANDATE_CRACK_FRAME_TIME := 0.12
+## Lama tahan di frame 3 dan frame 6 (detik).
+const MANDATE_CRACK_HOLD_3 := 1.0
+const MANDATE_CRACK_HOLD_6 := 1.5
+## Pengali alpha gambar retakan: frame 1-2 aslinya nyaris transparan (~0.1).
+const MANDATE_CRACK_ALPHA_BOOST := 2.5
+## Retakan pertama: titik acak sejauh ini dari Bara (px).
+const MANDATE_FIRST_OFFSET_MIN := 8.0
+const MANDATE_FIRST_OFFSET_MAX := 40.0
+## Retakan berikutnya: posisi Bara + kecepatannya x waktu ini (detik), dibatasi.
+const MANDATE_PREDICT_TIME := 1.0
+const MANDATE_PREDICT_MAX_LEAD := 140.0
+## Retakan tidak pernah sedekat ini ke tepi arena (px).
+const MANDATE_EDGE_MARGIN := 50.0
+const MANDATE_KNOCKBACK := 160.0
+## Layar putih (pecah pertama): tahan penuh, lalu pudar (detik).
+const MANDATE_WHITE_HOLD := 0.25
+const MANDATE_WHITE_FADE := 0.9
+## Kaca pecah (pecah berikutnya): lamanya (detik). Pecahannya mulai dari
+## lingkaran retakan lalu terlempar ~2x jari-jarinya (MandateGlass.SPREAD).
+const MANDATE_GLASS_TIME := 0.75
+## Lama Retakan (mata) tampak sebelum memudar, lalu lama memudarnya.
+const MANDATE_SHATTER_TIME := 5
+const MANDATE_FADE_TIME := 1.5
+## Pupil: seberapa sigap menyusul (per detik), dan jarak Bara (px) saat pupil
+## sudah di tepi lubang.
+const MANDATE_PUPIL_FOLLOW := 10.0
+const MANDATE_PUPIL_REACH := 120.0
+
+# --- Mandate: tarikan saat retakan besar terbentuk ---
+## Selama retakan terbentuk (sampai pecah) Bara sedikit tertarik ke pusatnya.
+## KEKUATAN TARIKAN = kecepatan dorong (px/detik) tepat di pusat; makin jauh
+## makin lemah, hilang di MANDATE_PULL_RADIUS. Bara berlari 95 px/s, jadi
+## 30-50 masih "sedikit" (bisa dilawan dengan berjalan), 95+ = tidak bisa kabur
+## tanpa dash. Bisa ditimpa per bos di data (ArenaEnemyData "pull_force"; 0 = pakai ini).
+const MANDATE_PULL_SPEED := 150.0
+## Jangkauan tarikan (px dari pusat retakan). Terpisah dari area muncul bintang
+## pusaran, yang diatur di scene battle-new/MandateVortex.tscn.
+const MANDATE_PULL_RADIUS := 200.0
+## Tarikan menguat dari 0 ke penuh selama sekian detik sejak retakan muncul.
+const MANDATE_PULL_RAMP := 1.0
+## Pusaran bintang (cradle-star.png) adalah scene pemancar partikel yang bisa diedit:
+## battle-new/MandateVortex.tscn (jumlah, umur, area muncul, putaran, ukuran, warna).
+
+# --- Mandate: bunyi (satu konstanta per bunyi, setel sendiri dengan telinga) ---
+const MANDATE_SFX_CRACK := preload("res://asset/SFX/mandate/portal-cracking.ogg")
+const MANDATE_SFX_TP := preload("res://asset/SFX/mandate/portal tp.ogg")
+const MANDATE_SFX_LASER := preload("res://asset/SFX/mandate/laser-shot.mp3")
+## Diputar tiap retakan muncul (pertama & setiap pindah).
+const MANDATE_SFX_CRACK_DB := 0.0
+## Diputar tiap retakan PECAH (layar putih & kaca). Aslinya agak keras.
+const MANDATE_SFX_TP_DB := -8.0
+## Satu kali per rentetan laser, saat menembak.
+const MANDATE_SFX_LASER_DB := 0.0
+
+# --- Mandate: rentetan retakan kecil (setelah pecah) ---
+## Retakan kecil mulai terbuka sekian detik setelah pecah (layar putih sudah reda).
+const MANDATE_BATCH_DELAY := 1.2
+## HP (bagian dari maks) di bawah/sama dengan ini = fase 2: tiap rentetan 50:50
+## laser / tentakel. Sebelumnya hanya laser.
+const MANDATE_PHASE2_HP := 0.5
+const MANDATE_PHASE2_TENTACLE_CHANCE := 0.5
+## Lebar celah (frame 5) di layar (px).
+const MANDATE_FRACTURE_SIZE := 64.0
+## Membuka (frame 1 -> 5) dan menutup (5 -> 1) (detik).
+const MANDATE_FRACTURE_OPEN_TIME := 0.6
+const MANDATE_FRACTURE_CLOSE_TIME := 0.4
+## Retakan kecil tidak pernah lebih dekat ke tepi arena dari ini (px).
+const MANDATE_FRACTURE_MARGIN := 14.0
+
+# --- Mandate: rentetan LASER ---
+## Jumlah retakan per rentetan (acak, batas kedua ujung ikut).
+const MANDATE_LASER_COUNT := Vector2i(8, 12)
+## Jarak tiap retakan dari tempat Bara berdiri saat dimunculkan (acak, px).
+const MANDATE_LASER_DISTANCE := Vector2(90.0, 200.0)
+## Setengah lebar sinar = setengah lebar daerah kena (px).
+const MANDATE_LASER_HALF_WIDTH := 4.0
+## Sinar menyala sebelum surut (detik); selama itu TIDAK melukai (uji kena 1x saat tembak).
+const MANDATE_LASER_LINGER := 0.45
+## Menembus kebal dash (kebal setelah kena pukul tetap berlaku -> paling banyak 1 kena/rentetan).
+const MANDATE_LASER_DAMAGE := 6
+const MANDATE_LASER_KNOCKBACK := 120.0
+## Garis peringatan: setipis ini saat retakan mulai terbuka (makin terang dan
+## sedikit melebar sampai sama dengan lebar sinar saat menembak).
+const MANDATE_LASER_LINE_HALF_WIDTH := 1.2
+## Garis peringatan laser: seredup ini saat retakan mulai terbuka, penuh saat menembak.
+const MANDATE_LASER_WARN_MIN_ALPHA := 0.3
+const MANDATE_LASER_GLOW := Color(0.25, 0.55, 1.0)
+const MANDATE_LASER_CORE := Color(0.0, 0.0, 0.02)
+const MANDATE_LASER_CORE_RATIO := 0.6
+
+# --- Mandate: rentetan TENTAKEL ---
+## Empat retakan di utara/timur/selatan/barat Bara sejauh ini (px), mengikutinya.
+const MANDATE_TENTACLE_DISTANCE := 110.0
+## Kecepatan ikut Bara (x PLAYER_MAX_SPEED), berlaku untuk KEEMPAT retakan, sesuai
+## tentakel yang sedang giliran: sumbu SEARAH tentakel itu = FAST (tidak bisa mundur
+## menghindar), sumbu melintang = SLOW (bisa menyamping). Utara/selatan menyerang:
+## vertikal FAST, horizontal SLOW. Timur/barat menyerang: horizontal FAST, vertikal SLOW.
+## Bisa ditimpa per bos di data (ArenaEnemyData, grup "Mandate of Heaven"; 0 = pakai ini).
+const MANDATE_TENTACLE_FOLLOW_FAST := 0.7
+const MANDATE_TENTACLE_FOLLOW_SLOW := 0.7
+## Ukuran tentakel di layar (px). Skala boleh tidak proporsional.
+const MANDATE_TENTACLE_LENGTH := 320.0
+const MANDATE_TENTACLE_WIDTH := 24.0
+## Lebar daerah kena = bagian ini dari lebar gambar (menguntungkan pemain).
+const MANDATE_TENTACLE_HIT_WIDTH := 0.6
+## Tentakel selebar penuh sampai sejauh ini (0..1 panjangnya), lalu meruncing ke ujung.
+const MANDATE_TENTACLE_TAPER_START := 0.55
+## Garis peringatan pertama (dari retakan terbuka penuh sampai tusukan utara).
+const MANDATE_TENTACLE_FIRST_TELEGRAPH := 0.9
+## Tusukan: memanjang, bertahan penuh, menarik kembali (detik). Tusukan berikutnya
+## mulai persis setelah yang ini selesai; garis peringatannya muncul begitu yang
+## ini mulai memanjang.
+const MANDATE_TENTACLE_EXTEND := 0.2
+const MANDATE_TENTACLE_HOLD := 0.35
+const MANDATE_TENTACLE_RETRACT := 0.35
+## Tentakel yang tidak giliran hanya mengintip keluar sejauh ini (px, tanpa hitbox).
+const MANDATE_TENTACLE_PEEK := 5.0
+## Kena pukul biasa (dash MENYELAMATKAN).
+const MANDATE_TENTACLE_DAMAGE := 9
+const MANDATE_TENTACLE_KNOCKBACK := 150.0
+
+
 # ------------------------------------------------------------------ musuh: Dukun Penyembuh (healer)
 
 ## Healer tidak menyerang. Dia menempel ke kawanan dan menyembuhkan yang paling

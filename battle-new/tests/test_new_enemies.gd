@@ -13,7 +13,7 @@ const ArenaScene := preload("res://battle-new/BattleArena.tscn")
 var failures := 0
 var checks := 0
 var sections_done := 0
-const EXPECTED_SECTIONS := 11
+const EXPECTED_SECTIONS := 14
 
 
 func check(cond: bool, msg: String) -> void:
@@ -57,6 +57,13 @@ func _ready() -> void:
 	await test_cradle_lasers(); sections_done += 1
 	print("\n=== A Cradle: sub_attack ===")
 	await test_cradle_sub_attack(); sections_done += 1
+	print("
+=== Mandate of Heaven ===")
+	await test_mandate(); sections_done += 1
+	print("\n=== Mandate: retakan kecil (laser & tentakel) ===")
+	await test_mandate_batches(); sections_done += 1
+	print("\n=== Mandate: tarikan & pusaran ===")
+	await test_mandate_pull(); sections_done += 1
 	check(sections_done == EXPECTED_SECTIONS, "setiap bagian tes selesai sampai akhir")
 	print("\n%d pemeriksaan, %s" % [checks, "SEMUA LULUS" if failures == 0 else "%d GAGAL" % failures])
 	get_tree().quit(1 if failures else 0)
@@ -676,10 +683,16 @@ func test_cradle() -> void:
 	var hp0 := pl.hp
 	await frames(3)
 	check(pl.hp == hp0, "menyentuh KEPALA tidak melukai")
+	# Tangan hanya melukai saat mencakar (ATTACK + serangan klaw); saat diparkir tidak.
 	pl.global_position = rig.hand_center(true) - ArenaActor.CENTER_OFFSET
 	pl._invuln = 0.0
-	await frames(2)
-	check(pl.hp < hp0, "menyentuh TANGAN melukai (%d -> %d)" % [hp0, pl.hp])
+	c._cradle_contact(pl)
+	check(pl.hp == hp0, "tangan TIDAK melukai di luar serangan cakar")
+	c.state = ArenaEnemy.State.ATTACK
+	c._current_attack = &"attack"
+	c._cradle_contact(pl)
+	check(pl.hp < hp0, "menyentuh TANGAN saat mencakar melukai (%d -> %d)" % [hp0, pl.hp])
+	park(c)
 
 	# Cooldown serangan: jarak antar pemakaian serangan yang sama >= cooldown-nya
 	# (default, atau angka khusus di CRADLE_ATTACK_COOLDOWN_OVERRIDE).
@@ -1280,4 +1293,600 @@ func test_cradle_lasers() -> void:
 	c._cradle_contact(pl)
 	check(pl.hp == hp_before, "tangan tidak melukai selama attack_6")
 	a.invincible = true
+	await kill_arena(a)
+
+
+# ------------------------------------------------------------------ Mandate of Heaven
+
+func test_mandate() -> void:
+	# Urutan frame retakan: 1,2 lalu tahan 3 selama HOLD_3, lalu 4,5 dan tahan 6.
+	var step := ArenaConfig.MANDATE_CRACK_FRAME_TIME
+	var h3 := ArenaConfig.MANDATE_CRACK_HOLD_3
+	check(ArenaEnemy._mandate_crack_frame(0.0) == 0 and ArenaEnemy._mandate_crack_frame(step * 1.5) == 1,
+		"retakan mulai di frame 1, lalu frame 2")
+	check(ArenaEnemy._mandate_crack_frame(step * 2.0 + 0.01) == 2
+		and ArenaEnemy._mandate_crack_frame(step * 2.0 + h3 - 0.01) == 2, "tahan frame 3 selama %.1f dtk" % h3)
+	check(ArenaEnemy._mandate_crack_frame(step * 2.0 + h3 + 0.01) == 3, "lalu frame 4")
+	check(ArenaEnemy._mandate_crack_frame(ArenaEnemy._mandate_windup_time() - 0.01) == 5,
+		"tahan frame 6 sampai pecah")
+	check(is_equal_approx(ArenaEnemy._mandate_windup_time(),
+		step * 5.0 + h3 + ArenaConfig.MANDATE_CRACK_HOLD_6), "lama retakan = 5 langkah + dua tahanan")
+
+	var r := await arena_with([ArenaWaves.mandate()])
+	var a: BattleArena = r[0]
+	var pl: ArenaPlayer = r[1]
+	var m: ArenaEnemy = r[2]
+	check(m.kind == ArenaEnemy.Kind.MANDATE and m.rig is MandateRig and m.is_boss, "Mandate = Kind.MANDATE, MandateRig, bos")
+	var rig: MandateRig = m.rig
+	# Muncul pertama: dekat Bara, langsung retak.
+	var tries := 0
+	while m.state == ArenaEnemy.State.SPAWNING and tries < 200:
+		tries += 1
+		await get_tree().physics_frame
+	check(m.state == ArenaEnemy.State.WINDUP, "setelah muncul langsung retak (WINDUP)")
+	var d0 := m.center().distance_to(pl.center())
+	check(d0 <= ArenaConfig.MANDATE_FIRST_OFFSET_MAX + 30.0, "retakan pertama di dekat Bara (%.0f px)" % d0)
+	check(rig.crack_index() >= 0 and not rig.is_shatter_shown(), "retakan tampak, lubang belum")
+	m._invuln = 0.0
+	check(m.is_invulnerable() and m.hurt(50, Vector2.LEFT, 0.0) == 0, "retakan TIDAK bisa dilukai")
+
+	# Pecah pertama: Bara masih di dalam -> kena, layar putih.
+	a.invincible = false
+	pl._invuln = 0.0
+	pl._hurt_invuln = 0.0
+	pl.grant_invuln(1.0)   # seperti dash: tetap kena (yang menyelamatkan hanya keluar lingkaran)
+	pl.global_position += m.center() - pl.center()
+	var hp0 := pl.hp
+	m._state_time = ArenaEnemy._mandate_windup_time()
+	await frames(2)
+	check(pl.hp < hp0, "pecah mengenai Bara di dalam lingkaran, walau sedang dash (%d -> %d)" % [hp0, pl.hp])
+	check(m.state == ArenaEnemy.State.ATTACK and rig.is_shatter_shown(), "lubang pecah tampak setelah pecah")
+	check(a._white != null and a._white.modulate.a > 0.9, "pecah pertama = layar putih")
+	var glass := 0
+	for n in a.fx_layer().get_children():
+		if n is MandateGlass:
+			glass += 1
+	check(glass == 0, "pecah pertama TIDAK memakai kaca pecah")
+	m._invuln = 0.0
+	check(not m.is_invulnerable() and m.hurt(5, Vector2.LEFT, 0.0) > 0, "lubang pecah bisa dilukai")
+
+	# Pupil menatap Bara, tapi tidak pernah keluar dari lubang.
+	pl._invuln = 10.0
+	pl._hurt_invuln = 10.0
+	pl.global_position = m.center() + Vector2(400.0, 0.0) - ArenaActor.CENTER_OFFSET
+	await frames(40)
+	var po := rig.pupil_offset()
+	check(po.x > MandateRig.PUPIL_RANGE.x * 0.8, "pupil menoleh ke Bara (kanan): %s" % str(po))
+	var e := Vector2(po.x / MandateRig.PUPIL_RANGE.x, po.y / MandateRig.PUPIL_RANGE.y)
+	check(e.length() <= 1.001, "pupil tetap di dalam lubang (%.3f)" % e.length())
+	pl.global_position = m.center() + Vector2(-300.0, -300.0) - ArenaActor.CENTER_OFFSET
+	await frames(40)
+	po = rig.pupil_offset()
+	e = Vector2(po.x / MandateRig.PUPIL_RANGE.x, po.y / MandateRig.PUPIL_RANGE.y)
+	check(po.x < 0.0 and po.y < 0.0 and e.length() <= 1.001, "pupil ikut ke kiri-atas, tetap di lubang (%s)" % str(po))
+
+	# Memudar (mata menunggu rentetan retakan kecil selesai), lalu retakan
+	# berikutnya di titik TEBAKAN.
+	if m._mandate_batch != null:
+		m._mandate_batch.queue_free()
+		m._mandate_batch = null
+	m._mandate_batch_started = true
+	m._state_time = ArenaConfig.MANDATE_SHATTER_TIME
+	await frames(2)
+	check(m.state == ArenaEnemy.State.RECOVER, "setelah beberapa saat: memudar")
+	await frames(10)
+	check(m.modulate.a < 1.0, "lubang memudar (alpha %.2f)" % m.modulate.a)
+	pl.global_position = Vector2(480, 300)
+	m._vel_avg = Vector2(100.0, 0.0)
+	m._state_time = ArenaConfig.MANDATE_FADE_TIME
+	await frames(1)
+	m._vel_avg = Vector2(100.0, 0.0)
+	await frames(1)
+	check(m.state == ArenaEnemy.State.WINDUP and not rig.is_shatter_shown(), "retakan baru muncul")
+	var want := pl.center() + Vector2(100.0, 0.0) * ArenaConfig.MANDATE_PREDICT_TIME
+	check(m.center().distance_to(want) < 12.0, "retakan baru di depan arah lari Bara (%.0f px dari tebakan)" % m.center().distance_to(want))
+
+	# Pecah kedua: Bara sudah keluar -> tidak kena, kaca pecah (bukan layar putih).
+	pl._invuln = 0.0
+	pl._hurt_invuln = 0.0
+	pl.global_position = m.center() + Vector2(0.0, ArenaConfig.MANDATE_STRIKE_RADIUS + pl.radius + 8.0) - ArenaActor.CENTER_OFFSET
+	var hp1 := pl.hp
+	var white_before := a._white.modulate.a
+	m._state_time = ArenaEnemy._mandate_windup_time()
+	await frames(2)
+	check(pl.hp == hp1, "Bara di luar lingkaran tidak kena")
+	glass = 0
+	for n in a.fx_layer().get_children():
+		if n is MandateGlass:
+			glass += 1
+	check(glass == 1, "pecah berikutnya = kaca pecah (shader)")
+	check(a._white.modulate.a <= white_before + 0.001, "pecah berikutnya tidak memutihkan layar")
+	check(ArenaEnemy.mandate_hits(Vector2.ZERO, Vector2(ArenaConfig.MANDATE_STRIKE_RADIUS + 9.0, 0.0), 9.0)
+		and not ArenaEnemy.mandate_hits(Vector2.ZERO, Vector2(ArenaConfig.MANDATE_STRIKE_RADIUS + 9.5, 0.0), 9.0),
+		"daerah kena = lingkaran retakan + badan Bara")
+	a.invincible = true
+	await kill_arena(a)
+
+
+# ------------------------------------------------------------------ Mandate: retakan kecil
+
+func fractures_of(a: BattleArena) -> Array:
+	var out: Array = []
+	for n in a.fx_layer().get_children():
+		if n is MandateBatch:
+			out.append(n)
+	return out
+
+
+func test_mandate_batches() -> void:
+	# --- murni: pilihan fase, tata letak, waktu, bentuk daerah kena ---
+	check(ArenaEnemy.mandate_pick_batch(1.0, 0.0) == MandateBatch.Kind.LASER
+		and ArenaEnemy.mandate_pick_batch(0.51, 0.0) == MandateBatch.Kind.LASER,
+		"fase 1 (HP > 50%): hanya laser, berapa pun lemparannya")
+	check(ArenaEnemy.mandate_pick_batch(0.5, 0.1) == MandateBatch.Kind.TENTACLE
+		and ArenaEnemy.mandate_pick_batch(0.5, 0.9) == MandateBatch.Kind.LASER,
+		"fase 2 (HP <= 50%): campuran laser / tentakel")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	var counts := {}
+	var arena_rect := Rect2(Vector2.ZERO, ArenaConfig.ARENA_SIZE)
+	var aimed := true
+	var inside := true
+	var angle_spread := 0.0
+	for k in 300:
+		var aim := Vector2(rng.randf_range(60.0, 900.0), rng.randf_range(60.0, 480.0))
+		var lay := MandateBatch.laser_layout(aim, rng)
+		counts[lay.size()] = true
+		var angs: Array[float] = []
+		for slot in lay:
+			inside = inside and arena_rect.has_point(slot["pos"])
+			# dir menunjuk ke titik bidik; sinar harus melewatinya
+			var rel: Vector2 = aim - slot["pos"]
+			aimed = aimed and absf(rel.cross(slot["dir"])) < 0.01 and rel.dot(slot["dir"]) > 0.0
+			angs.append((slot["pos"] - aim).angle())
+		angs.sort()
+		var biggest := 0.0
+		for i in angs.size():
+			var nxt := angs[(i + 1) % angs.size()] + (TAU if i == angs.size() - 1 else 0.0)
+			biggest = maxf(biggest, nxt - angs[i])
+		angle_spread += biggest
+	check(counts.keys().min() >= 8 and counts.keys().max() <= 12 and counts.size() >= 4,
+		"laser: 8-12 retakan, jumlahnya bervariasi (%s)" % str(counts.keys()))
+	check(aimed, "semua laser membidik titik tempat Bara berdiri")
+	check(inside, "semua retakan laser di dalam arena")
+	check(angle_spread / 300.0 > TAU / 8.0, "sudut sporadis (celah terbesar rata-rata %.0f deg, bukan merata)" % rad_to_deg(angle_spread / 300.0))
+
+	var slots := MandateBatch.tentacle_slots()
+	check(slots.size() == 4 and slots[0]["offset"].y < 0.0 and slots[1]["offset"].x > 0.0
+		and slots[2]["offset"].y > 0.0 and slots[3]["offset"].x < 0.0, "tentakel: urutan utara -> timur -> selatan -> barat (searah jarum jam)")
+	var through := true
+	for slot in slots:
+		through = through and absf((slot["offset"] as Vector2).normalized().dot(slot["dir"])) > 0.999 \
+			and (slot["offset"] as Vector2).dot(slot["dir"]) < 0.0
+	check(through, "tentakel lurus sepanjang sumbunya, melewati Bara")
+	var slot_t := MandateBatch.tentacle_slot_time()
+	check(is_equal_approx(slot_t, 0.9), "satu tusukan = 0,2 + 0,35 + 0,35 = %.2f dtk" % slot_t)
+	check(is_equal_approx(MandateBatch.telegraph_start(0), ArenaConfig.MANDATE_FRACTURE_OPEN_TIME),
+		"garis peringatan pertama muncul begitu retakan terbuka penuh")
+	check(is_equal_approx(MandateBatch.tentacle_start(0) - MandateBatch.telegraph_start(0), 0.9),
+		"garis peringatan pertama selama 0,9 dtk")
+	for i in range(1, 4):
+		check(is_equal_approx(MandateBatch.telegraph_start(i), MandateBatch.tentacle_start(i - 1)),
+			"garis peringatan #%d muncul begitu tusukan sebelumnya MULAI memanjang" % (i + 1))
+	check(MandateBatch.tentacle_extension(0.0) == 0.0 and MandateBatch.tentacle_extension(0.2) == 1.0
+		and MandateBatch.tentacle_extension(0.5) == 1.0 and MandateBatch.tentacle_extension(0.9) == 0.0
+		and MandateBatch.tentacle_extension(0.725) > 0.0 and MandateBatch.tentacle_extension(0.725) < 1.0,
+		"tentakel: memanjang 0,2 -> bertahan 0,35 -> menarik 0,35")
+	check(absf(MandateBatch.tentacle_total_time() - 5.4 - ArenaConfig.MANDATE_FRACTURE_CLOSE_TIME + 0.4 - 0.0) < 0.7,
+		"satu rentetan tentakel sekitar 5,4 dtk + menutup (%.2f)" % MandateBatch.tentacle_total_time())
+
+	# Daerah kena tentakel: tipis di pangkal, meruncing, tidak melewati panjangnya.
+	var len := ArenaConfig.MANDATE_TENTACLE_LENGTH
+	var half := ArenaConfig.MANDATE_TENTACLE_WIDTH * 0.5 * ArenaConfig.MANDATE_TENTACLE_HIT_WIDTH
+	check(MandateBatch.tentacle_hits(Vector2.ZERO, Vector2.RIGHT, len, Vector2(100.0, half + 9.0 - 0.1), 9.0)
+		and not MandateBatch.tentacle_hits(Vector2.ZERO, Vector2.RIGHT, len, Vector2(100.0, half + 9.0 + 0.5), 9.0),
+		"daerah kena = 60%% lebar gambar (%.1f px setengah lebar)" % half)
+	check(not MandateBatch.tentacle_hits(Vector2.ZERO, Vector2.RIGHT, len, Vector2(len + 30.0, 0.0), 9.0)
+		and MandateBatch.tentacle_hits(Vector2.ZERO, Vector2.RIGHT, len, Vector2(len - 2.0, 0.0), 9.0),
+		"tentakel hanya melukai sepanjang panjangnya")
+	check(not MandateBatch.tentacle_hits(Vector2.ZERO, Vector2.RIGHT, len, Vector2(len * 0.95, half * 0.9 + 9.0), 9.0, 0.0)
+		and MandateBatch.tentacle_hits(Vector2.ZERO, Vector2.RIGHT, len, Vector2(len * 0.2, half * 0.9 + 9.0 - 1.0), 9.0),
+		"ujung meruncing: lebih tipis daripada pangkal")
+
+	# --- laser: simulasi, hanya LAPORAN (tidak mengubah apa pun) ---
+	await test_laser_solvability_report()
+
+	# --- jalan di arena ---
+	var r := await arena_with([ArenaWaves.mandate()])
+	var a: BattleArena = r[0]
+	var pl: ArenaPlayer = r[1]
+	var m: ArenaEnemy = r[2]
+	a.invincible = false
+	var tries := 0
+	while m.state == ArenaEnemy.State.SPAWNING and tries < 200:
+		tries += 1
+		await get_tree().physics_frame
+
+	# Bunyi: retak diputar saat retakan muncul; pecah diputar redam.
+	var found := func(stream: AudioStream) -> bool:
+		return a.fx_layer().get_children().any(func(n: Node) -> bool:
+			return n is AudioStreamPlayer and n.stream == stream)
+	check(found.call(ArenaConfig.MANDATE_SFX_CRACK), "retakan pertama (saat muncul) memutar portal-cracking")
+	check(ArenaConfig.MANDATE_SFX_TP_DB < ArenaConfig.MANDATE_SFX_CRACK_DB, "portal tp lebih pelan daripada bunyi lain")
+	for n in a.fx_layer().get_children():
+		if n is AudioStreamPlayer:
+			n.queue_free()
+
+	# Pecah -> portal tp; setelah jeda -> rentetan laser (HP penuh = fase 1).
+	pl.global_position = Vector2(480, 300)
+	m._state_time = ArenaEnemy._mandate_windup_time()
+	await frames(2)
+	check(found.call(ArenaConfig.MANDATE_SFX_TP), "pecah memutar portal tp")
+	check(fractures_of(a).is_empty(), "rentetan belum muncul sebelum jeda MANDATE_BATCH_DELAY")
+	m._state_time = ArenaConfig.MANDATE_BATCH_DELAY
+	await frames(2)
+	var batches := fractures_of(a)
+	check(batches.size() == 1 and (batches[0] as MandateBatch).kind == MandateBatch.Kind.LASER, "fase 1: rentetan = laser")
+	var b: MandateBatch = batches[0]
+	check(b.fractures.size() >= 8 and b.fractures.size() <= 12, "%d retakan laser" % b.fractures.size())
+	check(m.state == ArenaEnemy.State.ATTACK, "mata tetap sampai rentetan selesai")
+	# Retakan membuka: frame 1..4 lalu 5 terbuka penuh; laser tampil sebagai garis peringatan.
+	var f0: MandateFracture = b.fractures[0]
+	check(f0.laser != null and f0.laser.core_color.get_luminance() < 0.05 and f0.laser.opaque_core,
+		"laser: inti hitam (opaque_core), bukan putih")
+	await frames(10)
+	check(f0.frame_index() < 4 and f0.lane_alpha > 0.0 and f0.lane_length >= CradleLaser.LENGTH and not f0.laser.visible,
+		"membuka: belum frame 5, garis peringatan sepanjang sinar sudah tampak (sinar belum)")
+	var a1 := f0.lane_alpha
+	await frames(15)
+	check(f0.lane_alpha > a1 and f0.lane_alpha <= 1.0, "garis peringatan makin terang selama membuka")
+	# Tidak mengikuti Bara: arah terkunci.
+	var dir0 := f0.dir
+	pl.global_position = Vector2(200, 100)
+	await frames(10)
+	check(f0.dir == dir0, "laser tidak mengikuti Bara (arah terkunci)")
+	# Menembak saat frame 5: bunyi 1x untuk seluruh rentetan.
+	var shots := 0
+	var guard := 0
+	while not b._fired and guard < 200:
+		guard += 1
+		await get_tree().physics_frame
+	await frames(2)
+	for n in a.fx_layer().get_children():
+		if n is AudioStreamPlayer and n.stream == ArenaConfig.MANDATE_SFX_LASER:
+			shots += 1
+	check(b._fired and f0.frame_index() == 4, "menembak saat retakan di frame 5")
+	check(f0.lane_alpha == 0.0 and f0.laser.visible, "saat menembak garis peringatan diganti sinar")
+	check(shots == 1, "satu bunyi laser per rentetan (%d)" % shots)
+	# Menembus dash: Bara tepat di sinar & sedang dash-kebal -> tetap kena; kebal pukul -> tidak.
+	b.set_process(false)
+	b.queue_free()
+	await frames(2)
+
+	# Uji tembak langsung (dikendalikan): letakkan Bara tepat di jalur sinar.
+	m._mandate_batch = null
+	var pos_aim := Vector2(480, 300)
+	pl.global_position = pos_aim - ArenaActor.CENTER_OFFSET
+	var bb := MandateBatch.start(a, m, MandateBatch.Kind.LASER, pl, _rng())
+	bb.fractures[0].global_position = pos_aim + Vector2(0.0, -120.0)
+	bb.fractures[0].dir = Vector2.DOWN
+	pl._invuln = 0.0
+	pl._hurt_invuln = 0.0
+	pl.grant_invuln(1.0)   # seperti sedang dash
+	var hp0 := pl.hp
+	bb._fire_lasers(pl)
+	check(pl.hp < hp0, "laser MENEMBUS kebal dash (%d -> %d)" % [hp0, pl.hp])
+	var hp1 := pl.hp
+	bb._fired = false
+	bb._fire_lasers(pl)
+	check(pl.hp == hp1, "kebal setelah kena pukul: satu rentetan paling banyak 1x kena")
+	pl._invuln = 0.0
+	pl._hurt_invuln = 0.0
+	bb.fractures[0].global_position = pos_aim + Vector2(60.0, -120.0)   # sinar lewat di samping
+	bb._fired = false
+	var hp2 := pl.hp
+	for i in range(1, bb.fractures.size()):
+		bb.fractures[i].global_position = Vector2(-9000.0, -9000.0)
+		bb.fractures[i].dir = Vector2.UP
+	bb._fire_lasers(pl)
+	check(pl.hp == hp2, "sinar yang lewat di samping tidak melukai")
+	bb.queue_free()
+	await frames(2)
+
+	# Fase 2 + tentakel: rentetan 4 retakan di empat penjuru, mengikuti Bara.
+	a.invincible = true
+	m.hp = int(m.max_hp * 0.4)
+	m._mandate_batch = null
+	pl.global_position = Vector2(480, 270)
+	var tb := MandateBatch.start(a, m, MandateBatch.Kind.TENTACLE, pl, _rng())
+	check(tb.fractures.size() == 4, "tentakel: empat retakan")
+	var d := ArenaConfig.MANDATE_TENTACLE_DISTANCE
+	var ok_pos := true
+	for i in 4:
+		ok_pos = ok_pos and tb.fractures[i].global_position.distance_to(pl.center() + (MandateBatch.tentacle_slots()[i]["offset"] as Vector2)) < 1.0
+	check(ok_pos, "empat retakan tepat di utara/timur/selatan/barat Bara, %.0f px" % d)
+	# Kecepatan ikut: KEEMPAT retakan memakai pasangan fast/slow yang sama, sesuai
+	# tentakel yang sedang giliran (utara/selatan: vertikal cepat; timur/barat: horizontal cepat).
+	var vmax := ArenaConfig.PLAYER_MAX_SPEED
+	var dtm := 0.1
+	var fast := ArenaConfig.MANDATE_TENTACLE_FOLLOW_FAST * vmax * dtm
+	var slow := ArenaConfig.MANDATE_TENTACLE_FOLLOW_SLOW * vmax * dtm
+	check(ArenaConfig.MANDATE_TENTACLE_FOLLOW_SLOW < 1.0 and ArenaConfig.MANDATE_TENTACLE_FOLLOW_FAST > 1.0,
+		"sumbu lambat < kecepatan Bara < sumbu cepat")
+	for attacker in 4:
+		tb.t = MandateBatch.tentacle_start(attacker) + 0.05
+		var vertical := attacker == 0 or attacker == 2
+		# Bara melompat jauh ke diagonal: tiap retakan bergerak sekencang yang diizinkan.
+		var befores: Array[Vector2] = []
+		for f in tb.fractures:
+			befores.append(f.global_position)
+		pl.global_position = Vector2(480, 270) + Vector2(150.0, 120.0) * (1.0 if attacker % 2 == 0 else -1.0)
+		tb.advance(dtm, pl)
+		check(tb.attacker_index() == attacker, "giliran %d: attacker_index benar" % attacker)
+		for i in 4:
+			var mv := tb.fractures[i].global_position - befores[i]
+			var along_fast := absf(mv.y) if vertical else absf(mv.x)
+			var across_slow := absf(mv.x) if vertical else absf(mv.y)
+			# Sumbu yang terkunci (lajur peringatan) boleh diam; yang bergerak tidak boleh
+			# melampaui batasnya. Salah satu retakan yang bebas harus mencapai batas itu.
+			check(along_fast <= fast + 0.01 and across_slow <= slow + 0.01,
+				"giliran %d, retakan %d: sumbu searah tentakel <= cepat (%.1f/%.1f), melintang <= lambat (%.1f/%.1f)" % [attacker, i, along_fast, fast, across_slow, slow])
+		var reached_fast := false
+		var reached_slow := false
+		for i in 4:
+			var mv := tb.fractures[i].global_position - befores[i]
+			reached_fast = reached_fast or absf(vertical_pick(mv, vertical, true) - fast) < 0.05
+			reached_slow = reached_slow or absf(vertical_pick(mv, vertical, false) - slow) < 0.05
+		check(reached_fast and reached_slow, "giliran %d: retakan benar-benar bergerak sebesar batas cepat (%.1f) dan lambat (%.1f)" % [attacker, fast, slow])
+	# Bisa disetel: angka dari data bos dipakai batch (bukan konstanta saja).
+	var old_fast := m.tentacle_follow_fast
+	var old_slow := m.tentacle_follow_slow
+	m.tentacle_follow_fast = 2.0
+	m.tentacle_follow_slow = 0.5
+	check(is_equal_approx(tb.follow_speed(&"fast"), 2.0 * vmax) and is_equal_approx(tb.follow_speed(&"slow"), 0.5 * vmax),
+		"kecepatan tentakel bisa disetel dari data bos (fast/slow)")
+	m.tentacle_follow_fast = old_fast
+	m.tentacle_follow_slow = old_slow
+	var td := ArenaEnemyData.new()
+	td.tentacle_follow_slow = 0.6
+	var te := ArenaEnemy.create(td, a)
+	check(is_equal_approx(te.tentacle_follow_slow, 0.6) and is_equal_approx(te.tentacle_follow_fast, ArenaConfig.MANDATE_TENTACLE_FOLLOW_FAST),
+		"ArenaEnemyData: nilai diisi dipakai, 0 = default ArenaConfig")
+	te.free()
+	check(ArenaWaves.MANDATE is ArenaEnemyData and ArenaWaves.mandate().tentacle_follow_fast >= 0.0,
+		"data bos Mandate = ArenaEnemyData (bisa disetel di Inspector)")
+	# Garis peringatan: hanya yang berikutnya.
+	tb.t = 0.0
+	tb.advance(0.01, pl)
+	check(not tb.fractures[0].lane_alpha > 0.0, "sebelum retakan terbuka penuh: belum ada garis peringatan")
+	tb.t = ArenaConfig.MANDATE_FRACTURE_OPEN_TIME + 0.05
+	tb.advance(0.01, pl)
+	check(tb.fractures[0].lane_alpha > 0.0 and tb.fractures[1].lane_alpha == 0.0
+		and tb.fractures[2].lane_alpha == 0.0 and tb.fractures[3].lane_alpha == 0.0,
+		"hanya utara yang punya garis peringatan (giliran pertama)")
+	tb.t = MandateBatch.tentacle_start(0) + 0.05
+	tb.advance(0.01, pl)
+	check(tb.fractures[0].lane_alpha == 0.0 and tb.fractures[1].lane_alpha > 0.0,
+		"utara mulai menusuk: garisnya hilang, garis timur sudah muncul")
+	tb.t = MandateBatch.tentacle_start(0) + 0.6
+	tb.advance(0.01, pl)
+	check(tb.fractures[0].lane_alpha == 0.0 and tb.fractures[1].lane_alpha > 0.0,
+		"garis utara tidak kembali, timur masih menunggu gilirannya")
+	check(tb.fractures[0].tentacle_len > 0.0 and tb.fractures[2].tentacle_len == ArenaConfig.MANDATE_TENTACLE_PEEK,
+		"yang tidak giliran hanya mengintip (%.0f px)" % tb.fractures[2].tentacle_len)
+	tb.queue_free()
+	await frames(2)
+
+	# Tentakel melukai biasa: dash menyelamatkan.
+	a.invincible = false
+	pl._invuln = 0.0
+	pl._hurt_invuln = 0.0
+	pl.global_position = Vector2(480, 300)
+	var tb2 := MandateBatch.start(a, m, MandateBatch.Kind.TENTACLE, pl, _rng())
+	tb2.advance(0.0, pl)
+	tb2.t = MandateBatch.tentacle_start(0) + ArenaConfig.MANDATE_TENTACLE_EXTEND + 0.05
+	var hp3 := pl.hp
+	pl.grant_invuln(1.0)   # dash
+	tb2.advance(0.01, pl)
+	check(pl.hp == hp3, "tentakel: dash menyelamatkan")
+	pl._invuln = 0.0
+	tb2.t = MandateBatch.tentacle_start(0) + ArenaConfig.MANDATE_TENTACLE_EXTEND + 0.1
+	tb2.advance(0.01, pl)
+	check(pl.hp < hp3, "tentakel melukai kalau tidak dash (%d -> %d)" % [hp3, pl.hp])
+	var hp4 := pl.hp
+	pl._invuln = 0.0
+	pl._hurt_invuln = 0.0
+	tb2.advance(0.01, pl)
+	check(pl.hp == hp4, "satu tusukan melukai sekali")
+	tb2.queue_free()
+	await frames(2)
+
+	# Cukup berjalan kaki (tanpa dash) untuk menghindari seluruh rentetan tentakel.
+	a.invincible = false
+	test_tentacle_walk_dodge(a, pl, m)
+
+	# Mati: rentetan lenyap.
+	var lb := MandateBatch.start(a, m, MandateBatch.Kind.LASER, pl, _rng())
+	m._mandate_batch = lb
+	a.invincible = true
+	m._invuln = 0.0
+	m.hurt(99999, Vector2.LEFT, 0.0)
+	await frames(3)
+	check(not is_instance_valid(lb) or lb.is_queued_for_deletion(), "bos mati: retakan kecil lenyap")
+	await kill_arena(a)
+
+
+func _rng() -> RandomNumberGenerator:
+	var g := RandomNumberGenerator.new()
+	g.seed = 99
+	return g
+
+
+## LAPORAN saja (tidak gagal, tidak mengubah angka): dari ribuan rentetan laser
+## acak, berapa persen yang punya titik aman yang bisa dicapai Bara dalam waktu
+## membuka. Dua skenario: jalan kaki saja, dan jalan + dash.
+func test_laser_solvability_report() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2024
+	var t_open := ArenaConfig.MANDATE_FRACTURE_OPEN_TIME
+	var walk := ArenaConfig.PLAYER_MAX_SPEED * t_open
+	var dash := ArenaConfig.DASH_SPEED * ArenaConfig.DASH_TIME
+	var clearance := ArenaConfig.MANDATE_LASER_HALF_WIDTH + ArenaConfig.PLAYER_RADIUS - ArenaConfig.CRADLE_HIT_GRACE
+	var n := 3000
+	var ok_walk := 0
+	var ok_dash := 0
+	var ok_mid_dash := 0
+	for k in n:
+		var aim := Vector2(rng.randf_range(80.0, 880.0), rng.randf_range(80.0, 460.0))
+		var lay := MandateBatch.laser_layout(aim, rng)
+		var best := 1e9   # jarak terdekat ke titik aman
+		for ang_i in 72:
+			var dir := Vector2.from_angle(TAU * ang_i / 72.0)
+			for step: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
+				var cand: Vector2 = aim + dir * (walk + dash) * step
+				if not Rect2(Vector2(10, 40), ArenaConfig.ARENA_SIZE - Vector2(20, 50)).has_point(cand):
+					continue
+				var safe := true
+				for slot in lay:
+					if CradleBeam.hits(slot["pos"], slot["dir"], ArenaConfig.MANDATE_LASER_HALF_WIDTH, cand, ArenaConfig.PLAYER_RADIUS, ArenaConfig.CRADLE_HIT_GRACE):
+						safe = false
+						break
+				if safe:
+					best = minf(best, (walk + dash) * step)
+		if best <= walk:
+			ok_walk += 1
+		if best <= walk + dash:
+			ok_dash += 1
+		if best <= dash + walk * 0.5:
+			ok_mid_dash += 1
+	print("  [LAPORAN] %d rentetan laser acak, opening %.2f dtk, setengah lebar %.1f px (kelonggaran badan %.1f px)" % [n, t_open, ArenaConfig.MANDATE_LASER_HALF_WIDTH, clearance])
+	print("  [LAPORAN]   jalan kaki saja (%.0f px): %.1f%% punya titik aman terjangkau" % [walk, 100.0 * ok_walk / n])
+	print("  [LAPORAN]   jalan + dash (%.0f px): %.1f%%" % [walk + dash, 100.0 * ok_dash / n])
+	print("  [LAPORAN]   target >= 95%%: %s (hanya laporan, angka tidak diubah otomatis)" % ("TERCAPAI" if ok_dash * 100 >= 95 * n else "BELUM"))
+	checks += 1   # satu "pemeriksaan" supaya terhitung selesai
+
+
+
+## Pemain "berjalan kaki saja": tiap lajur tentakel baru ia ketahui `react` detik
+## SETELAH garis peringatannya muncul; sejak itu ia melangkah menjauh dari lajur
+## yang mengancam (selama masih dalam jangkauan bahaya + sedikit kelonggaran) dengan
+## kecepatan maksimum, tanpa dash. Seluruh rentetan harus lewat tanpa kena.
+func test_tentacle_walk_dodge(a: BattleArena, pl: ArenaPlayer, m: ArenaEnemy) -> void:
+	var dt := 1.0 / 60.0
+	var margin := 8.0
+	var clearance := ArenaConfig.MANDATE_TENTACLE_WIDTH * 0.5 * ArenaConfig.MANDATE_TENTACLE_HIT_WIDTH 		+ pl.radius - ArenaConfig.CRADLE_HIT_GRACE
+	var arena_rect := Rect2(Vector2(14, 40), ArenaConfig.ARENA_SIZE - Vector2(28, 54))
+	for react in [0.3, 0.45]:
+		for side in [1.0, -1.0]:
+			for start in [Vector2(480, 270), Vector2(300, 200), Vector2(700, 360)]:
+				pl._invuln = 0.0
+				pl._hurt_invuln = 0.0
+				pl.hp = pl.max_hp
+				pl.global_position = start - ArenaActor.CENTER_OFFSET
+				var tb := MandateBatch.start(a, m, MandateBatch.Kind.TENTACLE, pl, _rng())
+				var guard := 0
+				while not tb.done and guard < 2000:
+					guard += 1
+					var away := Vector2.ZERO
+					for i in 4:
+						var f := tb.fractures[i]
+						var known: bool = tb.t >= MandateBatch.telegraph_start(i) + react 							and tb.t < MandateBatch.tentacle_start(i) + MandateBatch.tentacle_slot_time()
+						if not known:
+							continue
+						var rel := pl.center() - f.global_position
+						var lateral := rel - f.dir * rel.dot(f.dir)
+						if lateral.length() < clearance + margin:
+							# Menyamping ke sisi yang lebih lapang (ke arah tengah arena), bukan
+							# ke sudut: pemain sungguhan tidak lari ke pojok.
+							var perp := Vector2(-f.dir.y, f.dir.x)
+							var open_side := signf(perp.dot(ArenaConfig.ARENA_SIZE * 0.5 - pl.center()))
+							away += (lateral.normalized() if lateral.length() > 0.5
+								else perp * (open_side if open_side != 0.0 else side))
+					if away != Vector2.ZERO:
+						var np := pl.global_position + away.normalized() * ArenaConfig.PLAYER_MAX_SPEED * dt
+						pl.global_position = Vector2(clampf(np.x, arena_rect.position.x, arena_rect.end.x),
+							clampf(np.y, arena_rect.position.y, arena_rect.end.y))
+					tb.advance(dt, pl)
+
+				check(pl.hp == pl.max_hp, "tentakel: bisa dihindari HANYA dengan berjalan (reaksi %.2f dtk, mulai %s, sisi %+d, HP %d/%d)" % [react, str(start), int(side), pl.hp, pl.max_hp])
+				if is_instance_valid(tb):
+					tb.queue_free()
+
+
+## Komponen gerak `mv` pada sumbu searah tentakel (cepat) atau melintang (lambat).
+func vertical_pick(mv: Vector2, vertical: bool, along: bool) -> float:
+	return absf(mv.y) if vertical == along else absf(mv.x)
+
+
+# ------------------------------------------------------------------ Mandate: tarikan & pusaran
+
+func test_mandate_pull() -> void:
+	var R := ArenaConfig.MANDATE_PULL_RADIUS
+	# murni: arah/kekuatan
+	check(ArenaEnemy.mandate_pull_accel(R + 1.0, 5.0, 40.0) == 0.0, "tarikan: di luar jangkauan = 0")
+	check(ArenaEnemy.mandate_pull_accel(R * 0.5, 0.0, 40.0) == 0.0, "tarikan: baru muncul = 0 (menguat bertahap)")
+	var near := ArenaEnemy.mandate_pull_accel(R * 0.2, 9.0, 40.0)
+	var far := ArenaEnemy.mandate_pull_accel(R * 0.8, 9.0, 40.0)
+	check(near > far and far > 0.0, "tarikan: makin dekat makin kuat (%.0f > %.0f)" % [near, far])
+	check(ArenaEnemy.mandate_pull_accel(R * 0.5, 9.0, 80.0) > ArenaEnemy.mandate_pull_accel(R * 0.5, 9.0, 40.0) * 1.9,
+		"tarikan: sebanding dengan pull_force (bisa disetel)")
+	# di arena
+	var r := await arena_with([ArenaWaves.mandate()], true)
+	var a: BattleArena = r[0]
+	var pl: ArenaPlayer = r[1]
+	var m: ArenaEnemy = r[2]
+	var tries := 0
+	while m.state == ArenaEnemy.State.SPAWNING and tries < 200:
+		tries += 1
+		await get_tree().physics_frame
+	var vx: MandateVortex = m._mandate_vortex
+	check(vx != null and is_instance_valid(vx) and vx.emitting and vx.get_parent() == a.fx_layer(), "retakan terbentuk memunculkan pusaran (pemancar partikel)")
+	check(vx.texture == ArenaArt.cradle_star_texture() and vx.emission_shape != CPUParticles2D.EMISSION_SHAPE_POINT,
+		"pusaran memakai bintang Cradle sebagai partikel")
+	check(vx.emission_sphere_radius >= 1.5 * maxf(ArenaConfig.MANDATE_STRIKE_RADIUS * 2.0, ArenaConfig.MANDATE_SHATTER_SIZE),
+		"area muncul (%.0f px) jauh lebih besar dari retakan (%.0f px) dan lubang pecah (%.0f px)" % [vx.emission_sphere_radius, ArenaConfig.MANDATE_STRIKE_RADIUS * 2.0, ArenaConfig.MANDATE_SHATTER_SIZE])
+	check(vx.radial_accel_max < 0.0 and (vx.orbit_velocity_min != 0.0 or vx.orbit_velocity_max != 0.0), "partikel ditarik ke pusat sambil berputar")
+	await frames(40)
+	check(vx.amount > 0 and vx.get_child_count() >= 0, "pusaran berjalan")
+	# Bara diam di jangkauan: tertarik mendekat.
+	m._mandate_age = 5.0
+	var c := m.center()
+	pl.global_position = c + Vector2(100.0, 0.0) - ArenaActor.CENTER_OFFSET
+	pl.velocity = Vector2.ZERO
+	pl.knock = Vector2.ZERO
+	var d0 := pl.center().distance_to(c)
+	await frames(30)
+	var d1 := pl.center().distance_to(c)
+	check(d1 < d0 - 2.0, "Bara diam tertarik ke pusat retakan (%.0f -> %.0f px)" % [d0, d1])
+	# Bara di luar jangkauan: tidak tertarik.
+	pl.global_position = c + Vector2(R + 60.0, 0.0) - ArenaActor.CENTER_OFFSET
+	pl.knock = Vector2.ZERO
+	var px := pl.global_position
+	await frames(20)
+	check(pl.global_position.distance_to(px) < 0.5, "di luar jangkauan tidak tertarik")
+	# Tarikan "sedikit": Bara bisa berjalan menjauh melawannya (kecepatan maks > tarikan).
+	var terminal := ArenaConfig.MANDATE_PULL_SPEED
+	check(terminal < ArenaConfig.PLAYER_MAX_SPEED, "tarikan bawaan (%.0f px/s) lebih lemah dari lari Bara (%.0f)" % [terminal, ArenaConfig.PLAYER_MAX_SPEED])
+	# Setelah pecah: tarikan berhenti, pusaran habis.
+	pl.global_position = c + Vector2(100.0, 0.0) - ArenaActor.CENTER_OFFSET
+	pl.knock = Vector2.ZERO
+	m._state_time = ArenaEnemy._mandate_windup_time()
+	await frames(2)
+	var vortex := vx   # sudah dibuang saat pecah; m._mandate_vortex kini null
+	pl.knock = Vector2.ZERO
+	var after := pl.global_position
+	await frames(2)
+	check(not is_instance_valid(vortex) or vortex.is_queued_for_deletion() or not vortex.emitting,
+		"pecah: pusaran dan partikelnya dibuang seketika")
+	await frames(20)
+	check(m.state == ArenaEnemy.State.ATTACK and pl.global_position.distance_to(after) < 0.5, "setelah pecah tidak ada tarikan lagi")
+	check(m._mandate_vortex == null and not a.fx_layer().get_children().any(func(n: Node) -> bool: return n is MandateVortex and not n.is_queued_for_deletion()),
+		"tidak ada sisa pusaran di arena setelah pecah")
+	# Bisa disetel dari data.
+	var td := ArenaEnemyData.new()
+	td.pull_force = 75.0
+	var te := ArenaEnemy.create(td, a)
+	check(is_equal_approx(te.pull_force, 75.0) and is_equal_approx(ArenaEnemy.create(ArenaEnemyData.new(), a).pull_force, ArenaConfig.MANDATE_PULL_SPEED),
+		"pull_force dari data dipakai; 0 = default ArenaConfig")
+	te.free()
 	await kill_arena(a)
