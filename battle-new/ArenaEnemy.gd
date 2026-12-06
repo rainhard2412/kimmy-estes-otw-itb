@@ -15,6 +15,12 @@ extends ArenaActor
 ##                      kena). Serangan: angkat tangan -> mencakar sambil
 ##                      melayang mengejar Bara sedikit lebih cepat dari Bara.
 ##
+##   MANDATE (Mandate of Heaven, bos): tanpa badan tetap. Retakan muncul di
+##                      dekat Bara, retak bertahap, lalu PECAH (yang masih di
+##                      lingkarannya kena). Di tempat itu tampak lubang pecah
+##                      dengan pupil menatap Bara — HANYA saat itu bisa dilukai —
+##                      lalu memudar; retakan berikutnya di titik TEBAKAN gerak Bara.
+##
 ##   TIANG (Tiang Dunia): hampir diam, model 3D. Berdengung (garis merah menunjuk
 ##                      Bara, terkunci di tengah ancang-ancang) -> menyodok
 ##                      sepanjang garis (bahaya hanya sebentar) -> pulih.
@@ -29,7 +35,7 @@ extends ArenaActor
 ## dasar membuat musuh tidak pernah menyerang). Pukulan hanya mendorong.
 ## Semua angka di ArenaConfig.gd; varian per musuh di ArenaEnemyData.gd.
 
-enum Kind { CHASER, ARCHER, TIANG, HEALER, TOMBAK, MBAH, CRADLE }
+enum Kind { CHASER, ARCHER, TIANG, HEALER, TOMBAK, MBAH, CRADLE, MANDATE }
 enum State { SPAWNING, MOVE, WINDUP, ATTACK, RECOVER, DEAD }
 
 const SPAWN_TIME := 0.6
@@ -93,6 +99,17 @@ var _laser_dir := Vector2.LEFT      ## arah bidik sekarang (juga arah hitscan)
 var _laser_locked := Vector2.INF    ## titik bidik beku selama tell (INF = belum terkunci, masih mengikuti Bara)
 var _laser_hold := false            ## true = baru menembak; tangan diam sampai jendela CHARGE_TIME berikutnya
 var _ring_start := -1.0  ## Cradle attack_5: _state_time saat penanda start_shoot lewat (-1 = belum)
+var _mandate: MandateRig = null     ## rig retakan, hanya untuk Kind.MANDATE
+var _mandate_strikes := 0           ## Mandate: sudah pecah berapa kali (pertama = layar putih)
+var _mandate_batch: MandateBatch = null   ## Mandate: rentetan retakan kecil yang sedang jalan
+## Mandate: kecepatan ikut Bara pada rentetan tentakel (x kecepatan maks Bara).
+var tentacle_follow_fast := ArenaConfig.MANDATE_TENTACLE_FOLLOW_FAST
+var tentacle_follow_slow := ArenaConfig.MANDATE_TENTACLE_FOLLOW_SLOW
+## Mandate: kekuatan tarikan retakan besar (px/detik di pusat) dan pusarannya.
+var pull_force := ArenaConfig.MANDATE_PULL_SPEED
+var _mandate_vortex: MandateVortex = null
+var _mandate_age := 0.0             ## Mandate: detik sejak retakan besar ini muncul
+var _mandate_batch_started := false ## Mandate: rentetan siklus ini sudah dimulai?
 
 # --- angka per-musuh (diisi setup() dari ArenaConfig + penimpa ArenaEnemyData)
 var heal_radius := ArenaConfig.HEALER_HEAL_RADIUS
@@ -146,6 +163,7 @@ func setup(d: EnemyData) -> void:
 			ArenaEnemyData.Behavior.TOMBAK: kind = Kind.TOMBAK
 			ArenaEnemyData.Behavior.MBAH: kind = Kind.MBAH
 			ArenaEnemyData.Behavior.CRADLE: kind = Kind.CRADLE
+			ArenaEnemyData.Behavior.MANDATE: kind = Kind.MANDATE
 		size_scale = maxf(ad.size_scale, 0.3)
 		_knock_taken = maxf(ad.knockback_taken, 0.0)
 		_arrows = maxi(ad.arrows_per_shot, 1)
@@ -158,6 +176,9 @@ func setup(d: EnemyData) -> void:
 		fireball_charge_time = ArenaEnemyData.pick(ad.charge_time, fireball_charge_time)
 		calm_time = ArenaEnemyData.pick(ad.calm_time, calm_time)
 		fireball_radius = ArenaEnemyData.pick(ad.fireball_radius, fireball_radius)
+		tentacle_follow_fast = ArenaEnemyData.pick(ad.tentacle_follow_fast, tentacle_follow_fast)
+		tentacle_follow_slow = ArenaEnemyData.pick(ad.tentacle_follow_slow, tentacle_follow_slow)
+		pull_force = ArenaEnemyData.pick(ad.pull_force, pull_force)
 	var speed_mult := ad.speed_mult if ad != null else 1.0
 	var windup_mult := ad.windup_mult if ad != null else 1.0
 
@@ -204,6 +225,12 @@ func setup(d: EnemyData) -> void:
 		_windup = maxf(_cradle.pose_length(&"windup"), 0.2) * ArenaConfig.CRADLE_WINDUP_MULT * windup_mult
 		radius = ArenaConfig.CRADLE_RADIUS * ArenaConfig.CRADLE_BODY_SCALE * size_scale
 		_attack_cd = 1.0   # jangan langsung menyerang saat muncul
+	elif kind == Kind.MANDATE:
+		# Tidak bergerak sendiri: pindah dengan muncul di titik baru.
+		_speed = 0.0
+		_accel = 0.0
+		radius = ArenaConfig.MANDATE_RADIUS * size_scale
+		_mandate_rig()
 	elif kind == Kind.TIANG:
 		_speed = ArenaConfig.TIANG_SPEED * speed_mult
 		_accel = ArenaConfig.TIANG_ACCEL
@@ -235,6 +262,17 @@ func _tiang_rig() -> TiangRig:
 	return _tiang
 
 
+## Rig Mandate of Heaven (retakan + lubang + pupil), menggantikan PoseAnimator bawaan.
+func _mandate_rig() -> MandateRig:
+	if _mandate == null:
+		_mandate = MandateRig.new()
+		remove_child(rig)
+		rig.queue_free()
+		rig = _mandate
+		add_child(rig)
+	return _mandate
+
+
 ## Rig A Cradle (scene ACradleModel.tscn), menggantikan PoseAnimator bawaan.
 func _cradle_rig() -> ACradleRig:
 	if _cradle == null:
@@ -261,7 +299,7 @@ func _ready() -> void:
 	_make_body_shape(radius, -9.0 * size_scale)
 	# A Cradle melayang menembus asteroid (badannya besar; terjepit asteroid
 	# membuat pola serangnya rusak). Musuh lain tetap menabrak dinding/asteroid.
-	if kind == Kind.CRADLE:
+	if kind == Kind.CRADLE or kind == Kind.MANDATE:
 		collision_mask = 0
 	_strafe_sign = 1.0 if _rng.randf() < 0.5 else -1.0
 	# Tembakan pertama pemanah diacak supaya tidak semua menembak bersamaan.
@@ -273,7 +311,15 @@ func _ready() -> void:
 		# Daftar sendiri: musuh yang dimunculkan lewat jalur mana pun (spawner,
 		# event cerita, tes) otomatis bisa ditarget, dihitung, dan masuk HUD.
 		arena.register_enemy(self)
-		ArenaFx.spawn(arena.fx_layer(), ArenaFx.Kind.SPAWN, center(), Vector2.UP, size_scale)
+		if kind != Kind.MANDATE:   # Mandate pindah ke dekat Bara dulu; retakannya = tanda muncul
+			ArenaFx.spawn(arena.fx_layer(), ArenaFx.Kind.SPAWN, center(), Vector2.UP, size_scale)
+
+
+## Mandate hanya bisa dilukai saat lubang pecahnya tampak (retakan = belum ada badan).
+func is_invulnerable() -> bool:
+	if kind == Kind.MANDATE and (_mandate == null or not _mandate.is_shatter_shown()):
+		return true
+	return super.is_invulnerable()
 
 
 ## Pusat badan ikut membesar untuk musuh berukuran besar (bos).
@@ -287,7 +333,7 @@ func _physics_process(delta: float) -> void:
 	var dt := world_delta(delta)
 	_state_time += dt
 	var pl := _player()
-	if kind == Kind.TOMBAK:
+	if kind == Kind.TOMBAK or kind == Kind.MANDATE:
 		_track_player_velocity(dt, pl)
 	elif kind == Kind.CRADLE:
 		_track_player_velocity(dt, pl, ArenaConfig.CRADLE_LASER_VELOCITY_WINDOW)
@@ -304,6 +350,11 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		step_motion(dt, 6.0)
 		_overlay.queue_redraw()
+		return
+
+	if kind == Kind.MANDATE:
+		_process_mandate(dt, pl)
+		step_motion(dt, 6.0)
 		return
 
 	match state:
@@ -1136,6 +1187,178 @@ func _pick_cradle_attack() -> StringName:
 	return pick
 
 
+# ------------------------------------------------------------------ Mandate of Heaven
+
+## Satu siklus = state musuh biasa, supaya HUD / tes / stun tetap paham:
+##   SPAWNING : pindah ke dekat Bara (acak), retakan frame 1 (pertama kali saja)
+##   MOVE     : pindah ke titik TEBAKAN, retakan frame 1 (siklus berikutnya)
+##   WINDUP   : retak 1->3, TAHAN, 3->6, TAHAN
+##   ATTACK   : pecah sekali (uji kena), lubang + pupil tampak (bisa dilukai).
+##              MANDATE_BATCH_DELAY kemudian satu rentetan retakan kecil (laser /
+##              tentakel) muncul di sekitar Bara; mata tetap sampai rentetan selesai
+##   RECOVER  : memudar; habis itu MOVE lagi
+func _process_mandate(dt: float, pl: ArenaActor) -> void:
+	velocity = Vector2.ZERO
+	_mandate_pull(dt, pl)
+	match state:
+		State.SPAWNING:
+			if _state_time <= dt:   # frame pertama: pindah sebelum mulai tampak
+				_mandate_place(_mandate_first_point(pl))
+			modulate.a = clampf(_state_time / SPAWN_TIME, 0.0, 1.0)
+			if _state_time >= SPAWN_TIME:
+				modulate.a = 1.0
+				_enter(State.WINDUP)
+		State.MOVE:
+			_mandate_place(_mandate_predict_point(pl))
+			modulate.a = 1.0
+			_enter(State.WINDUP)
+		State.WINDUP:
+			_mandate.show_crack(_mandate_crack_frame(_state_time))
+			if _state_time >= _mandate_windup_time():
+				_mandate_strike(pl)
+				_enter(State.ATTACK)
+		State.ATTACK:
+			if pl != null:
+				_mandate.look_at_point(pl.center(), dt)
+			if not _mandate_batch_started and _state_time >= ArenaConfig.MANDATE_BATCH_DELAY:
+				_mandate_batch_started = true
+				_mandate_batch = MandateBatch.start(arena, self, mandate_pick_batch(
+					float(hp) / float(max_hp), _rng.randf()), pl, _rng)
+			if _mandate_batch != null and is_instance_valid(_mandate_batch) 					and _mandate_batch.advance(dt, pl):
+				_mandate_batch = null
+			# Mata menunggu sampai rentetan selesai (minimal MANDATE_SHATTER_TIME).
+			if _state_time >= ArenaConfig.MANDATE_SHATTER_TIME and _mandate_batch_started 					and _mandate_batch == null:
+				_enter(State.RECOVER)
+		State.RECOVER:
+			if pl != null:
+				_mandate.look_at_point(pl.center(), dt)
+			var fade := maxf(ArenaConfig.MANDATE_FADE_TIME, 0.01)
+			modulate.a = 1.0 - clampf(_state_time / fade, 0.0, 1.0)
+			if _state_time >= fade:
+				_enter(State.MOVE)
+
+
+## Lama retakan dari muncul sampai pecah.
+static func _mandate_windup_time() -> float:
+	var step := ArenaConfig.MANDATE_CRACK_FRAME_TIME
+	return step * 2.0 + ArenaConfig.MANDATE_CRACK_HOLD_3 + step * 3.0 + ArenaConfig.MANDATE_CRACK_HOLD_6
+
+
+## Frame retakan (0..5) pada detik `t` sejak retakan muncul.
+static func _mandate_crack_frame(t: float) -> int:
+	var step := maxf(ArenaConfig.MANDATE_CRACK_FRAME_TIME, 0.001)
+	if t < step * 2.0:
+		return int(t / step)              # frame 1, 2
+	t -= step * 2.0
+	if t < ArenaConfig.MANDATE_CRACK_HOLD_3:
+		return 2                          # tahan frame 3
+	t -= ArenaConfig.MANDATE_CRACK_HOLD_3
+	return mini(3 + int(t / step), 5)     # frame 4, 5, lalu tahan frame 6
+
+
+## Pindahkan Mandate sehingga center() = `at`, dan tampilkan retakan baru
+## (bunyi retak diputar tiap retakan muncul, termasuk yang pertama).
+func _mandate_place(at: Vector2) -> void:
+	global_position = at - CENTER_OFFSET * size_scale
+	_mandate.show_crack(0)
+	_mandate_age = 0.0
+	if _mandate_vortex != null and is_instance_valid(_mandate_vortex):
+		_mandate_vortex.kill()   # pusaran lama (kalau masih ada) dibuang
+	_mandate_vortex = MandateVortex.start(arena, center())
+	_mandate_sfx(ArenaConfig.MANDATE_SFX_CRACK, ArenaConfig.MANDATE_SFX_CRACK_DB)
+
+
+## Tarikan ke pusat retakan selama retakan terbentuk (SPAWNING + WINDUP, sampai
+## pecah). Lewat `knock` (dorongan yang meluruh) supaya tabrakan asteroid tetap
+## berlaku dan dash/jalan bisa melawannya. Kecepatan di pusat = pull_force,
+## melemah linear ke 0 di MANDATE_PULL_RADIUS, dan menguat selama PULL_RAMP.
+func _mandate_pull(dt: float, pl: ArenaActor) -> void:
+	_mandate_age += dt
+	if (state != State.SPAWNING and state != State.WINDUP) or pl == null or not pl.is_alive():
+		return
+	var accel := mandate_pull_accel(pl.center().distance_to(center()), _mandate_age, pull_force)
+	if accel <= 0.0:
+		return
+	pl.knock += (center() - pl.center()).normalized() * accel * dt
+
+
+## Percepatan dorongan (px/s^2) pada jarak `dist` dari pusat, `age` detik sejak
+## retakan muncul. `knock` meluruh eksponensial (drag 7/s) ke kecepatan akhir
+## ~ accel / 7, jadi accel = kecepatan yang diinginkan x 7. Murni, bisa diuji.
+static func mandate_pull_accel(dist: float, age: float, force: float) -> float:
+	var reach := ArenaConfig.MANDATE_PULL_RADIUS
+	if dist >= reach or dist < 1.0:
+		return 0.0   # di luar jangkauan, atau tepat di pusat (arah tak tentu)
+	var falloff := 1.0 - dist / reach
+	var ramp := clampf(age / maxf(ArenaConfig.MANDATE_PULL_RAMP, 0.01), 0.0, 1.0)
+	return force * 7.0 * falloff * ramp
+
+
+func _mandate_sfx(stream: AudioStream, db: float) -> void:
+	if arena != null and is_instance_valid(arena):
+		MandateBatch.play_sfx(arena.fx_layer(), stream, db)
+
+
+## Jenis rentetan retakan kecil: laser saja sampai HP <= MANDATE_PHASE2_HP, lalu
+## tiap rentetan acak laser / tentakel. `roll` 0..1. Murni, supaya bisa diuji.
+static func mandate_pick_batch(hp_fraction: float, roll: float) -> MandateBatch.Kind:
+	if hp_fraction <= ArenaConfig.MANDATE_PHASE2_HP and roll < ArenaConfig.MANDATE_PHASE2_TENTACLE_CHANCE:
+		return MandateBatch.Kind.TENTACLE
+	return MandateBatch.Kind.LASER
+
+
+## Retakan pertama: titik acak di dekat Bara.
+func _mandate_first_point(pl: ArenaActor) -> Vector2:
+	if pl == null:
+		return _mandate_clamp(center())
+	var off := Vector2.from_angle(_rng.randf() * TAU) \
+		* _rng.randf_range(ArenaConfig.MANDATE_FIRST_OFFSET_MIN, ArenaConfig.MANDATE_FIRST_OFFSET_MAX)
+	return _mandate_clamp(pl.center() + off)
+
+
+## Retakan berikutnya: ke mana Bara akan berada, dari kecepatannya (rata-rata).
+func _mandate_predict_point(pl: ArenaActor) -> Vector2:
+	if pl == null:
+		return _mandate_clamp(center())
+	var lead := _vel_avg * ArenaConfig.MANDATE_PREDICT_TIME
+	return _mandate_clamp(pl.center() + lead.limit_length(ArenaConfig.MANDATE_PREDICT_MAX_LEAD))
+
+
+static func _mandate_clamp(p: Vector2) -> Vector2:
+	var m := ArenaConfig.MANDATE_EDGE_MARGIN
+	return p.clamp(Vector2(m, m), ArenaConfig.ARENA_SIZE - Vector2(m, m))
+
+
+## Pecah: uji kena SEKALI (lingkaran retakan), lalu efeknya. Pertama kali layar
+## putih, berikutnya kaca pecah. Menembus dash, seperti laser Cradle: yang
+## menyelamatkan hanya keluar dari lingkaran.
+func _mandate_strike(pl: ArenaActor) -> void:
+	_mandate_strikes += 1
+	_mandate_batch_started = false
+	if _mandate_vortex != null and is_instance_valid(_mandate_vortex):
+		_mandate_vortex.kill()   # pecah: pemancar & SEMUA partikel dibuang seketika
+	_mandate_vortex = null
+	_mandate.show_shatter()
+	_mandate_sfx(ArenaConfig.MANDATE_SFX_TP, ArenaConfig.MANDATE_SFX_TP_DB)
+	if arena == null or not is_instance_valid(arena):
+		return
+	if _mandate_strikes == 1:
+		arena.white_out(ArenaConfig.MANDATE_WHITE_HOLD, ArenaConfig.MANDATE_WHITE_FADE)
+	else:
+		MandateGlass.burst(arena, center())
+	if pl is ArenaPlayer and pl.is_alive() and not (pl as ArenaPlayer).is_hurt_invulnerable() \
+			and mandate_hits(center(), pl.center(), pl.radius):
+		var away := pl.center() - center()
+		arena.on_enemy_piercing_hit(self, damage,
+			away.normalized() if away.length_squared() > 0.01 else Vector2.UP,
+			ArenaConfig.MANDATE_KNOCKBACK)
+
+
+## true kalau badan (lingkaran radius `r` di `target`) menyentuh lingkaran retakan.
+static func mandate_hits(crack: Vector2, target: Vector2, r: float) -> bool:
+	return crack.distance_to(target) <= ArenaConfig.MANDATE_STRIKE_RADIUS + r
+
+
 # ------------------------------------------------------------------ Tiang Dunia
 
 ## Melayang sangat pelan mendekati Bara. Mulai ancang-ancang kalau Bara masuk
@@ -1655,6 +1878,12 @@ func _on_hurt(_dealt: int, _from_dir: Vector2, _knockback: float) -> void:
 
 
 func _die() -> void:
+	if _mandate_batch != null and is_instance_valid(_mandate_batch):
+		_mandate_batch.queue_free()   # retakan kecil lenyap bersama bosnya
+	if _mandate_vortex != null and is_instance_valid(_mandate_vortex):
+		_mandate_vortex.kill()
+	_mandate_vortex = null
+	_mandate_batch = null
 	_drop_fireball()
 	_drop_charge_star()
 	_drop_laser()
@@ -1685,8 +1914,8 @@ func _draw_overlay() -> void:
 		_draw_tiang_warning()
 	elif kind == Kind.HEALER:
 		_draw_heal_circle()
-	elif state == State.WINDUP and (kind == Kind.MBAH or kind == Kind.CRADLE):
-		pass   # bola api / tangan terangkat sudah jadi tanda
+	elif state == State.WINDUP and (kind == Kind.MBAH or kind == Kind.CRADLE or kind == Kind.MANDATE):
+		pass   # bola api / tangan terangkat / retakan sudah jadi tanda
 	elif state == State.WINDUP:
 		var t := clampf(_state_time / maxf(_windup, 0.01), 0.0, 1.0)
 		var col := COLOR_WINDUP_ARCHER if kind == Kind.ARCHER else COLOR_WINDUP_CHASER

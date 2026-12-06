@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://bvpha5hm7f8h3"]
+
+[ext_resource type="Script" uid="uid://c6m550ahkgbv7" path="res://battle-new/EnemyTest.gd" id="1"]
+
+[node name="MandateTest" type="Node" unique_id=2044821002]
+script = ExtResource("1")
+which = 5
+ult_weapon = "uid://3s0erijylvmb"

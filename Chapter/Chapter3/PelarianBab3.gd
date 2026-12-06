@@ -413,14 +413,15 @@ func _siapkan_bos() -> void:
 	_bos.position = Vector2(BOS_X_JAUH, 96.0)
 	var s := Sprite2D.new()
 	s.name = "Sprite"
-	s.texture = Pelarian3Art.BOS
+	s.texture = Pelarian3Art.GURITA
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	# Gambar gurita menghadap kiri; dibalik supaya menghadap kapal (kanan).
+	s.flip_h = true
 	# Raksasa: lebih tinggi dari layar, jadi badannya terpotong di tepi kiri —
 	# kesan sosok besar yang tidak cukup masuk pandangan.
-	s.scale = Vector2.ONE * (250.0 / float(Pelarian3Art.BOS.get_width()))
-	# Sangat gelap + agak tembus: siluet raksasa yang menggantung di belakang,
-	# bukan balok warna-warni cerah. (Gambar aslinya kuning/merah terang.)
-	s.modulate = Color(0.075, 0.05, 0.08, 0.9)
+	s.scale = Vector2.ONE * (250.0 / float(Pelarian3Art.GURITA.get_width()))
+	# Gambar gurita sudah gelap dengan cincin biru; cukup sedikit tembus.
+	s.modulate = Color(1, 1, 1, 0.95)
 	# Cahaya merah tipis di belakang siluetnya: supaya sosok gelap itu tetap
 	# terbaca di latar angkasa yang juga gelap (efek cahaya, bukan gambar).
 	var aura := Sprite2D.new()
@@ -687,10 +688,9 @@ func _siapkan_kapal() -> void:
 	s.texture = TEX_KAPAL
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	s.scale = Vector2.ONE * (PANJANG_KAPAL / float(TEX_KAPAL.get_width()))
-	# Gambar aslinya menghadap KIRI-bawah (moncong di kiri-bawah, api mesin di
-	# kanan-atas). Kapal ini kabur ke KANAN, jadi gambarnya dicerminkan dulu
-	# (moncong ke kanan-bawah), lalu diputar berlawanan arah jarum jam supaya
-	# mendatar. Api mesin di gambar ikut jatuh di buritan (kiri).
+	# Gambar kapal ini miring: BURITAN (api kecil) di kanan-atas, moncong di
+	# kiri-bawah. Dibalik horizontal lalu diputar sedikit supaya mendatar,
+	# moncong menghadap KANAN (arah kabur) dan api di belakang (kiri).
 	s.flip_h = true
 	s.rotation = -0.33
 	_kapal.add_child(s)

@@ -95,6 +95,8 @@ var _rng := RandomNumberGenerator.new()
 var _player: ArenaPlayer
 var _spawner: WaveSpawner
 var _hud: ArenaHud
+## Lapisan putih penuh Mandate of Heaven (dibuat saat pertama dipakai).
+var _white: ColorRect = null
 var _controls: ControlsPanel
 var _sfx: ArenaSfx
 var _backdrop: ArenaBackdrop
@@ -786,6 +788,22 @@ func _shake(strength: float, duration := 0.2) -> void:
 func _flash_screen(strength := 1.0) -> void:
 	_flash.modulate.a = strength
 	create_tween().tween_property(_flash, "modulate:a", 0.0, 0.35)
+
+
+## Layar PUTIH penuh: tahan `hold` detik, lalu pudar selama `fade` (dipakai
+## pecah pertama Mandate of Heaven). Lapisan sendiri, bukan ScreenFlash: kedip
+## karena Bara kena serangan terjadi di frame yang sama dan akan memotongnya.
+func white_out(hold := 0.25, fade := 0.9) -> void:
+	if _white == null or not is_instance_valid(_white):
+		_white = ColorRect.new()
+		_white.color = Color.WHITE
+		_white.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_white.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ui.add_child(_white)   # di atas HUD: benar-benar membutakan sesaat
+	_white.modulate.a = 1.0
+	var t := create_tween()
+	t.tween_interval(maxf(hold, 0.0))
+	t.tween_property(_white, "modulate:a", 0.0, maxf(fade, 0.01))
 
 
 ## Tunggu `seconds` (dikali pace), tapi BERHENTI menghitung selama jeda: intro,

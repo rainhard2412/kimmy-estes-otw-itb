@@ -30,6 +30,10 @@ var pop := 1.6
 ## Warna pilihan pemilik: bentuk varian C (tebal & berat) dengan warna emas A.
 var glow_color := Color(1.0, 0.78, 0.35)
 var core_color := Color(1.0, 0.98, 0.9)
+## true = inti menutupi glow (inti gelap pun tampak gelap). Lihat shader.
+var opaque_core := false
+## Lebar inti relatif terhadap pita (0..1).
+var core_ratio := 0.35
 
 ## Riak saat ditembak: gelombang melintang yang merambat dari pangkal sinar.
 ## Simpangan (px) di pangkal; meluruh sepanjang sinar (RIPPLE_DECAY px).
@@ -77,6 +81,8 @@ func _ready() -> void:
 	_mat.set_shader_parameter("ripple_wavelength", ripple_wavelength_px)
 	_mat.set_shader_parameter("glow_color", glow_color)
 	_mat.set_shader_parameter("core_color", core_color)
+	_mat.set_shader_parameter("opaque_core", opaque_core)
+	_mat.set_shader_parameter("core_ratio", core_ratio)
 	_apply()
 
 

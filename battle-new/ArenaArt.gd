@@ -399,6 +399,15 @@ static func cradle_star_trail_texture() -> Texture2D:
 	return CRADLE_STAR_TRAIL
 
 
+## Mandate of Heaven (bos retakan). Ukuran, kisi frame & titik pupil: MandateRig.gd.
+const MANDATE_CRACK := preload("res://asset/mandate-of-heaven/portal-crack-open.png")
+const MANDATE_SHATTER := preload("res://asset/mandate-of-heaven/Retakan.png")
+const MANDATE_PUPIL := preload("res://asset/mandate-of-heaven/Pupil.png")
+## Retakan kecil (kisi 4x2, 5 frame: 1-4 membuka, 5 = celah hitam) dan tentakel.
+const MANDATE_FRACTURES := preload("res://asset/mandate-of-heaven/mini-fractures.png")
+const MANDATE_TENTACLE := preload("res://asset/mandate-of-heaven/tentakel.png")
+
+
 ## Satu pose Gundam sebagai frame PoseAnimator. Potongan AtlasTexture dibuat
 ## sekali lalu dipakai bersama (arena bisa dibuat ulang berkali-kali).
 static func _gundam(pose: StringName) -> Dictionary:

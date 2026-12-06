@@ -40,9 +40,10 @@ var pindah := false
 
 func _ready() -> void:
 	GameState.story_mode = true
-	# Story Mode: tidak ada panel PILIH MODE; tumbang = bangkit di tempat.
+	# Story Mode: tidak ada panel PILIH MODE. Baby = bangkit di tempat;
+	# Normal = ulang pertarungan dari awal.
 	ask_defeat_mode = false
-	defeat_mode = DefeatMode.RESPAWN
+	defeat_mode = DefeatMode.RESPAWN if GameState.is_baby() else DefeatMode.RESTART
 	_musik = Bab4Bgm.putar(self, Bab4Bgm.AMORA, -11.0)
 	_pasang_tombol_cerita()
 	defeat_started.connect(_amora_berubah, CONNECT_ONE_SHOT)

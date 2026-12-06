@@ -280,9 +280,28 @@ func tes_alur() -> void:
 	periksa(_pernah("perisai cadangan"), "dialog: Bara - aktifkan perisai")
 	periksa(Bab4Story.planet_hancur, "cerita: planet hancur")
 
-	# 4. AMORA.
+	# 4a. CRADLE (Amora belum muncul; Cradle kalah -> Amora).
+	var cr := await _tunggu_scene("CradleBab4", 40.0) as BattleArena
+	periksa(cr != null, "babak CRADLE muncul (sebelum Amora)")
+	if cr == null:
+		return
+	periksa(GameSave.muat().get("beat") == Bab4.CRADLE, "titik simpan: cradle")
+	cr.pace = 0.1
+	var t_cr := 0.0
+	while cr.living_enemies().is_empty() and t_cr < 20.0:
+		await get_tree().process_frame
+		t_cr += get_process_delta_time()
+	periksa(not cr.living_enemies().is_empty(), "cradle: A Cradle muncul")
+	for e: ArenaEnemy in cr.living_enemies():
+		t_cr = 0.0
+		while e.is_invulnerable() and t_cr < 20.0:   # kebal sesaat saat baru muncul
+			await get_tree().process_frame
+			t_cr += get_process_delta_time()
+		e.hurt(999999, Vector2.DOWN, 0.0)
+
+	# 4b. AMORA.
 	var am := await _tunggu_scene("AmoraBab4", 40.0) as LastBossArena
-	periksa(am != null, "babak AMORA muncul")
+	periksa(am != null, "Cradle kalah -> babak AMORA muncul")
 	if am == null:
 		return
 	periksa(GameSave.muat().get("beat") == Bab4.AMORA, "titik simpan: amora")

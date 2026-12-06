@@ -44,6 +44,8 @@ aktif, Bara mengambang diam, jadi tidak bentrok.
 | `ArenaEnemy.gd` | AI semua musuh: pengejar (Kapak), pemanah (Panah), Tiang Dunia, Dukun Penyembuh, Tombak (serudukan prediktif), Mbah Bagas (bola api membesar). |
 | `ArenaEnemyData.gd` | `EnemyData` + field khusus arena (ukuran, kecepatan, bos, jumlah panah) + penimpa per-musuh: `heal_radius`, `prediction`, `charge_time`, ... (0 = pakai default `ArenaConfig`). |
 | `TiangRig.gd` | Pembungkus model 3D Tiang Dunia supaya diperlakukan seperti rig sprite. |
+| `MandateRig.gd` / `MandateGlass.gd(shader)` | Mandate of Heaven (bos retakan): gambar retakan/lubang/pupil, dan VFX kaca pecah (shader). AI-nya di `ArenaEnemy.gd` (`_process_mandate`), angka di `ArenaConfig.gd` (`MANDATE_*`). Coba: `MandateTest.tscn` (F6). |
+| `MandateBatch.gd` / `MandateFracture.gd` | Retakan kecil Mandate setelah pecah: rentetan LASER (8-12, inti hitam, pakai `CradleLaser`) atau TENTAKEL (4 penjuru, bergiliran searah jarum jam). Murni visual + logika serang; angka di `MANDATE_*`. |
 | `MbahFireball.gd` | Bola api Mbah Bagas saat diisi: membesar di ujung tongkat, lalu dilepas sebagai proyektil. |
 | `ArenaProjectile.gd` | Peluru & panah (tabrakan swept: peluru cepat tidak menembus). |
 | `ArenaWaves.gd` | 5 gelombang + varian bos. Memakai `data/enemies/*.tres` yang sudah ada. |

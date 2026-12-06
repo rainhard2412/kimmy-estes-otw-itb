@@ -33,7 +33,8 @@ Main menu: tamatkan Bab 3 -> tombol STORY menawarkan **LANJUT — BAB 4**.
 | 2 | `anjungan` | `AnjunganBab4` | Adegan 1. Lampu redup, percikan, layar radar merah berkedip, **tanpa BGM**. Bara masuk membawa tabung benih, dilepas berjalan menuju Haikal; dialog Felix membuka kedoknya, alarm cepat |
 | 3 | `duel` | `DuelBab4` | Adegan 2. **Duel epik ~1 menit+**: kartu "KAPTEN HAIKAL VS FELIX", dua bar HP + label nama di atas tiap Gundam, kejar-kejaran & tembak-menembak, 8 pertukaran jarak dekat, adu sinar, **tangan Haikal copot, lalu kaki copot (satu per satu)**, lalu **Amora datang menjatuhkan supernova ke Haikal & Felix kabur** |
 | 4 | `kehancuran` | `KehancuranBab4` | Adegan 3. Hologram Planet Kalpataru, Amora melepas gelombang, planet retak lalu pecah (0%), radar nyaring (Amora tidak bicara) |
-| 5 | `amora` | `AmoraBab4` | Adegan 4. Bara vs Amora (bos terakhir `last-bos/`, versi terbaru tim). HP habis -> Amora berubah wujud, video, **Bara kabur di dimensi putih tanpa bisa menyerang**, layar putih -> portal. **Tanpa dialog** |
+| 5 | `cradle` | `CradleBab4` | Adegan 4a. Bara vs **A Cradle** (bos `battle-new/`, Story Mode, bangkit di tempat). Cradle kalah -> layar hitam -> Amora. Tanpa dialog |
+| 5b | `amora` | `AmoraBab4` | Adegan 4b. Bara vs Amora (bos terakhir `last-bos/`, versi terbaru tim). HP habis -> Amora berubah wujud, video, **Bara kabur di dimensi putih tanpa bisa menyerang**, layar putih -> portal. **Tanpa dialog** |
 | 6 | `portal` | `PortalBab4` | Adegan 5. Pot umpan vs benih asli, portal raksasa, kapal Roiyan, portal kecil, kapal Roiyan meledak, Wijayakusuma masuk portal |
 | 7 | `epilog` | `EpilogBab4` | Adegan 6. Bara di depan kapsul inkubator, monolog, kamera zoom out, fade hitam |
 | 8 | `penutup` | `PenutupBab4` | **Bingkai ilustrasi KOSONG** + dua baris kutipan |
