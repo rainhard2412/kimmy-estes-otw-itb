@@ -12,6 +12,14 @@ extends Control
 const BATTLE_SCENE := "res://Chapter/Endless/EndlessArena.tscn"
 ## Story Mode dimulai dari layar judul Bab 1 (alur Bab 1 ada di Chapter/Chapter1/Bab1.gd).
 const CHAPTER1_SCENE := "res://Chapter/Chapter1/JudulBab1.tscn"
+## Backsound main menu. Terus berputar selama di scene ini (menu utama, pilih
+## mode, collection, crafting, setting, kredit) dan memudar saat meluncur.
+const BACKSOUND := "res://asset/SFX/BacksoundMainmenu.mp3"
+const BACKSOUND_DB := -1.0
+## Suara klik tombol. Dipasang otomatis ke semua tombol di scene ini, termasuk
+## yang dibuat lewat kode (lihat _setup_ui_sfx()).
+const SFX_KLIK := "res://asset/Klikutama.mp3"
+const SFX_KLIK_DB := 3.0
 
 const TIPS := [
 	"TIP: Tahan Shift untuk guard: damage yang masuk jauh lebih kecil.",
@@ -115,6 +123,10 @@ const LOADING_MIN_TIME := 2.0
 @onready var _side_ship: TextureRect = $SideShip
 
 var _phase := Phase.IDLE
+## Pemutar backsound menu (dibuat di _start_backsound()).
+var _backsound: AudioStreamPlayer
+## Pemutar suara klik tombol.
+var _sfx_klik: AudioStreamPlayer
 ## True selama animasi pembuka (judul -> latar -> tombol) masih berjalan.
 var _intro_playing := false
 var _tweens: Dictionary = {}
@@ -233,6 +245,7 @@ func _ready() -> void:
 	_build_extra_panels()
 	Inventory.changed.connect(_refresh_crafting_rows)
 	Inventory.changed.connect(_refresh_collection)
+	_setup_ui_sfx()
 
 	resized.connect(_update_pivots)
 
@@ -244,6 +257,7 @@ func _ready() -> void:
 	# Layout is only final after a frame; pivots are needed for the effects.
 	await get_tree().process_frame
 	_update_pivots()
+	_start_backsound()
 	_play_intro()
 	_start_background_drift()
 	_start_button_pulse()
@@ -347,6 +361,82 @@ func _play_intro() -> void:
 	_tween_to(_footer, "modulate:a", 1.0, 0.6, 1.0)
 	await get_tree().create_timer(1.0).timeout
 	_intro_playing = false
+
+
+## Putar backsound menu berulang-ulang, masuk pelan (fade in).
+func _start_backsound() -> void:
+	if not ResourceLoader.exists(BACKSOUND):
+		return
+	var stream := load(BACKSOUND) as AudioStream
+	if stream == null:
+		return
+	if stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = true
+	_backsound = AudioStreamPlayer.new()
+	_backsound.name = "Backsound"
+	_backsound.stream = stream
+	_backsound.volume_db = -40.0
+	add_child(_backsound)
+	_backsound.play()
+	_tween_to(_backsound, "volume_db", BACKSOUND_DB, 2.0, 0.0, Tween.TRANS_SINE)
+
+
+## Pelankan backsound sampai hening (dipakai saat meluncur ke game).
+func _fade_out_backsound(dur: float) -> void:
+	if _backsound == null or not _backsound.playing:
+		return
+	var t := _tween_to(_backsound, "volume_db", -60.0, dur, 0.0, Tween.TRANS_SINE, Tween.EASE_IN)
+	t.tween_callback(_backsound.stop)
+
+
+# ------------------------------------------------------------------ suara tombol
+
+## Siapkan suara klik, lalu pasang ke semua tombol yang sudah ada dan yang
+## nanti ditambahkan (baris crafting dibuat ulang, kotak simpanan, dst.).
+func _setup_ui_sfx() -> void:
+	_sfx_klik = _buat_pemutar_sfx(SFX_KLIK, SFX_KLIK_DB, "SfxKlik")
+	_pasang_sfx_rekursif(self)
+	get_tree().node_added.connect(_on_node_added_sfx)
+
+
+func _buat_pemutar_sfx(path: String, db: float, nama: String) -> AudioStreamPlayer:
+	if not ResourceLoader.exists(path):
+		return null
+	var stream := load(path) as AudioStream
+	if stream == null:
+		return null
+	var p := AudioStreamPlayer.new()
+	p.name = nama
+	p.stream = stream
+	p.volume_db = db
+	# Beberapa suara boleh tumpang tindih (klik cepat beruntun).
+	p.max_polyphony = 3
+	add_child(p)
+	return p
+
+
+func _pasang_sfx_rekursif(node: Node) -> void:
+	if node is BaseButton:
+		_pasang_sfx(node as BaseButton)
+	for c in node.get_children():
+		_pasang_sfx_rekursif(c)
+
+
+func _on_node_added_sfx(node: Node) -> void:
+	if node is BaseButton and is_ancestor_of(node):
+		_pasang_sfx(node as BaseButton)
+
+
+func _pasang_sfx(b: BaseButton) -> void:
+	if b.has_meta(&"_ui_sfx"):
+		return
+	b.set_meta(&"_ui_sfx", true)
+	b.pressed.connect(_play_klik_sfx)
+
+
+func _play_klik_sfx() -> void:
+	if _sfx_klik != null:
+		_sfx_klik.play()
 
 
 func _start_background_drift() -> void:
@@ -702,6 +792,8 @@ func _launch() -> void:
 	_tween_to(_launch_ui, "modulate:a", 0.0, 0.2)
 	for t in _bg_tweens:
 		t.kill()
+	# Backsound menu memudar selama pesawat meluncur, hening sebelum loading.
+	_fade_out_backsound(2.0)
 
 	# 1) Charge up: engines flare, everything trembles, the stars hold still.
 	const CHARGE := 0.7
@@ -845,6 +937,18 @@ var _keyboard_sub_tab: Button
 var _gamepad_sub_tab: Button
 var _controls_hint: Label
 var _controls_list: VBoxContainer
+var _controls_head_utama: Label
+var _controls_head_cadangan: Label
+
+## Tata letak tab KONTROL (koordinat panel 280x176).
+const CTRL_X := 14.0
+const CTRL_W := 252.0
+const SLOT_W := 58.0
+const SLOT_GAP := 4
+const ROW_PAD_L := 4.0
+const ROW_PAD_R := 2.0
+const SCROLLBAR_W := 3.0
+const SCROLLBAR_GAP := 3
 
 
 func _build_controls_page() -> void:
@@ -852,62 +956,133 @@ func _build_controls_page() -> void:
 	var pop_med := Bab1Font.font("medium")
 	var pop_bold := Bab1Font.font("bold")
 
-	# Sub-tab KEYBOARD / XBOX / GAMEPAD.
+	# Sub-tab KEYBOARD / XBOX / GAMEPAD (gaya garis bawah, di bawah tab utama).
 	var sub := HBoxContainer.new()
-	sub.position = Vector2(76, 37)
-	sub.add_theme_constant_override("separation", 4)
+	sub.alignment = BoxContainer.ALIGNMENT_CENTER
+	sub.add_theme_constant_override("separation", 6)
 	_controls_page.add_child(sub)
+	sub.position = Vector2(CTRL_X, 43)
+	sub.size = Vector2(CTRL_W, 10)
 	_keyboard_sub_tab = _sub_tab("KEYBOARD", pop_med)
-	_keyboard_sub_tab.custom_minimum_size = Vector2(60, 10)
+	_keyboard_sub_tab.custom_minimum_size = Vector2(58, 10)
 	_keyboard_sub_tab.pressed.connect(_show_controls_device.bind(false))
 	sub.add_child(_keyboard_sub_tab)
 	_gamepad_sub_tab = _sub_tab("XBOX / GAMEPAD", pop_med)
-	_gamepad_sub_tab.custom_minimum_size = Vector2(68, 10)
+	_gamepad_sub_tab.custom_minimum_size = Vector2(58, 10)
 	_gamepad_sub_tab.pressed.connect(_show_controls_device.bind(true))
 	sub.add_child(_gamepad_sub_tab)
 
 	# Petunjuk kecil di bawah sub-tab.
 	_controls_hint = Label.new()
-	_controls_hint.position = Vector2(14, 49)
-	_controls_hint.size = Vector2(252, 8)
 	_controls_hint.add_theme_font_override("font", pop_med)
 	_controls_hint.add_theme_font_size_override("font_size", 5)
-	_controls_hint.add_theme_color_override("font_color", Color(0.72, 0.78, 0.9, 0.9))
+	_controls_hint.add_theme_color_override("font_color", Color(0.66, 0.74, 0.88, 0.85))
 	_controls_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_controls_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_controls_page.add_child(_controls_hint)
+	_controls_hint.position = Vector2(CTRL_X, 54)
+	_controls_hint.size = Vector2(CTRL_W, 7)
+
+	# Kartu daftar: latar tipis + header kolom tetap + isi yang bisa di-scroll.
+	var kartu := Panel.new()
+	kartu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var kartu_sb := StyleBoxFlat.new()
+	kartu_sb.bg_color = Color(0.6, 0.75, 1.0, 0.035)
+	kartu_sb.set_border_width_all(1)
+	kartu_sb.border_color = Color(0.75, 0.88, 1.0, 0.12)
+	kartu_sb.set_corner_radius_all(4)
+	kartu.add_theme_stylebox_override("panel", kartu_sb)
+	_controls_page.add_child(kartu)
+	kartu.position = Vector2(CTRL_X, 63)
+	kartu.size = Vector2(CTRL_W, 89)
+
+	var header := HBoxContainer.new()
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.add_theme_constant_override("separation", SLOT_GAP)
+	_controls_page.add_child(header)
+	header.position = Vector2(CTRL_X + 4 + ROW_PAD_L, 64)
+	header.size = Vector2(CTRL_W - 8 - ROW_PAD_L, 8)
+	var h_aksi := _header_label("AKSI", pop_med, HORIZONTAL_ALIGNMENT_LEFT)
+	h_aksi.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(h_aksi)
+	_controls_head_utama = _header_label("UTAMA", pop_med, HORIZONTAL_ALIGNMENT_CENTER)
+	header.add_child(_controls_head_utama)
+	_controls_head_cadangan = _header_label("CADANGAN", pop_med, HORIZONTAL_ALIGNMENT_CENTER)
+	_controls_head_cadangan.custom_minimum_size.x = SLOT_W
+	header.add_child(_controls_head_cadangan)
+	# Ruang selebar scrollbar + jaraknya, supaya kolom header lurus dengan isi.
+	var spasi := Control.new()
+	spasi.custom_minimum_size = Vector2(SCROLLBAR_W + SCROLLBAR_GAP + ROW_PAD_R - SLOT_GAP, 0)
+	header.add_child(spasi)
+
+	var garis := ColorRect.new()
+	garis.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	garis.color = Color(0.75, 0.88, 1.0, 0.12)
+	_controls_page.add_child(garis)
+	garis.position = Vector2(CTRL_X + 4, 72)
+	garis.size = Vector2(CTRL_W - 8, 1)
 
 	# Daftar aksi dalam scroll (13 baris tidak muat tanpa scroll).
 	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(14, 57)
-	scroll.size = Vector2(252, 95)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	_gaya_scrollbar(scroll.get_v_scroll_bar())
 	_controls_page.add_child(scroll)
+	scroll.position = Vector2(CTRL_X + 4, 74)
+	scroll.size = Vector2(CTRL_W - 8, 76)
+	# Jarak antara isi dan scrollbar.
+	var jarak := MarginContainer.new()
+	jarak.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	jarak.add_theme_constant_override("margin_right", SCROLLBAR_GAP)
+	scroll.add_child(jarak)
 	_controls_list = VBoxContainer.new()
 	_controls_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_controls_list.add_theme_constant_override("separation", 2)
-	scroll.add_child(_controls_list)
+	_controls_list.add_theme_constant_override("separation", 1)
+	jarak.add_child(_controls_list)
 
-	# Tombol "Kembalikan ke awal" (kotak, sejajar KEMBALI di kanan).
-	var reset := _binding_button(pop_med)
+	# Tombol "Kembalikan ke awal" (garis tipis, sejajar KEMBALI di kanan).
+	var back_rect := Rect2(_settings_back_button.position, _settings_back_button.size)
+	var reset := Button.new()
 	reset.text = "KEMBALIKAN KE AWAL"
-	reset.custom_minimum_size = Vector2(100, 11)
+	reset.focus_mode = Control.FOCUS_ALL
+	reset.add_theme_font_override("font", pop_med)
 	reset.add_theme_font_size_override("font_size", 6)
+	reset.add_theme_color_override("font_color", Color(0.9, 0.95, 1, 0.85))
+	reset.add_theme_color_override("font_hover_color", Color(1, 1, 1, 1))
+	reset.add_theme_color_override("font_focus_color", Color(1, 1, 1, 1))
+	reset.add_theme_color_override("font_pressed_color", Color(1, 1, 1, 1))
+	reset.add_theme_stylebox_override("normal", _gaya_kotak(Color(0.6, 0.75, 1, 0.04), Color(0.75, 0.88, 1, 0.3)))
+	reset.add_theme_stylebox_override("hover", _gaya_kotak(Color(0.6, 0.75, 1, 0.14), Color(0.85, 0.94, 1, 0.6)))
+	reset.add_theme_stylebox_override("pressed", _gaya_kotak(Color(0.7, 0.85, 1, 0.24), Color(1, 1, 1, 0.85)))
+	reset.add_theme_stylebox_override("focus", _gaya_kotak(Color(0, 0, 0, 0), Color(0.85, 0.95, 1, 0.85)))
 	reset.pressed.connect(_on_controls_reset)
 	_controls_page.add_child(reset)
 	# Ukuran diatur setelah masuk tree (kalau tidak, layout menimpanya).
-	reset.position = Vector2(14, 156)
-	reset.size = Vector2(100, 11)
+	reset.position = Vector2(CTRL_X, back_rect.position.y)
+	reset.size = Vector2(84, back_rect.size.y)
 
 	_control_tombol.clear()
+	var i := 0
 	for aksi in CONTROL_ROWS:
+		# Baris berbingkai halus, selang-seling supaya mudah dibaca.
+		var baris := PanelContainer.new()
+		var baris_sb := StyleBoxFlat.new()
+		baris_sb.bg_color = Color(0.7, 0.82, 1.0, 0.05 if i % 2 == 0 else 0.0)
+		baris_sb.set_corner_radius_all(2)
+		baris_sb.content_margin_left = ROW_PAD_L
+		baris_sb.content_margin_right = ROW_PAD_R
+		baris_sb.content_margin_top = 1
+		baris_sb.content_margin_bottom = 1
+		baris.add_theme_stylebox_override("panel", baris_sb)
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 4)
+		row.add_theme_constant_override("separation", SLOT_GAP)
+		baris.add_child(row)
 		var nama := Label.new()
 		nama.text = String(ArenaInput.LABELS.get(aksi, aksi))
-		nama.custom_minimum_size = Vector2(112, 11)
+		nama.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nama.add_theme_font_override("font", pop_med)
-		nama.add_theme_font_size_override("font_size", 7)
-		nama.add_theme_color_override("font_color", Color(0.92, 0.95, 1, 0.95))
+		nama.add_theme_font_size_override("font_size", 6)
+		nama.add_theme_color_override("font_color", Color(0.9, 0.94, 1, 0.92))
 		nama.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(nama)
 		# Slot tombol: keyboard 2, gamepad 1.
@@ -918,38 +1093,133 @@ func _build_controls_page() -> void:
 			row.add_child(b)
 			slots.append(b)
 		_control_tombol[aksi] = slots
-		_controls_list.add_child(row)
+		_controls_list.add_child(baris)
+		i += 1
 	_show_controls_device(false)
 
 
-## Tombol slot binding (kotak berbingkai tipis, Poppins).
+## Label header kolom (kecil, huruf besar, redup).
+func _header_label(text: String, font: Font, align: HorizontalAlignment) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.custom_minimum_size = Vector2(SLOT_W, 8)
+	l.horizontal_alignment = align
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_override("font", font)
+	l.add_theme_font_size_override("font_size", 5)
+	l.add_theme_color_override("font_color", Color(0.62, 0.72, 0.88, 0.75))
+	return l
+
+
+## Kotak sudut membulat dengan bingkai 1 px (dipakai tombol di tab KONTROL).
+func _gaya_kotak(bg: Color, border: Color, radius := 3) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.set_border_width_all(1)
+	sb.border_color = border
+	sb.set_corner_radius_all(radius)
+	sb.content_margin_left = 3
+	sb.content_margin_right = 3
+	sb.content_margin_top = 0
+	sb.content_margin_bottom = 0
+	return sb
+
+
+## Scrollbar tipis bergaya kapsul.
+func _gaya_scrollbar(bar: VScrollBar) -> void:
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(0.75, 0.88, 1.0, 0.08)
+	track.set_corner_radius_all(2)
+	track.content_margin_left = SCROLLBAR_W * 0.5
+	track.content_margin_right = SCROLLBAR_W * 0.5
+	var grab := StyleBoxFlat.new()
+	grab.bg_color = Color(0.75, 0.88, 1.0, 0.35)
+	grab.set_corner_radius_all(2)
+	var grab_hi := grab.duplicate() as StyleBoxFlat
+	grab_hi.bg_color = Color(0.85, 0.94, 1.0, 0.55)
+	var grab_tekan := grab.duplicate() as StyleBoxFlat
+	grab_tekan.bg_color = Color(0.92, 0.97, 1.0, 0.75)
+	bar.add_theme_stylebox_override("scroll", track)
+	bar.add_theme_stylebox_override("scroll_focus", track)
+	bar.add_theme_stylebox_override("grabber", grab)
+	bar.add_theme_stylebox_override("grabber_highlight", grab_hi)
+	bar.add_theme_stylebox_override("grabber_pressed", grab_tekan)
+	bar.custom_minimum_size.x = SCROLLBAR_W
+
+
+## Tombol slot binding (seperti tuts keyboard: gelap, bingkai tipis, Poppins).
 func _binding_button(font: Font) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(56, 11)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size = Vector2(SLOT_W, 10)
 	b.focus_mode = Control.FOCUS_ALL
 	b.clip_text = true
 	b.add_theme_font_override("font", font)
-	b.add_theme_font_size_override("font_size", 7)
-	for st in ["normal", "hover", "pressed", "focus"]:
-		b.add_theme_stylebox_override(st, _mode_back_button.get_theme_stylebox(st))
-	b.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
+	b.add_theme_font_size_override("font_size", 6)
+	b.add_theme_color_override("font_hover_color", Color(1, 1, 1, 1))
+	b.add_theme_color_override("font_focus_color", Color(1, 1, 1, 1))
+	b.add_theme_color_override("font_pressed_color", Color(1, 1, 1, 1))
+	_gaya_slot(b, false)
 	return b
 
 
+## Gaya slot binding: normal, atau "menunggu tombol" (bingkai & teks kuning).
+func _gaya_slot(b: Button, menunggu: bool) -> void:
+	if menunggu:
+		var tunggu := _gaya_kotak(Color(1.0, 0.82, 0.4, 0.14), Color(1.0, 0.84, 0.45, 0.9))
+		for st in ["normal", "hover", "pressed", "focus"]:
+			b.add_theme_stylebox_override(st, tunggu)
+		b.add_theme_color_override("font_color", Color(1.0, 0.88, 0.55, 1))
+		b.add_theme_color_override("font_hover_color", Color(1.0, 0.88, 0.55, 1))
+		b.add_theme_color_override("font_focus_color", Color(1.0, 0.88, 0.55, 1))
+		return
+	b.add_theme_stylebox_override("normal", _gaya_kotak(Color(0.09, 0.12, 0.19, 0.95), Color(0.62, 0.76, 1, 0.22)))
+	b.add_theme_stylebox_override("hover", _gaya_kotak(Color(0.14, 0.19, 0.29, 1), Color(0.8, 0.9, 1, 0.55)))
+	b.add_theme_stylebox_override("pressed", _gaya_kotak(Color(0.2, 0.27, 0.4, 1), Color(0.92, 0.97, 1, 0.85)))
+	b.add_theme_stylebox_override("focus", _gaya_kotak(Color(0, 0, 0, 0), Color(0.88, 0.96, 1, 0.9)))
+	# Slot kosong ("-") tampil redup.
+	b.add_theme_color_override("font_color", Color(1, 1, 1, 0.35 if b.text == "-" else 0.92))
+	b.add_theme_color_override("font_hover_color", Color(1, 1, 1, 1))
+	b.add_theme_color_override("font_focus_color", Color(1, 1, 1, 1))
+
+
+## Sub-tab bergaya garis bawah (lebih ringan dari tab utama di atasnya).
 func _sub_tab(text: String, font: Font) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.toggle_mode = true
-	b.custom_minimum_size = Vector2(0, 11)
 	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_font_override("font", font)
 	b.add_theme_font_size_override("font_size", 6)
-	for st in ["normal", "hover", "pressed", "focus"]:
-		b.add_theme_stylebox_override(st, _settings_back_button.get_theme_stylebox(st))
-	b.add_theme_color_override("font_color", Color(1, 1, 1, 0.65))
+	var kosong := StyleBoxFlat.new()
+	kosong.bg_color = Color(0, 0, 0, 0)
+	kosong.content_margin_left = 4
+	kosong.content_margin_right = 4
+	# Garis bawah transparan supaya teks tidak bergeser saat tab aktif.
+	kosong.border_width_bottom = 1
+	kosong.border_color = Color(0, 0, 0, 0)
+	var hover := kosong.duplicate() as StyleBoxFlat
+	hover.border_width_bottom = 1
+	hover.border_color = Color(0.85, 0.94, 1, 0.3)
+	var aktif := kosong.duplicate() as StyleBoxFlat
+	aktif.bg_color = Color(0.6, 0.75, 1, 0.1)
+	aktif.border_width_bottom = 1
+	aktif.border_color = Color(0.9, 0.96, 1, 0.95)
+	aktif.corner_radius_top_left = 2
+	aktif.corner_radius_top_right = 2
+	var fokus := kosong.duplicate() as StyleBoxFlat
+	fokus.set_border_width_all(1)
+	fokus.border_color = Color(0.85, 0.95, 1, 0.6)
+	fokus.set_corner_radius_all(2)
+	b.add_theme_stylebox_override("normal", kosong)
+	b.add_theme_stylebox_override("hover", hover)
+	b.add_theme_stylebox_override("pressed", aktif)
+	b.add_theme_stylebox_override("hover_pressed", aktif)
+	b.add_theme_stylebox_override("focus", fokus)
+	b.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
 	b.add_theme_color_override("font_pressed_color", Color(1, 1, 1, 1))
-	b.add_theme_color_override("font_hover_color", Color(1, 1, 1, 0.9))
+	b.add_theme_color_override("font_hover_color", Color(1, 1, 1, 0.85))
+	b.add_theme_color_override("font_hover_pressed_color", Color(1, 1, 1, 1))
+	b.add_theme_color_override("font_focus_color", Color(1, 1, 1, 0.85))
 	return b
 
 
@@ -980,6 +1250,11 @@ func _show_controls_device(gamepad: bool) -> void:
 
 ## Perbarui teks semua tombol binding sesuai device & binding sekarang.
 func _refresh_controls() -> void:
+	# Gamepad: 1 tombol selebar dua kolom; keyboard: kolom UTAMA + CADANGAN.
+	var lebar_utama := SLOT_W * 2 + SLOT_GAP if _controls_gamepad else SLOT_W
+	_controls_head_utama.text = "TOMBOL STIK" if _controls_gamepad else "UTAMA"
+	_controls_head_utama.custom_minimum_size.x = lebar_utama
+	_controls_head_cadangan.visible = not _controls_gamepad
 	for aksi in CONTROL_ROWS:
 		var slots: Array = _control_tombol.get(aksi, [])
 		for slot in slots.size():
@@ -992,10 +1267,14 @@ func _refresh_controls() -> void:
 			else:
 				b.visible = true
 				b.text = ArenaInput.slot_text(aksi, slot)
+			b.custom_minimum_size.x = lebar_utama if slot == 0 else SLOT_W
+			_gaya_slot(b, false)
 	_tandai_tombol_tunggu()
 
 
 func _on_binding_slot(aksi: StringName, slot: int) -> void:
+	# Pindah slot saat masih menunggu: kembalikan slot lama ke tampilan biasa.
+	_batal_tunggu_tombol()
 	_menunggu_aksi = aksi
 	_menunggu_slot = slot
 	_tandai_tombol_tunggu()
@@ -1007,7 +1286,9 @@ func _tandai_tombol_tunggu() -> void:
 	var slots: Array = _control_tombol.get(_menunggu_aksi, [])
 	var idx := 0 if _controls_gamepad else _menunggu_slot
 	if idx < slots.size():
-		(slots[idx] as Button).text = "..."
+		var b := slots[idx] as Button
+		b.text = "tekan tombol..."
+		_gaya_slot(b, true)
 
 
 func _batal_tunggu_tombol() -> void:
