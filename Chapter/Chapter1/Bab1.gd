@@ -72,6 +72,7 @@ const MAIN_MENU := "res://MainMenuAwal.tscn"
 ## Mulai Bab 1 dari awal (dipanggil main menu lewat tombol START).
 static func mulai_baru() -> void:
 	GameState.story_mode = true
+	Kemajuan.tutup_sementara()
 	ShipStory.reset()
 	Inventory.clear()
 	simpan(JUDUL)
@@ -86,6 +87,7 @@ static func lanjutkan() -> void:
 		await mulai_baru()
 		return
 	GameState.story_mode = true
+	Kemajuan.tutup_sementara()
 	ShipStory.reset()
 	_pulihkan_cerita(data.get("cerita", {}) as Dictionary)
 	Inventory.load_save(data.get("inventory", {}) as Dictionary, data.get("equipment", {}) as Dictionary)
@@ -104,6 +106,8 @@ static func scene_simpanan() -> String:
 static func lanjut(babak: String) -> void:
 	simpan(babak)
 	if babak == TAMAT:
+		# Bab tamat: catat supaya bab & fitur berikutnya terbuka di main menu.
+		Kemajuan.tandai_tamat(BAB)
 		await SceneManager.change_scene(MAIN_MENU)
 		return
 	if not SCENE.has(babak):

@@ -29,6 +29,7 @@ func periksa(syarat: bool, pesan: String) -> void:
 
 
 func _ready() -> void:
+	Kemajuan.mode_uji()   # jangan sentuh kemajuan pemain sungguhan
 	_foto = "--foto" in OS.get_cmdline_user_args()
 	if _foto:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(FOTO_DIR))
@@ -96,6 +97,10 @@ func tes_alur() -> void:
 		periksa(judul.get_node("Tengah/Bab").text == "CHAPTER 1", "teks CHAPTER 1")
 		periksa(judul.get_node("Tengah/Sub").text == "MULAI DARI DASAR", "teks MULAI DARI DASAR")
 
+	# Tutorial pertarungan pertama punya tes sendiri (TesTutorial); di sini dianggap
+	# sudah selesai supaya tes alur tidak menunggu pemain menekan tombol tutorial.
+	Kemajuan.tandai_tutorial()
+
 	# 2. Mimpi: 1 kapak, petunjuk Z
 	var mimpi := await _tunggu_scene("MimpiBab1") as BattleArena
 	periksa(mimpi != null, "babak MIMPI muncul (judul lanjut sendiri)")
@@ -106,7 +111,7 @@ func tes_alur() -> void:
 	for w in mimpi.waves:
 		total_mimpi += w.enemies.size()
 	periksa(total_mimpi >= 2 and total_mimpi <= 4, "mimpi: 2-4 musuh (%d)" % total_mimpi)
-	periksa(mimpi.waves[0].hint_text.to_lower().contains("pencet z"), "mimpi: petunjuk pencet Z")
+	periksa(mimpi.waves[0].hint_text.to_lower().contains("tekan z"), "mimpi: petunjuk tekan Z")
 	var z := InputEventKey.new()
 	z.physical_keycode = KEY_Z
 	periksa(InputMap.action_has_event(ArenaInput.ATTACK, z), "tombol Z terpasang untuk menyerang")
@@ -125,8 +130,8 @@ func tes_alur() -> void:
 		"tombol Z cerita dilepas lagi setelah arena ditutup")
 	await _baca_dialog("kamar", 20.0)
 	periksa(_pernah("BAR! BANGUN BAR!"), "dialog: Reyhan 'BAR! BANGUN BAR!'")
-	periksa(_pernah("mambu pesing"), "dialog: ventilasi 'mambu pesing'")
-	periksa(_pernah("Mimpi apa aku barusan"), "dialog: Bara 'Mimpi apa aku barusan'")
+	periksa(_pernah("kotor dan berdebu"), "dialog: ventilasi 'kotor dan berdebu'")
+	periksa(_pernah("mimpi tadi terasa nyata"), "dialog: Bara bergumam soal mimpi")
 	await _tunggu(0.6)
 	periksa(ShipStory.intro_kamar_selesai, "cerita: intro kamar selesai")
 	periksa(kamar.player.can_move, "pemain bisa jalan setelah cutscene")
@@ -224,7 +229,7 @@ func tes_alur() -> void:
 	await _baca_dialog("haikal_tugas")
 	periksa(_pernah("aku hanya menguasai dasarnya"), "dialog: Bara ragu")
 	periksa(_pernah("Aku percaya padamu"), "dialog: Haikal percaya")
-	periksa(_pernah("dimengerti kapten"), "dialog: Bara 'siap, dimengerti kapten!'")
+	periksa(_pernah("dimengerti"), "dialog: Bara 'siap, dimengerti kapten!'")
 
 	# 8. Perang: 3 gelombang, meriam Reyhan, Haikal menolong
 	var perang := await _tunggu_scene("PerangBab1") as BattleArena
@@ -237,7 +242,21 @@ func tes_alur() -> void:
 		jml.append(w.enemies.size())
 	periksa(str(jml) == "[1, 2, 3]", "gelombang 1/2/3 = 1, 2, 3 musuh (%s)" % [jml])
 	periksa(perang.waves[2].cannon_help, "meriam Reyhan di gelombang 3")
-	await _tunggu(1.5)
+	# Layar PERSIAPAN (ganti senjata) muncul dulu & menahan pertarungan sampai
+	# pemain menekan GO TO THE BATTLE.
+	await _tunggu(1.2)
+	periksa(perang.sedang_persiapan, "perang: layar PERSIAPAN muncul sebelum bertarung")
+	periksa(perang.paused, "perang: dunia dijeda selama persiapan")
+	var persiapan: PersiapanPerang = null
+	for n in perang.get_children():
+		if n is PersiapanPerang:
+			persiapan = n
+	periksa(persiapan != null and persiapan._btn_go.text == "GO TO THE BATTLE", "perang: tombol GO TO THE BATTLE ada")
+	if persiapan != null:
+		persiapan._mulai()
+	await _tunggu(0.4)
+	periksa(not perang.sedang_persiapan and not perang.paused, "perang: GO TO THE BATTLE melepas pertarungan")
+	await _tunggu(1.0)
 	await _baca_dialog("perang_awal")
 	periksa(_pernah("Mulai dari dasar"), "dialog: Bara menenangkan diri")
 	await _jepret("11_perang")
@@ -246,7 +265,7 @@ func tes_alur() -> void:
 	var bara: ArenaPlayer = perang._player
 	bara.hurt(9999, Vector2.RIGHT, 0.0)
 	await _baca_dialog("tolong")
-	periksa(_pernah("Bara, mundur! Bantuan akan datang!"), "dialog: Haikal menolong")
+	periksa(_pernah("Bara, mundur! Bantuan segera datang!"), "dialog: Haikal menolong")
 	await _tunggu(0.3)
 	periksa(bara.is_alive() and bara.hp >= int(bara.max_hp * 0.8), "HP pulih hampir penuh (%d/%d)" % [bara.hp, bara.max_hp])
 	periksa(bara.is_invulnerable(), "dapat perisai sebentar setelah ditolong")
@@ -528,6 +547,7 @@ func _jepret(nama: String, tunggu := 0.3) -> void:
 
 func _akhiri() -> void:
 	GameSave.hapus()
+	Kemajuan.reset()   # tes menandai tutorial selesai; jangan tinggalkan di data pemain
 	print("\n%d/%d pemeriksaan lulus" % [cek - gagal, cek])
 	print("HASIL: ", "LULUS" if gagal == 0 else "GAGAL (%d)" % gagal)
 	get_tree().quit(1 if gagal > 0 else 0)
@@ -552,21 +572,21 @@ func tes_menu_simpanan() -> void:
 	await _tunggu(0.6)
 	periksa(menu._phase == menu.Phase.MODE, "menu: kartu mode terbuka")
 
-	# STORY: karena ada simpanan, kotak pilihan muncul (belum masuk game).
+	# STORY: panel MULAI STORY muncul (kesulitan + bab), belum masuk game.
 	menu._choose_mode(true)
 	await _tunggu(0.4)
-	var kotak: Control = menu._kotak_simpanan
-	periksa(kotak != null and kotak.visible, "menu: kotak simpanan muncul saat STORY")
+	var panel: PanelCerita = menu._panel_cerita
+	periksa(panel != null and panel.visible, "menu: panel MULAI STORY muncul saat STORY")
 	periksa(menu._phase == menu.Phase.MODE, "menu: belum berangkat sebelum dipilih")
-	if kotak != null:
-		var info: Label = kotak.get_node("Isi/Bingkai/Baris/Info")
-		periksa(info.text.contains("Lorong"), "menu: kotak menyebut babak simpanan (%s)" % info.text)
-		periksa(kotak.modulate.a > 0.0, "menu: kotak terlihat (alpha %.2f)" % kotak.modulate.a)
+	if panel != null:
+		periksa(panel._btn_bab.has(0), "menu: ada tombol LANJUT karena ada simpanan")
+		periksa(panel._label_bab.text.contains("Lorong"), "menu: panel menyebut babak simpanan (%s)" % panel._label_bab.text)
+		periksa(panel.modulate.a > 0.0, "menu: panel terlihat (alpha %.2f)" % panel.modulate.a)
 
-	# ESC menutup kotak, lalu pemain memilih ENDLESS: tidak boleh ikut "lanjut".
-	menu._tutup_simpanan()
+	# ESC menutup panel, lalu pemain memilih ENDLESS: tidak boleh ikut "lanjut".
+	menu._tutup_panel_cerita()
 	await _tunggu(0.2)
-	periksa(not kotak.visible, "menu: ESC menutup kotak simpanan")
+	periksa(not panel.visible, "menu: ESC menutup panel cerita")
 	menu._choose_mode(false)
 	await _tunggu(0.3)
 	periksa(not menu._lanjutkan, "menu: ENDLESS tidak mewarisi pilihan LANJUT")

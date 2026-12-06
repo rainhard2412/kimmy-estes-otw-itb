@@ -184,6 +184,23 @@ atau sampai tepi arena; kalau `FLEE_TIME` (7 dtk) habis, Bara kabur sendiri (tid
 ada game over — ini jalan cerita). `FLEE_PLAYER_CONTROL = false` = sinematik murni
 (Bara langsung kabur sendiri).
 
+**6 Des 2026 (sesi 5) — perubahan atas permintaan pemilik:**
+- **Kamera** terkunci ke Amora saat `RISE`/`PHASE3` (`cine_cam_on` di arena), supaya
+  perubahan ke amoraV2 terlihat.
+- **Tahap `VIDEO`** (`AmoraMasukV3.ogv`, hasil konversi VLC dari mp4; Godot hanya
+  memutar Ogg Theora) menggantikan cutscene "Amora menunjuk". Habis video **langsung
+  pindah dimensi putih** (`_begin_dimension_shift`). `AmoraCutscene.gd` tidak dipakai
+  lagi (file dibiarkan). Kalau `.ogv` tak ada, tahap dilewati.
+- **Laser HITAM** di lorong: shader baru `*_dark.gdshader` (`blend_mix`, bukan
+  `blend_add` — hitam tak bisa digambar aditif). Dipilih lewat `dark` di
+  `LastBossShade`; aktif saat `white_dimension`.
+- **Lebih sulit & lama:** `FLEE_TIME` 22 → **50 dtk**, jeda serangan & tanda bahaya
+  dipersingkat, scroll 155–240.
+- **Variasi baru** (semua punya pemeriksa keadilan di tes): **CATUR** (petak
+  selang-seling; langkah lurus satu petak selalu aman, dash dua petak TIDAK),
+  **KOMBO** (laser tegak + pita mendatar; `plan_combo`/`combo_safe_exists`),
+  **INTI CAHAYA** (bola di petak tetangga; diambil = kebal 2 dtk).
+
 **Gambar fase 3 dari pemilik:** `asset/LastBoss/fase3.png` = **salinan
 `amoraV2.png`** (5 Des 2026 sesi 4 — pemilik menyebut "amora v3" tapi file v3 tidak
 ada di repo; pemilik setuju memakai amoraV2). Kalau v3 datang, **cukup timpa

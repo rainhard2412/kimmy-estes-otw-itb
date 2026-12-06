@@ -95,6 +95,8 @@ static func scene_simpanan(beat: String) -> String:
 static func lanjut(babak: String) -> void:
 	simpan(babak)
 	if babak == TAMAT:
+		# Bab tamat: catat supaya bab & fitur berikutnya terbuka di main menu.
+		Kemajuan.tandai_tamat(BAB)
 		await SceneManager.change_scene(MAIN_MENU)
 		return
 	if not SCENE.has(babak):

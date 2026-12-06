@@ -140,14 +140,14 @@ func _ready() -> void:
 		await shoot_at_cine("30_bara_kabur", cine, AmoraDefeat.Step.FLEE, 0.6)
 		# Lorong: foto tiap jenis serangan saat tanda bahaya & saat menyerang.
 		var got := {}
-		for i in 60 * 24:
+		for i in 60 * 60:
 			await get_tree().physics_frame
 			if cine.step != AmoraDefeat.Step.FLEE or cine.chase == null:
 				break
 			for s in cine.chase.strikes():
 				if not is_instance_valid(s):
 					continue
-				var kname: String = ["laser", "aura", "dinding", "baris"][s.kind]
+				var kname: String = ["laser", "aura", "dinding", "baris", "catur"][s.kind]
 				var key := "%s_%d" % [kname, s.step]
 				if got.has(key):
 					continue

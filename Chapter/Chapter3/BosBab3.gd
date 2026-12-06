@@ -58,11 +58,22 @@ func _ready() -> void:
 	_musik = Bab3Bgm.putar(self, Bab3Bgm.ANJUNGAN, -10.0)
 	_pasang_tombol_cerita()
 	await super()
+	BabyMode.terapkan_hp(_player)
 
 
 func _exit_tree() -> void:
 	_lepas_tombol_cerita()
 	super()
+
+
+## Baby Mode: damage yang masuk ke Bara dikurangi.
+func _hurt_player(damage: int, dir: Vector2, knockback: float, pierce := false) -> void:
+	super(GameState.player_damage(damage), dir, knockback, pierce)
+
+
+## Story Mode tidak punya "R untuk main lagi".
+func _restart() -> void:
+	pass
 
 
 # ------------------------------------------------------------------ 4A pembuka
@@ -116,6 +127,11 @@ func _pembuka() -> void:
 	if not is_inside_tree():
 		return
 
+	# Sebelum bertarung: waktu untuk mengganti senjata (GO TO THE BATTLE).
+	await PersiapanPerang.tampilkan(self, "BERSIAP BERTARUNG", "Batara Kala menghadang di depan. Ini tekad Bara.")
+	if not is_inside_tree():
+		return
+
 	# 4B: bos muncul, pertarungan mulai.
 	super._spawn_boss()
 	paused = false
@@ -129,7 +145,7 @@ func _pembuka() -> void:
 	if state == State.INTRO:
 		state = State.FIGHT
 	_hud.show_banner("BATARA KALA", 1.6 * pace)
-	_hud.show_hint("cuma KEPALANYA yang bisa dilukai. pecahkan balok kreasinya -> dia lumpuh 10 detik", 7.0)
+	_hud.show_hint("Hanya KEPALANYA yang bisa dilukai. Pecahkan balok ciptaannya, dia lumpuh 10 detik.", 7.0)
 
 
 # ------------------------------------------------------------------ bagian 4A

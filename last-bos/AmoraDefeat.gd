@@ -12,8 +12,9 @@ extends Node2D
 ##            HANYA memperlihatkan Amora BERUBAH — tidak ada lagi animasi tangan
 ##            raksasa melingkari robot (dihapus atas permintaan pemilik 5 Des
 ##            2026 sesi 4).
-##   CUTSCENE gambar "Amora menunjuk gundam" (AmoraCutscene): cahaya lahir di
-##            ujung telunjuknya, membesar sampai menutupi semuanya -> putih.
+##   VIDEO    animasi buatan pemilik "Amora masuk V3" (AmoraMasukV3.ogv) diputar
+##            layar penuh. Habis video LANGSUNG pindah dimensi putih (tanpa
+##            cutscene "Amora menunjuk" lagi — permintaan pemilik 6 Des 2026).
 ##   FLEE     **BARA KABUR** di DIMENSI PUTIH. Pemain MEMEGANG KONTROL (gerak +
 ##            dash) tapi SERANGANNYA DIMATIKAN. Lorong berlajur + berbaris
 ##            (atas/bawah juga), Amora menembaki dari belakang. Lolos / waktu
@@ -30,7 +31,14 @@ signal flee_started
 ## Bara berhasil lolos (atau waktunya habis dan dia kabur sendiri).
 signal fled(escaped: bool)
 
-enum Step { RISE, PHASE3, CUTSCENE, FLEE, WHITEOUT, WHITE, DONE }
+enum Step { RISE, PHASE3, VIDEO, FLEE, WHITEOUT, WHITE, DONE }
+
+## Animasi "Amora masuk v3" buatan pemilik. Godot hanya memutar Ogg Theora, jadi
+## mp4 aslinya (AmoraMasukV3.mp4) harus dikonversi ke .ogv. Kalau file ini belum
+## ada, tahap VIDEO dilewati begitu saja.
+const VIDEO_PATH := "res://asset/LastBoss/AmoraMasukV3.ogv"
+## Pengaman: video dipaksa selesai kalau tak kunjung memanggil `finished`.
+const VIDEO_MAX_TIME := 40.0
 
 const RISE_TIME := 3.2
 const PHASE3_TIME := 2.6
@@ -66,8 +74,6 @@ var _phase3_base_scale := Vector2.ONE
 var escaped := false
 ## Lorong kabur berlajur (LastBossChase) selama tahap FLEE.
 var chase: LastBossChase = null
-## Sinematik "Amora menunjuk" (gambar + cahaya telunjuk) selama tahap CUTSCENE.
-var cutscene: AmoraCutscene = null
 ## Latar DIMENSI PUTIH selama tahap FLEE (menutupi angkasa).
 var _white_world: ColorRect = null
 
@@ -145,8 +151,8 @@ func _physics_process(delta: float) -> void:
 			_tick_rise()
 		Step.PHASE3:
 			_tick_phase3()
-		Step.CUTSCENE:
-			_tick_cutscene()
+		Step.VIDEO:
+			_tick_video()
 		Step.FLEE:
 			_tick_flee(delta)
 		Step.WHITEOUT:
@@ -168,6 +174,7 @@ func _ease_out(x: float) -> float:
 
 func _tick_rise() -> void:
 	var k := _ease_out(_t / RISE_TIME)
+	_aim_camera_at_boss()
 	if boss != null and is_instance_valid(boss):
 		boss.rig.scale = _boss_base_scale * lerpf(1.0, BOSS_GROW, k)
 		boss.global_position = _boss_base_pos - Vector2(0.0, RISE_LIFT * k)
@@ -214,8 +221,61 @@ func _phase3_grow(k: float) -> float:
 	return lerpf(BOSS_GROW, LastBossConfig.PHASE3_GROW, k)
 
 
+## Kunci kamera arena ke Amora selama dia berubah wujud.
+func _aim_camera_at_boss() -> void:
+	if arena == null or not is_instance_valid(arena):
+		return
+	if boss == null or not is_instance_valid(boss):
+		return
+	arena.cine_cam_on = true
+	arena.cine_cam_target = boss.global_position
+
+
+# ------------------------------------------------------------------ VIDEO "AMORA MASUK V3"
+
+var _video: VideoStreamPlayer = null
+
+
+## Putar animasi buatan pemilik, tepat setelah Amora selesai berubah ke V2.
+## Tidak ada file .ogv -> langsung lanjut ke sinematik berikutnya.
+func _begin_video() -> void:
+	var ui := _arena_ui()
+	if ui == null or not ResourceLoader.exists(VIDEO_PATH):
+		_begin_dimension_shift()
+		return
+	var stream := load(VIDEO_PATH) as VideoStream
+	if stream == null:
+		_begin_dimension_shift()
+		return
+	_enter(Step.VIDEO)
+	_video = VideoStreamPlayer.new()
+	_video.stream = stream
+	_video.expand = true
+	_video.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_video.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_video.z_index = 75
+	ui.add_child(_video)
+	_video.finished.connect(_on_video_done, CONNECT_ONE_SHOT)
+	_video.play()
+
+
+func _tick_video() -> void:
+	if _video == null or not is_instance_valid(_video) or _t >= VIDEO_MAX_TIME:
+		_on_video_done()
+
+
+func _on_video_done() -> void:
+	if step != Step.VIDEO:
+		return
+	if _video != null and is_instance_valid(_video):
+		_video.queue_free()
+	_video = null
+	_begin_dimension_shift()
+
+
 func _tick_phase3() -> void:
 	var k := _ease_out(_t / PHASE3_TIME)
+	_aim_camera_at_boss()
 	if boss != null and is_instance_valid(boss):
 		var grow := _phase3_grow(k)
 		boss.rig.scale = _boss_base_scale * grow
@@ -227,49 +287,23 @@ func _tick_phase3() -> void:
 	if arena != null and is_instance_valid(arena) and int(_t * 10.0) % 4 == 0:
 		arena.shake_screen(2.0 + 4.0 * k, 0.12)
 	if _t >= PHASE3_TIME:
-		_begin_cutscene()
+		_begin_video()
 
 
-# ------------------------------------------------------------------ SINEMATIK "AMORA MENUNJUK"
+# ------------------------------------------------------------------ PINDAH KE DIMENSI PUTIH
 
-## Gambar Amora menunjuk gundam: cahaya lahir di telunjuknya lalu membesar
-## menutupi semuanya. Setelah layar putih penuh, pindah ke DIMENSI PUTIH (kabur).
-func _begin_cutscene() -> void:
-	_enter(Step.CUTSCENE)
-	var ui := _arena_ui()
-	if ui == null:
-		_begin_flee()
-		return
-	cutscene = AmoraCutscene.make()
-	cutscene.z_index = 70
-	ui.add_child(cutscene)
-	cutscene.finished.connect(_on_cutscene_done, CONNECT_ONE_SHOT)
-	if arena != null and is_instance_valid(arena):
-		arena.sfx().ult()
-		arena.show_hint("")
-
-
-func _tick_cutscene() -> void:
-	# Pengaman: kalau node sinematik hilang tanpa sinyal, lanjut saja.
-	if cutscene == null or not is_instance_valid(cutscene):
-		_begin_flee()
-
-
-func _on_cutscene_done() -> void:
-	if step != Step.CUTSCENE:
-		return
-	# Dunia di balik cahaya menjadi DIMENSI PUTIH: latar angkasa ditutup putih.
+## Setelah video selesai LANGSUNG pindah dimensi (permintaan pemilik 6 Des 2026:
+## "habis videonya langsung pindah dimensi, tidak perlu cutscene lagi"). Layar
+## dibuat putih penuh, dunia diganti dimensi putih, lalu putih memudar dan
+## lorong kabur dimulai.
+func _begin_dimension_shift() -> void:
+	if _white != null and is_instance_valid(_white):
+		_white.color.a = 1.0
 	_install_white_world()
-	# Layar sudah putih penuh dari cahaya: lepas sinematik & pudarkan putih UI
-	# supaya lorong di dimensi putih terlihat.
-	if cutscene != null and is_instance_valid(cutscene):
-		var c := cutscene
-		var t := c.create_tween()
-		t.tween_property(c, "modulate:a", 0.0, 0.6)
-		t.tween_callback(c.queue_free)
-	cutscene = null
+	if _white != null and is_instance_valid(_white):
+		var t := _white.create_tween()
+		t.tween_property(_white, "color:a", 0.0, 0.6)
 	_begin_flee()
-
 
 ## Latar DIMENSI PUTIH: ColorRect putih raksasa di DUNIA, di belakang aktor &
 ## serangan (z negatif) tapi di depan latar bintang. Jadi Bara, Amora, dan
@@ -303,9 +337,11 @@ func _exit_tree() -> void:
 	if _white_world != null and is_instance_valid(_white_world):
 		_white_world.queue_free()
 	_white_world = null
-	if cutscene != null and is_instance_valid(cutscene):
-		cutscene.queue_free()
-	cutscene = null
+	if _video != null and is_instance_valid(_video):
+		_video.queue_free()
+	_video = null
+	if arena != null and is_instance_valid(arena):
+		arena.cine_cam_on = false
 	if _overlay != null and is_instance_valid(_overlay):
 		_overlay.queue_free()
 	if _white != null and is_instance_valid(_white):
@@ -318,6 +354,7 @@ func _begin_flee() -> void:
 	_enter(Step.FLEE)
 	if arena == null or not is_instance_valid(arena):
 		return
+	arena.cine_cam_on = false
 	# INTRO = dunia berjalan (Bara bisa bergerak) TAPI semua serangan diblokir
 	# oleh BattleArena (`state != State.FIGHT`).
 	arena.begin_flee()
@@ -420,4 +457,4 @@ func _draw_flee_vignette(c: CanvasItem) -> void:
 # Catatan: animasi TANGAN RAKSASA + kubus rubik yang melingkari robot Bara
 # (dulu tahap GRIP, fungsi _draw_grip/_draw_rubik/_draw_hand) DIHAPUS atas
 # permintaan pemilik 5 Des 2026 sesi 4: setelah Amora kalah, yang diperlihatkan
-# hanya Amora BERUBAH, lalu langsung sinematik "Amora menunjuk" (AmoraCutscene).
+# hanya Amora BERUBAH, lalu video "Amora masuk V3", lalu pindah dimensi putih.

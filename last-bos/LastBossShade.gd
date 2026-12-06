@@ -15,6 +15,10 @@ const AURA_BLAST := "res://last-bos/shaders/aura_blast.gdshader"
 const DANGER_ZONE := "res://last-bos/shaders/danger_zone.gdshader"
 const AMORA_LASER := "res://last-bos/shaders/amora_laser.gdshader"
 const NO_GLOW := "res://last-bos/shaders/no_glow.gdshader"
+## Versi GELAP (blend_mix) untuk dimensi putih: laser hitam, tanda & aura gelap.
+const AURA_BLAST_DARK := "res://last-bos/shaders/aura_blast_dark.gdshader"
+const DANGER_ZONE_DARK := "res://last-bos/shaders/danger_zone_dark.gdshader"
+const AMORA_LASER_DARK := "res://last-bos/shaders/amora_laser_dark.gdshader"
 
 
 ## Badan TIDAK MENYALA: pasang shader penjepit (warna <= 1.0) ke semua sprite
@@ -68,24 +72,24 @@ static func rect(shader_path: String, size: Vector2, z := 0) -> ColorRect:
 
 
 ## Cakram ledakan aura (pengganti bola batu). `radius` = setengah lebar rect.
-static func aura_blast(radius: float, seed_value := 0.0, z := 40) -> ColorRect:
-	var r := rect(AURA_BLAST, Vector2.ONE * radius * 2.0, z)
+static func aura_blast(radius: float, seed_value := 0.0, z := 40, dark := false) -> ColorRect:
+	var r := rect(AURA_BLAST_DARK if dark else AURA_BLAST, Vector2.ONE * radius * 2.0, z)
 	set_param(r, "seed", seed_value)
 	set_param(r, "progress", 0.0)
 	return r
 
 
 ## Tanda bahaya berbentuk LINGKARAN, `radius` = setengah lebar rect.
-static func zone_circle(radius: float, col: Color, z := 1) -> ColorRect:
-	var r := rect(DANGER_ZONE, Vector2.ONE * radius * 2.0, z)
+static func zone_circle(radius: float, col: Color, z := 1, dark := false) -> ColorRect:
+	var r := rect(DANGER_ZONE_DARK if dark else DANGER_ZONE, Vector2.ONE * radius * 2.0, z)
 	set_param(r, "shape", 0)
 	set_param(r, "color", col)
 	return r
 
 
 ## Tanda bahaya berbentuk PITA/LAJUR (panjang x tebal).
-static func zone_band(length: float, thickness: float, col: Color, z := 1) -> ColorRect:
-	var r := rect(DANGER_ZONE, Vector2(length, thickness), z)
+static func zone_band(length: float, thickness: float, col: Color, z := 1, dark := false) -> ColorRect:
+	var r := rect(DANGER_ZONE_DARK if dark else DANGER_ZONE, Vector2(length, thickness), z)
 	set_param(r, "shape", 1)
 	set_param(r, "color", col)
 	set_param(r, "aspect", thickness / maxf(length, 0.001))
@@ -94,8 +98,8 @@ static func zone_band(length: float, thickness: float, col: Color, z := 1) -> Co
 
 ## Sinar laser: rect sepanjang `length`, tinggi = lebar GLOW maksimum.
 ## Pangkal di origin node, memanjang ke +x (putar node untuk membidik).
-static func laser(length: float, glow_height: float, z := 20) -> ColorRect:
-	var r := rect(AMORA_LASER, Vector2(length, glow_height), z)
+static func laser(length: float, glow_height: float, z := 20, dark := false) -> ColorRect:
+	var r := rect(AMORA_LASER_DARK if dark else AMORA_LASER, Vector2(length, glow_height), z)
 	# Pangkal di origin (bukan tengah): sinar memanjang ke depan, dan diputar
 	# di sekitar PANGKAL itu.
 	r.position = Vector2(0.0, -glow_height * 0.5)

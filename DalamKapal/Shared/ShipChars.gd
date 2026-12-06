@@ -23,6 +23,8 @@ const FELIX := &"felix"
 
 const TEX_REYHAN := preload("res://asset/Char/Reyhan/Reyhan idle jelek_20261130120700.png")
 const TEX_HAIKAL := preload("res://asset/Char/Haikal/Haikal_20261129131829.png")
+## Felix: gambar buatan tim. (Roiyan: Bab3Chars.TEX_ROIYAN / Bab4Chars.)
+const TEX_FELIX := preload("res://asset/Char/felix/FelixNobg.png")
 
 ## nama = teks di kotak dialog, warna = warna nama & kotak placeholder,
 ## tex = gambar badan/foto (null = belum ada), tinggi = tinggi tampil di ruangan.
@@ -47,6 +49,7 @@ static func texture(who: StringName) -> Texture2D:
 	match who:
 		REYHAN: return TEX_REYHAN
 		HAIKAL: return TEX_HAIKAL
+		FELIX: return TEX_FELIX
 		_: return null
 
 

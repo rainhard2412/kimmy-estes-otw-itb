@@ -29,6 +29,8 @@ func periksa(syarat: bool, pesan: String) -> void:
 
 
 func _ready() -> void:
+	Kemajuan.mode_uji()   # jangan sentuh kemajuan pemain sungguhan
+	PersiapanPerang.lewati_otomatis = true
 	_foto = "--foto" in OS.get_cmdline_user_args()
 	if _foto:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(FOTO_DIR))

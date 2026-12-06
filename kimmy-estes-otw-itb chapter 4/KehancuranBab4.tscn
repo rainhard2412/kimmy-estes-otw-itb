@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+; BABAK 4 Bab 4 - ADEGAN 3: hologram Planet Kalpataru hancur & Amora datang. Scene TURUNAN dari
+; DalamKapal/RuangKendali/RuangKendali.tscn (file aslinya tidak diubah).
+
+[ext_resource type="PackedScene" path="res://DalamKapal/RuangKendali/RuangKendali.tscn" id="1_kendali"]
+[ext_resource type="Script" path="res://kimmy-estes-otw-itb chapter 4/KehancuranBab4.gd" id="2_cerita"]
+
+[node name="KehancuranBab4" instance=ExtResource("1_kendali")]
+script = ExtResource("2_cerita")
+player = NodePath("Actors/Player")
+camera = NodePath("Camera2D")
+default_spawn = "DariLorong"

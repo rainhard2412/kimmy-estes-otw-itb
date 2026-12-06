@@ -20,9 +20,19 @@ func _siapkan() -> void:
 	obstacle_count = 2
 
 
+## Tutorial pertarungan pertama (Chapter/TutorialArena.gd): bidik, serang, perisai
+## (waktu dibekukan), dash, sprint. Hanya di Story Mode & kalau pemain belum pernah
+## menyelesaikannya (tersimpan di Kemajuan), kecuali `paksa_tutorial`.
+var tutorial: TutorialArena = null
+var paksa_tutorial := false
+
+
 func _ready() -> void:
 	_selubung_mimpi()
 	super()
+	if paksa_tutorial or not Kemajuan.tutorial_selesai():
+		tutorial = TutorialArena.pasang(self)
+		tutorial.selesai.connect(func() -> void: Kemajuan.tandai_tutorial())
 
 
 func _selesai(_hasil: Dictionary) -> void:

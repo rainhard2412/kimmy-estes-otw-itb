@@ -241,7 +241,7 @@ func _lepas_pelat() -> void:
 		salah += 1
 		_getar = 4.5
 		_pelat[i]["pos"] = _pelat[i]["asal"]
-		_pesan = "Pelat %s ga pas di lubang ini!" % NAMA_BENTUK[i]
+		_pesan = "Pelat %s tidak pas di lubang ini!" % NAMA_BENTUK[i]
 		_pesan_sisa = 1.6
 		dicoba.emit(false)
 		return

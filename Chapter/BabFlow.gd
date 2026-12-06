@@ -10,8 +10,9 @@ extends RefCounted
 ##   bab 2, beat Bab2 apa pun (selain TAMAT)   -> Bab2.lanjutkan()
 ##   bab 2, beat TAMAT                         -> Bab 3 dari awal (tas dibawa)
 ##   bab 3, beat Bab3 apa pun (selain TAMAT)   -> Bab3.lanjutkan()
-##   bab 3, beat TAMAT                         -> Bab 3 sudah tamat (Bab 4 belum
-##                                                 ada), tidak ditawarkan
+##   bab 3, beat TAMAT                         -> Bab 4 dari awal (tas dibawa)
+##   bab 4, beat Bab4 apa pun (selain TAMAT)   -> Bab4.lanjutkan()
+##   bab 4, beat TAMAT                         -> game tamat, tidak ditawarkan
 ##
 ## Jadi menamatkan Bab 1 membuat tombol STORY menawarkan "LANJUT — BAB 2", dan
 ## itulah pemicu Bab 2 di main menu. Begitu pula Bab 2 tamat -> Bab 3. Tiap
@@ -36,8 +37,14 @@ static func ringkasan_simpanan() -> String:
 		if Bab2.SCENE.has(beat):
 			return GameSave.ringkasan(Bab2.JUDUL_BABAK)
 		return ""
-	if bab == 3 and Bab3.SCENE.has(beat):
-		return GameSave.ringkasan(Bab3.JUDUL_BABAK)
+	if bab == 3:
+		if beat == Bab3.TAMAT:
+			return "BAB 4  -  %s" % Bab4.JUDUL_BABAK[Bab4.JUDUL]
+		if Bab3.SCENE.has(beat):
+			return GameSave.ringkasan(Bab3.JUDUL_BABAK)
+		return ""
+	if bab == 4 and Bab4.SCENE.has(beat):
+		return GameSave.ringkasan(Bab4.JUDUL_BABAK)
 	return ""
 
 
@@ -50,6 +57,10 @@ static func scene_simpanan() -> String:
 		return Bab2.SCENE[Bab2.JUDUL]
 	if bab == 2 and beat == Bab2.TAMAT:
 		return Bab3.SCENE[Bab3.JUDUL]
+	if bab == 3 and beat == Bab3.TAMAT:
+		return Bab4.SCENE[Bab4.JUDUL]
+	if bab == 4:
+		return Bab4.scene_simpanan(beat)
 	if bab == 3:
 		return Bab3.scene_simpanan(beat)
 	if bab == 2:
@@ -70,6 +81,14 @@ static func lanjutkan() -> void:
 		_pulihkan_tas(data)
 		await Bab3.mulai_baru()
 		return
+	if bab == 3 and beat == Bab3.TAMAT:
+		_pulihkan_tas(data)
+		await Bab4.mulai_baru()
+		return
+	if bab == 4 and Bab4.SCENE.has(beat):
+		_pulihkan_tas(data)
+		await Bab4.lanjutkan(data)
+		return
 	if bab == 3 and Bab3.SCENE.has(beat):
 		_pulihkan_tas(data)
 		await Bab3.lanjutkan(data)
@@ -85,3 +104,34 @@ static func lanjutkan() -> void:
 static func _pulihkan_tas(data: Dictionary) -> void:
 	Inventory.load_save(data.get("inventory", {}) as Dictionary,
 		data.get("equipment", {}) as Dictionary)
+
+
+## Mulai satu bab dari AWAL (dipakai tombol "Chapter N" di main menu).
+## Bab yang belum terbuka diabaikan (jatuh ke bab tertinggi yang terbuka).
+static func mulai_bab(bab: int) -> void:
+	if not Kemajuan.bab_terbuka(bab):
+		bab = Kemajuan.bab_tertinggi()
+	match bab:
+		2:
+			await Bab2.mulai_baru()
+		3:
+			await Bab3.mulai_baru()
+		4:
+			await Bab4.mulai_baru()
+		_:
+			await Bab1.mulai_baru()
+
+
+## Scene judul satu bab (untuk layar loading main menu saat memilih Chapter N).
+static func scene_bab(bab: int) -> String:
+	if not Kemajuan.bab_terbuka(bab):
+		bab = Kemajuan.bab_tertinggi()
+	match bab:
+		2:
+			return Bab2.SCENE[Bab2.JUDUL]
+		3:
+			return Bab3.SCENE[Bab3.JUDUL]
+		4:
+			return Bab4.SCENE[Bab4.JUDUL]
+		_:
+			return Bab1.SCENE[Bab1.JUDUL]

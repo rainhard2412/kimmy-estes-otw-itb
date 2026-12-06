@@ -81,7 +81,51 @@ func _ready() -> void:
 			_build_wall()
 		LastBossChase.Kind.ROW:
 			_build_rows()
+		LastBossChase.Kind.CELLS:
+			_build_cells()
 	set_physics_process(true)
+
+
+## Dimensi putih -> semua visual serangan memakai shader GELAP (laser hitam).
+func _dark() -> bool:
+	return chase != null and is_instance_valid(chase) and chase.white_dimension
+
+
+# ------------------------------------------------------------------ PAPAN CATUR
+## Setengah ukuran petak yang melukai (px). Sedikit lebih kecil dari petaknya
+## supaya petak tetangga (selisih satu langkah) tidak ikut kena.
+const CELL_HALF_W := 24.0
+const CELL_HALF_H := 20.0
+## Petak (lajur, baris) yang menyala. `lanes[0]` = paritas (0/1): petak dengan
+## (lajur + baris) % 2 == paritas yang berbahaya, sisanya AMAN. Satu langkah ke
+## lajur/baris tetangga SELALU pindah paritas -> selalu ada jalan selamat.
+var _cells: Array[Vector2i] = []
+
+
+func _build_cells() -> void:
+	var parity: int = int(lanes[0]) % 2
+	for l in LastBossConfig.LANES:
+		for r in LastBossConfig.ROWS:
+			if (l + r) % 2 != parity:
+				continue
+			_cells.append(Vector2i(l, r))
+			var at := _cell_pos(l, r)
+			var mark := LastBossShade.zone_band(CELL_HALF_W * 2.0, CELL_HALF_H * 2.0,
+				Color(0.55, 0.05, 0.35), 1, _dark())
+			LastBossShade.place(mark, at)
+			add_child(mark)
+			_marks.append(mark)
+			var beam := LastBossShade.laser(CELL_HALF_W * 2.0, CELL_HALF_H * 2.0 * 1.15, 2, _dark())
+			LastBossShade.place_laser(beam, at - Vector2(CELL_HALF_W, 0.0))
+			LastBossShade.set_param(beam, "width", 0.87)
+			LastBossShade.set_param(beam, "charge", 0.0)
+			LastBossShade.set_param(beam, "seed", float(l * 7 + r))
+			add_child(beam)
+			_beams.append(beam)
+
+
+func _cell_pos(l: int, r: int) -> Vector2:
+	return Vector2(chase.lane_x(l), _anchor_y() + chase.row_offset(r))
 
 
 func _player() -> ArenaActor:
@@ -104,12 +148,12 @@ func _build_lasers() -> void:
 	for i: int in lanes:
 		var x := chase.lane_x(i)
 		var mark := LastBossShade.zone_band(BEAM_LENGTH, BEAM_HALF_WIDTH * 2.4,
-			Color(1.0, 0.3, 0.5), 1)
+			Color(0.55, 0.05, 0.35), 1, _dark())
 		mark.rotation = PI * 0.5   # pita tegak
 		LastBossShade.place(mark, Vector2(x, _anchor_y()))
 		add_child(mark)
 		_marks.append(mark)
-		var beam := LastBossShade.laser(BEAM_LENGTH, BEAM_HALF_WIDTH * 3.2, 2)
+		var beam := LastBossShade.laser(BEAM_LENGTH, BEAM_HALF_WIDTH * 3.2, 2, _dark())
 		beam.rotation = PI * 0.5
 		# Pangkal di atas layar, memanjang ke BAWAH (rotasi +90 derajat).
 		LastBossShade.place_laser(beam, Vector2(x, _anchor_y() - BEAM_LENGTH * 0.5))
@@ -125,11 +169,11 @@ func _build_aura() -> void:
 	var r := LastBossConfig.LANE_GAP * 1.15
 	# Ledakan di satu PETAK: lajur `i`, baris `row_hint`.
 	var at := Vector2(chase.lane_x(i), _anchor_y() + chase.row_offset(row_hint))
-	var mark := LastBossShade.zone_circle(r, Color(1.0, 0.45, 0.2), 1)
+	var mark := LastBossShade.zone_circle(r, Color(0.55, 0.1, 0.5), 1, _dark())
 	LastBossShade.place(mark, at)
 	add_child(mark)
 	_marks.append(mark)
-	_aura = LastBossShade.aura_blast(r, float(i) * 2.3, 2)
+	_aura = LastBossShade.aura_blast(r, float(i) * 2.3, 2, _dark())
 	LastBossShade.set_param(_aura, "kill_ratio", 0.62)
 	LastBossShade.place(_aura, at)
 	_aura.visible = false
@@ -144,11 +188,11 @@ func _build_rows() -> void:
 	for i: int in lanes:
 		var y := _anchor_y() + chase.row_offset(i)
 		var mark := LastBossShade.zone_band(span, ROW_HALF_HEIGHT * 2.4,
-			Color(0.5, 0.9, 1.0), 1)
+			Color(0.4, 0.1, 0.55), 1, _dark())
 		LastBossShade.place(mark, Vector2(chase.lane_x(0) + span * 0.5 - LastBossConfig.LANE_GAP * 0.5, y))
 		add_child(mark)
 		_marks.append(mark)
-		var beam := LastBossShade.laser(span, ROW_HALF_HEIGHT * 3.2, 2)
+		var beam := LastBossShade.laser(span, ROW_HALF_HEIGHT * 3.2, 2, _dark())
 		LastBossShade.place_laser(beam, Vector2(_row_left(), y))
 		LastBossShade.set_param(beam, "width", (ROW_HALF_HEIGHT * 2.0) / (ROW_HALF_HEIGHT * 3.2))
 		LastBossShade.set_param(beam, "charge", 0.0)
@@ -175,14 +219,14 @@ func _build_wall() -> void:
 	for i: int in lanes:
 		var x := chase.lane_x(i)
 		# Tanda: pita tegak pucat di lajur (lajur ini akan dilewati dinding).
-		var mark := LastBossShade.zone_band(BEAM_LENGTH * 0.7, seg_w, Color(0.65, 0.5, 1.0), 1)
+		var mark := LastBossShade.zone_band(BEAM_LENGTH * 0.7, seg_w, Color(0.45, 0.15, 0.6), 1, _dark())
 		mark.rotation = PI * 0.5
 		LastBossShade.place(mark, Vector2(x, _anchor_y() - 60.0))
 		LastBossShade.set_param(mark, "intensity", 0.8)
 		add_child(mark)
 		_wall_marks.append(mark)
 		# Potongan dinding: laser pendek mendatar selebar satu lajur.
-		var beam := LastBossShade.laser(seg_w, WALL_HALF_HEIGHT * 3.4, 2)
+		var beam := LastBossShade.laser(seg_w, WALL_HALF_HEIGHT * 3.4, 2, _dark())
 		LastBossShade.place_laser(beam, Vector2(x - seg_w * 0.5, _wall_y))
 		LastBossShade.set_param(beam, "width", (WALL_HALF_HEIGHT * 2.0) / (WALL_HALF_HEIGHT * 3.4))
 		LastBossShade.set_param(beam, "charge", 0.0)
@@ -229,6 +273,13 @@ func _follow_player() -> void:
 	if chase == null or not is_instance_valid(chase):
 		return
 	var base := chase.baseline_y()
+	if kind == LastBossChase.Kind.CELLS:
+		for ci in _cells.size():
+			var c: Vector2i = _cells[ci]
+			var cp := _cell_pos(c.x, c.y)
+			LastBossShade.place_laser(_beams[ci], cp - Vector2(CELL_HALF_W, 0.0))
+			LastBossShade.place(_marks[ci], cp)
+		return
 	if kind == LastBossChase.Kind.ROW:
 		for n in _beams.size():
 			var y := base + chase.row_offset(int(lanes[n]))
@@ -340,6 +391,12 @@ func _hits(pl: ArenaActor) -> bool:
 				return false
 			for i: int in lanes:
 				if absf(pl.center().x - chase.lane_x(i)) <= LastBossConfig.LANE_GAP * 0.46:
+					return true
+		LastBossChase.Kind.CELLS:
+			for c in _cells:
+				var cp := _cell_pos(c.x, c.y)
+				if absf(pl.center().x - cp.x) <= CELL_HALF_W + pl.radius * 0.5 \
+						and absf(pl.center().y - cp.y) <= CELL_HALF_H + pl.radius * 0.5:
 					return true
 		LastBossChase.Kind.ROW:
 			# Pita mendatar: kena kalau Bara ada di salah satu BARIS tertutup

@@ -62,6 +62,8 @@ func _ready() -> void:
 	_meja.interacted.connect(_on_meja)
 	_perbarui()
 
+	if Bab2Story.felix_ajari_rakit:
+		Kemajuan.buka_sementara()   # simpanan dimuat sesudah Felix mengajari
 	# Simpanan dimuat setelah merakit tapi sebelum pengumuman: langsung putar.
 	if Bab2Story.senjata_dirakit and not Bab2Story.perintah_selidiki:
 		_pengumuman.call_deferred()
@@ -78,20 +80,21 @@ func _on_felix(_pemain: Node2D) -> void:
 	bara.velocity = Vector2.ZERO
 	var dialog := Bab1Fx.dialog(self)
 	await dialog.play([
-		ShipChars.line(ShipChars.FELIX, "Nah, udah dateng. Lambungnya udah beres?"),
-		ShipChars.line(ShipChars.BARA, "Udah, Lix. Maaf ya soal tadi..."),
+		ShipChars.line(ShipChars.FELIX, "Nah, sudah datang. Lambungnya sudah beres?"),
+		ShipChars.line(ShipChars.BARA, "Sudah, Lix. Maaf ya soal tadi..."),
 		ShipChars.line(ShipChars.FELIX,
-			"Yaudah, yang penting belajar. Kamu kewalahan tadi karena WAHANA cuma pakai tangan kosong."),
+			"Sudahlah, yang penting kamu belajar. Tadi kamu kewalahan karena WAHANA cuma bertangan kosong."),
 		ShipChars.line(ShipChars.FELIX,
-			"WAHANA bisa pakai SENJATA. Senjata dirakit dari bagian-bagian, dan tiap senjata ngasih kemampuan baru."),
+			"WAHANA bisa pakai SENJATA. Senjata dirakit dari bagian-bagian, dan tiap senjata memberi kemampuan baru."),
 		ShipChars.line(ShipChars.FELIX,
-			"Di meja kerja ada cetak birunya. Pasang bagiannya SESUAI NOMOR, terus kunci satu-satu. Salah urut bisa nyetrum, ya."),
+			"Cetak birunya ada di meja kerja. Pasang bagiannya SESUAI NOMOR, lalu kunci satu per satu. Salah urutan bisa menyetrum, lho."),
 		ShipChars.line(ShipChars.FELIX,
-			"Habis jadi, pasang senjatanya dari TAS (tombol I). Tombol kiri atau kanan, tergantung senjatanya."),
+			"Kalau sudah jadi, pasang senjatanya lewat TAS (tombol I). Tombol kiri atau kanan, tergantung senjatanya."),
 		ShipChars.line(ShipChars.BARA, "Oke, aku coba!"),
 	])
 	dialog.queue_free()
 	Bab2Story.felix_ajari_rakit = true
+	Kemajuan.buka_sementara()   # TAS / MERAKIT / senjata terbuka mulai dari sini
 	Bab2.simpan(Bab2.BENGKEL)
 	bara.can_move = true
 	_sibuk = false
@@ -187,10 +190,10 @@ func _pengumuman() -> void:
 	var sirine := Bab1Fx.putar(self, Bab2Fx.BUNYI_ALARM, -16.0, true)
 	await Bab1Fx.wait(self, 0.6)
 	await Bab2Fx.pengumuman(self, [
-		"PERHATIAN, team Haikal. Team 4 membutuhkan bantuan.",
-		"Team 1 dan Team 5 sudah dihancurkan oleh makhluk tak dikenal.",
-		"Makhluk tersebut telah pergi, tetapi meninggalkan beberapa potong BALOK BERWARNA di lokasi.",
-		"Segera periksa area tersebut dan laporkan keadaannya!",
+		"PERHATIAN, Tim Wijayakusuma. Pusat membutuhkan bantuan kalian.",
+		"Tim 1 (Cakra Baskara) dan Tim 5 (Padma Bumi) telah dihancurkan oleh makhluk tak dikenal.",
+		"Makhluk itu sudah pergi, tetapi meninggalkan beberapa BALOK BERWARNA di lokasi.",
+		"Segera periksa area itu dan laporkan keadaannya!",
 	])
 	await Bab1Fx.redam(self, sirine, 0.6)
 
@@ -222,9 +225,9 @@ func _pengumuman() -> void:
 			ShipCutscene.hop(self, bara.get_node("Sprite"), 3.0))
 	await dialog.play([
 		ShipChars.line(ShipChars.HAIKAL,
-			"Semuanya! Kita disuruh menyelidiki area dimana team 1 dan 5 telah dihancurkan."),
+			"Semuanya! Kita diperintahkan menyelidiki area tempat Cakra Baskara dan Padma Bumi dihancurkan."),
 		ShipChars.line(ShipChars.HAIKAL,
-			"Jika ada yang berbahaya kita harus kembali, ini adalah perintah. Pulanglah dengan selamat."),
+			"Kalau ada yang berbahaya, kita harus kembali. Ini perintah. Pulanglah dengan selamat."),
 		{"name": "SEMUA", "color": Color(1.0, 0.85, 0.45), "text": "Siap captain!", "action": "siap"},
 	])
 	dialog.queue_free()

@@ -29,6 +29,13 @@ extends Node2D
 ##   AURA   ledakan aura di satu petak (aura_blast.gdshader)
 ##   WALL   dinding berlubang datang dari depan: Bara harus di lubangnya
 ##   BARIS  pita mendatar menutup satu/dua BARIS: Bara harus naik/turun
+##   CATUR  (6 Des 2026) petak selang-seling menyala seperti papan catur: Bara
+##          harus melangkah SATU petak lurus (dash dua petak justru mendarat di
+##          petak yang sama-sama bahaya — dash bukan jawaban di sini)
+##   KOMBO  (6 Des 2026) laser tegak + pita mendatar sekaligus: satu-satunya
+##          petak aman ada di perpotongan lajur & baris yang kosong
+##   INTI   (6 Des 2026) bola cahaya muncul di satu petak; diambil = kebal sesaat.
+##          Letaknya sengaja agak keluar jalur: berisiko tapi menguntungkan
 ##
 ## Semua visual dari shader/kode. Tidak ada gambar.
 
@@ -36,7 +43,7 @@ signal escaped
 ## Satu serangan lorong dimulai (dipakai tes/foto): daftar lajur yang kena.
 signal attack_started(lanes: Array)
 
-enum Kind { LASER, AURA, WALL, ROW }
+enum Kind { LASER, AURA, WALL, ROW, CELLS }
 
 var arena: LastBossArena = null
 var boss: LastBoss = null
@@ -63,6 +70,15 @@ var _strikes: Array[LastBossChaseStrike] = []
 ## Sudah pernah menekan tombol serang? (untuk pesan "tidak ada gunanya")
 var _tried_attack := false
 var _hint_shown := false
+## INTI CAHAYA: petak (lajur, baris) tempat inti berada (-1 = tidak ada), sisa
+## umurnya, dan hitung mundur sampai inti berikutnya.
+var _orb_cell := Vector2i(-1, -1)
+var _orb_life := 0.0
+var _orb_next := 6.0
+## Jumlah inti yang sudah diambil (tes / statistik).
+var orbs_taken := 0
+## Jumlah serangan per jenis yang sudah dimulai (tes: variasi gameplay).
+var kind_counts := {}
 ## Lorong ini berada di DIMENSI PUTIH (latar putih): garis & partikel memakai
 ## warna GELAP supaya terbaca di atas putih (warna terang lama hilang di putih).
 var white_dimension := true
@@ -190,6 +206,7 @@ func _physics_process(delta: float) -> void:
 	_chase_boss(dt)
 	_tick_portal()
 	_tick_attacks(dt)
+	_tick_orb(dt)
 	_prune()
 	queue_redraw()
 
@@ -313,6 +330,17 @@ func _spawn_attack() -> void:
 		return
 	var p := pressure()
 	var telegraph := lerpf(LastBossConfig.LANE_TELEGRAPH, LastBossConfig.LANE_TELEGRAPH_END, p)
+	# PAPAN CATUR: petak selang-seling. Paritas dipilih acak; langkah lurus satu
+	# petak SELALU pindah paritas, jadi jalan selamat selalu ada.
+	if p >= LastBossConfig.CHASE_CELLS_FROM and _rng.randf() < LastBossConfig.CHASE_CELLS_CHANCE:
+		_launch(Kind.CELLS, [_rng.randi_range(0, 1)], telegraph + 0.2)
+		return
+	# KOMBO: laser tegak + pita mendatar bersamaan.
+	if p >= LastBossConfig.CHASE_COMBO_FROM and _rng.randf() < LastBossConfig.CHASE_COMBO_CHANCE:
+		var combo := plan_combo(lane, row)
+		_launch(Kind.LASER, combo["lanes"], telegraph + 0.15)
+		_launch(Kind.ROW, combo["rows"], telegraph + 0.15)
+		return
 	# BARIS: pita mendatar menutup satu/dua BARIS — memaksa naik/turun. Sejak
 	# awal sudah muncul (bukan hanya di akhir) supaya atas/bawah benar-benar
 	# dipakai, dan makin sering seiring tekanan.
@@ -337,6 +365,7 @@ func _spawn_attack() -> void:
 
 
 func _launch(kind: Kind, block: Array, telegraph: float) -> void:
+	kind_counts[kind] = int(kind_counts.get(kind, 0)) + 1
 	var s := LastBossChaseStrike.make(self, kind, block, telegraph)
 	# AURA mengunci ke BARIS Bara saat ini (ledakan di satu petak, bukan satu
 	# lajur penuh) — jadi bisa dihindari dengan pindah lajur ATAU baris.
@@ -401,6 +430,102 @@ func _pick_lanes(count: int) -> Array:
 			return pick
 	# Mustahil sampai sini (count <= n-1), tapi aman: tutup satu lajur saja.
 	return [all[0]]
+
+# ------------------------------------------------------------------ KOMBO & INTI CAHAYA
+
+## Rencana KOMBO (laser tegak + pita mendatar) dari petak (lajur `at_lane`, baris
+## `at_row`). Kembalikan {"lanes": [...], "rows": [...]}. DIJAMIN ada petak aman
+## (lajur tidak tertutup DAN baris tidak tertutup) dalam jangkauan +-2 lajur/baris.
+## Tanpa jaminan ini kombo bisa menutup semua petak yang terjangkau (tidak adil).
+func plan_combo(at_lane: int, at_row: int) -> Dictionary:
+	var nl := LastBossConfig.LANES
+	var nr := LastBossConfig.ROWS
+	var lanes_all: Array = []
+	for i in nl:
+		lanes_all.append(i)
+	var rows_all: Array = []
+	for i in nr:
+		rows_all.append(i)
+	for _try in 40:
+		lanes_all.shuffle()
+		rows_all.shuffle()
+		var bl: Array = lanes_all.slice(0, _rng.randi_range(1, 2))
+		var br: Array = rows_all.slice(0, 1)
+		if combo_safe_exists(at_lane, at_row, bl, br):
+			return {"lanes": bl, "rows": br}
+	# Cadangan pasti aman: satu lajur & satu baris yang bukan petak Bara sekarang.
+	return {"lanes": [(at_lane + 1) % nl], "rows": [(at_row + 1) % nr]}
+
+
+## Ada petak (lajur, baris) dalam jangkauan Bara yang lolos dari lajur `bl` DAN
+## baris `br`? (jangkauan = +-2, karena dash melompat dua petak.)
+static func combo_safe_exists(at_lane: int, at_row: int, bl: Array, br: Array) -> bool:
+	for dl in [-2, -1, 0, 1, 2]:
+		var l: int = at_lane + int(dl)
+		if l < 0 or l >= LastBossConfig.LANES or bl.has(l):
+			continue
+		for dr in [-2, -1, 0, 1, 2]:
+			var r: int = at_row + int(dr)
+			if r < 0 or r >= LastBossConfig.ROWS or br.has(r):
+				continue
+			return true
+	return false
+
+
+## Inti cahaya: muncul di satu petak dekat Bara (+-1 lajur, +-1 baris, bukan
+## petaknya sekarang), hidup beberapa detik. Bara yang berdiri di petak itu
+## mengambilnya -> kebal ORB_INVULN detik.
+func _tick_orb(dt: float) -> void:
+	if _orb_cell.x >= 0:
+		_orb_life -= dt
+		if lane == _orb_cell.x and row == _orb_cell.y and _lane_x == lane_x(lane) \
+				and absf(_row_off - row_offset(row)) < 1.0:
+			_take_orb()
+		elif _orb_life <= 0.0:
+			_orb_cell = Vector2i(-1, -1)
+		return
+	_orb_next -= dt
+	if _orb_next > 0.0:
+		return
+	var rng := LastBossConfig.ORB_EVERY
+	_orb_next = _rng.randf_range(rng.x, rng.y)
+	var cands: Array[Vector2i] = []
+	for dl in [-1, 0, 1]:
+		for dr in [-1, 0, 1]:
+			var l: int = lane + int(dl)
+			var r: int = row + int(dr)
+			if (dl == 0 and dr == 0) or l < 0 or l >= LastBossConfig.LANES \
+					or r < 0 or r >= LastBossConfig.ROWS:
+				continue
+			cands.append(Vector2i(l, r))
+	if cands.is_empty():
+		return
+	_orb_cell = cands[_rng.randi_range(0, cands.size() - 1)]
+	_orb_life = 4.0
+
+
+func _take_orb() -> void:
+	_orb_cell = Vector2i(-1, -1)
+	orbs_taken += 1
+	var pl := _player()
+	if pl != null:
+		pl.grant_invuln(LastBossConfig.ORB_INVULN)
+	if arena != null and is_instance_valid(arena):
+		arena.show_hint("INTI CAHAYA! kebal sesaat", 1.5)
+		var s := arena.sfx()
+		if s != null:
+			s.ult()
+
+
+## Posisi inti di dunia (null-safe: ZERO kalau tidak ada).
+func orb_world_pos() -> Vector2:
+	if _orb_cell.x < 0:
+		return Vector2.ZERO
+	return Vector2(lane_x(_orb_cell.x), row_y(_orb_cell.y))
+
+
+func has_orb() -> bool:
+	return _orb_cell.x >= 0
 
 
 func _prune() -> void:
@@ -500,3 +625,12 @@ func _draw() -> void:
 		while x < right - 4.0:
 			draw_line(to_local(Vector2(x, ry)), to_local(Vector2(x + seg2 * 0.5, ry)), rc, 1.0)
 			x += seg2
+
+	# INTI CAHAYA: bola terang berdenyut + cincin, hilang pelan di akhir umurnya.
+	if _orb_cell.x >= 0:
+		var oc := to_local(orb_world_pos())
+		var blink := 1.0 if _orb_life > 1.2 else (0.4 + 0.6 * absf(sin(_t * 18.0)))
+		var pr := 6.0 + 1.5 * sin(_t * 8.0)
+		draw_circle(oc, pr * 2.2, Color(1.0, 0.85, 0.3, 0.18 * blink))
+		draw_circle(oc, pr, Color(1.0, 0.95, 0.6, 0.95 * blink))
+		draw_arc(oc, pr * 1.8, 0.0, TAU, 24, Color(0.9, 0.6, 0.1, 0.9 * blink), 1.2)

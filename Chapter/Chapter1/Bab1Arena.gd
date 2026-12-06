@@ -25,6 +25,12 @@ const TOMBOL_CERITA := {
 
 var _dialog: DialogueBox
 var _event_cerita: Array = []
+## Diisi turunan di _siapkan(): kalau tidak kosong, sebelum pertarungan jalan tampil
+## layar PERSIAPAN (ganti senjata + tombol GO TO THE BATTLE).
+var persiapan_judul := ""
+var persiapan_sub := ""
+## Layar persiapan sedang terbuka (tes membaca ini).
+var sedang_persiapan := false
 ## UI pertarungan gaya arena bos (tabung HP/mana, potret Bara, slot berbingkai).
 var _hud_baru: ArenaHudBaru
 ## true selama satu `_bicara` masih berjalan. Dua baris cerita bisa datang
@@ -44,9 +50,13 @@ func _ready() -> void:
 	_hud_baru = ArenaHudBaru.new()
 	_hud_baru.arena = self
 	_ui.add_child(_hud_baru)
-	# Poppins untuk teks HUD & panel kontrol (battle-new/ tidak diubah).
-	Bab1Font.pasang(_hud)
-	Bab1Font.pasang(_controls)
+	# Font game untuk teks HUD & panel kontrol (battle-new/ tidak diubah).
+	GameFont.pasang(_hud)
+	GameFont.pasang(_controls)
+	# Baby Mode: HP Bara ditebalkan (damage diurus _hurt_player di bawah).
+	BabyMode.terapkan_hp(_player)
+	if persiapan_judul != "":
+		_persiapan.call_deferred()
 	var hasil: Dictionary = await battle_finished
 	# Biarkan layar hasil terbaca sebentak sebelum pindah babak.
 	await get_tree().create_timer(1.6).timeout
@@ -69,6 +79,35 @@ func _siapkan() -> void:
 
 ## Dipanggil setelah pertarungan selesai (menang atau kalah).
 func _selesai(_hasil: Dictionary) -> void:
+	pass
+
+
+# ------------------------------------------------------------------ persiapan
+
+## Dunia dijeda & layar persiapan tampil; lepas setelah pemain menekan GO TO THE BATTLE.
+func _persiapan() -> void:
+	if _over or not is_inside_tree():
+		return
+	sedang_persiapan = true
+	var jeda := paused
+	paused = true
+	await PersiapanPerang.tampilkan(self, persiapan_judul, persiapan_sub)
+	sedang_persiapan = false
+	if _over or not is_inside_tree():
+		return
+	paused = jeda
+
+
+# ------------------------------------------------------------------ kesulitan & input
+
+## Baby Mode: damage yang masuk ke Bara dikurangi (lihat GameState).
+func _hurt_player(damage: int, dir: Vector2, knockback: float, pierce := false) -> void:
+	super(GameState.player_damage(damage), dir, knockback, pierce)
+
+
+## Di STORY MODE tidak ada "R untuk main lagi": cerita jalan terus, kalah pun
+## ditolong kru. Tombol R hanya hidup di Combat/Endless.
+func _restart() -> void:
 	pass
 
 

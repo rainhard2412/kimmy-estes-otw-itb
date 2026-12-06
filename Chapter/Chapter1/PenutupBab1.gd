@@ -100,6 +100,8 @@ func _main() -> void:
 		ShipChars.line(ShipChars.BARA, "Aku pulang..."),
 		{"name": "SEMUA", "color": Color(1.0, 0.85, 0.45), "text": "Selamat pulang!",
 			"action": "sambut"},
+		ShipChars.line(ShipChars.HAIKAL,
+			"Kerja bagus, Bara. Hanya saja... Garuda Yaksa belum juga menjawab panggilan kita."),
 	])
 	await _wait(1.4)
 

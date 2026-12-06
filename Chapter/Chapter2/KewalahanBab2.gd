@@ -44,6 +44,8 @@ var _ditolong := 0
 
 
 func _siapkan() -> void:
+	persiapan_judul = "BERSIAP BERTEMPUR"
+	persiapan_sub = "Musuh kali ini ada penyembuh dan penyihir."
 	waves = []
 	for _i in GELOMBANG_AWAL:
 		waves.append(_gelombang_baru())
@@ -112,7 +114,7 @@ func _revive() -> void:
 	_shake(4.0, 0.3)
 	var baris := [_radio(ShipChars.HAIKAL, "BARA! Mundur sekarang, kami tembak dari kapal!")]
 	if _ditolong >= 2:
-		baris = [_radio(ShipChars.REYHAN, "Bar, kamu hampir mati! Ngeyel banget sih!")]
+		baris = [_radio(ShipChars.REYHAN, "Bar, kamu hampir mati tadi! Jangan keras kepala!")]
 	await _bicara(baris)
 	if _over or not is_inside_tree() or not is_instance_valid(_player):
 		return
@@ -145,24 +147,24 @@ func _dialog_gelombang(index: int) -> void:
 	match index:
 		0:
 			await _bicara([
-				ShipChars.line(ShipChars.BARA, "Dua musuh baru... yang hijau itu nyembuhin kawannya?",
+				ShipChars.line(ShipChars.BARA, "Dua musuh baru... yang hijau itu menyembuhkan kawannya?",
 					{"thought": true}),
-				_radio(ShipChars.REYHAN, "Bar, itu Dukun. Bunuh dukunnya dulu, baru yang lain!"),
+				_radio(ShipChars.REYHAN, "Bar, itu Dukun! Kalahkan dukunnya dulu, baru yang lain!"),
 			])
 		1:
 			await _bicara([
-				_radio(ShipChars.HAIKAL, "Bara, jumlahnya nambah terus. Mundur, biar kami bantu."),
-				ShipChars.line(ShipChars.BARA, "Ga perlu capt! Aku masih bisa!"),
+				_radio(ShipChars.HAIKAL, "Bara, jumlah mereka terus bertambah. Mundur, biar kami bantu."),
+				ShipChars.line(ShipChars.BARA, "Nggak perlu, Capt! Aku masih bisa!"),
 			])
 		2:
 			await _bicara([
-				_radio(ShipChars.REYHAN, "BAR! Mundur! Kamu belum selevel segini!"),
-				ShipChars.line(ShipChars.BARA, "Dikit lagi! Aku bisa, Han!"),
-				ShipChars.line(ShipChars.BARA, "Tangan ku... udah mulai berat.", {"thought": true}),
+				_radio(ShipChars.REYHAN, "BAR! Mundur! Ini belum levelmu!"),
+				ShipChars.line(ShipChars.BARA, "Sedikit lagi! Aku bisa, Han!"),
+				ShipChars.line(ShipChars.BARA, "Tanganku... mulai terasa berat.", {"thought": true}),
 			])
 		_:
 			await _bicara([
-				ShipChars.line(ShipChars.BARA, "Kok... ga habis-habis?", {"thought": true}),
+				ShipChars.line(ShipChars.BARA, "Kok... nggak habis-habis?", {"thought": true}),
 			])
 
 
@@ -271,5 +273,5 @@ func _kapal_kena() -> void:
 	await _bicara([
 		_radio(ShipChars.REYHAN, "KAPAL KENA! Lambung sektor 3 bocor!"),
 		_radio(ShipChars.HAIKAL, "Semua kembali ke kapal. SEKARANG."),
-		ShipChars.line(ShipChars.BARA, "...aku cuma pengen bantu.", {"thought": true}),
+		ShipChars.line(ShipChars.BARA, "...aku cuma ingin membantu.", {"thought": true}),
 	])

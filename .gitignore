@@ -1,3 +1,4 @@
 *.exe 
 asset/GoogleDriveSetup.exe 
 .godot/
+_foto/

@@ -55,7 +55,7 @@ func _gumam() -> void:
 		ShipChars.line(ShipChars.BARA,
 			"Mimpi apa aku barusan... Masa Kalpataru bakal jadi separah itu?",
 			{"thought": true}),
-		ShipChars.line(ShipChars.BARA, "Ga mungkin lah ya.", {"thought": true}),
+		ShipChars.line(ShipChars.BARA, "Nggak mungkin, lah. Pasti cuma mimpi.", {"thought": true}),
 	])
 	if is_instance_valid(dialog):
 		dialog.queue_free()

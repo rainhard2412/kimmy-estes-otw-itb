@@ -77,6 +77,10 @@ func _mainkan_haikal() -> void:
 	var dialog := Bab1Fx.dialog(self)
 	await dialog.play([
 		ShipChars.line(ShipChars.HAIKAL, "Bara, kamu dipanggil Felix untuk ke bengkel sekarang."),
+		ShipChars.line(ShipChars.HAIKAL,
+			"Oh ya, tim Garuda Yaksa masih mengintai di luar sana. Sampai mereka kembali, kita yang menjaga rumah."),
+		ShipChars.line(ShipChars.HAIKAL,
+			"Ingat, Bara. Kita tim yang menjaga masa depan Kalpataru. Kita tidak boleh tumbang."),
 		ShipChars.line(ShipChars.BARA, "Okeee, siap capt!"),
 	])
 	dialog.queue_free()

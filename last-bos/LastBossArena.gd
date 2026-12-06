@@ -246,6 +246,10 @@ func _update_camera(delta: float) -> void:
 		var want_c := Vector2(ArenaConfig.ARENA_SIZE.x * 0.5, chase.baseline_y() - 36.0)
 		_camera.position = _camera.position.lerp(want_c, 1.0 - exp(-12.0 * delta))
 		return
+	# SINEMATIK AMORA BERUBAH: kamera dikunci ke Amora (bukan Bara).
+	if cine_cam_on:
+		_camera.position = _camera.position.lerp(cine_cam_target, 1.0 - exp(-5.0 * delta))
+		return
 	var want := _player.center()
 	if boss != null and is_instance_valid(boss) and boss.is_alive() and boss.phase == LastBoss.Phase.ENTER:
 		want = boss.center() + Vector2(0.0, 10.0)
@@ -410,13 +414,20 @@ func world_dim() -> float:
 
 
 ## Layar hitam-putih (aba-aba super nova). 1 = penuh, 0 = normal.
-func set_gray(amount: float, speed := 4.0) -> void:
+## `spread_time` > 0: lingkaran hitam-putih menyebar dari tengah layar selama itu.
+func set_gray(amount: float, speed := 4.0, spread_time := -1.0) -> void:
 	if screen_fx != null and is_instance_valid(screen_fx):
-		screen_fx.set_gray(amount, speed)
+		screen_fx.set_gray(amount, speed, spread_time)
 
 
 func gray_amount() -> float:
 	return screen_fx.gray_amount() if screen_fx != null and is_instance_valid(screen_fx) else 0.0
+
+
+## Super nova merobek layar hitam-putih di lajur `x` (piksel viewport, tiap frame).
+func tear_screen(x: float, half_width: float, open: float, seed_value := 0.0, id := 0) -> void:
+	if screen_fx != null and is_instance_valid(screen_fx):
+		screen_fx.push_tear(x, half_width, open, seed_value, id)
 
 
 ## JUMPSCARE: layar tiba-tiba gelap sebentar lalu balik normal.
@@ -506,6 +517,9 @@ func _on_boss_died(_actor: ArenaActor) -> void:
 
 # ------------------------------------------------------------------ fase 3: Bara kabur
 
+## Kamera dikunci ke titik sinematik (dipakai AmoraDefeat saat Amora berubah).
+var cine_cam_on := false
+var cine_cam_target := Vector2.ZERO
 ## Sedang fase kabur (pemain bergerak, serangan mati)?
 var fleeing := false
 ## Lorong kabur berlajur yang sedang jalan (null kalau tidak).

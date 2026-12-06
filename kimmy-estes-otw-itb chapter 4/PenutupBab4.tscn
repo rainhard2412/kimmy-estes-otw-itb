@@ -1,0 +1,155 @@
+[gd_scene load_steps=3 format=3]
+
+; LAYAR PENUTUP BAB 4: bingkai ilustrasi KOSONG (tanpa gambar AI) + kutipan.
+; Rekan tim: isi properti Texture pada  Bingkai/Isi/Ilustrasi  (TextureRect)
+; dengan gambar ending manual; placeholder akan hilang sendiri.
+
+[ext_resource type="Script" path="res://kimmy-estes-otw-itb chapter 4/PenutupBab4.gd" id="1_penutup"]
+
+[sub_resource type="StyleBoxFlat" id="Bingkai_style"]
+bg_color = Color(0.05, 0.06, 0.1, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.82, 0.72, 0.45, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_size = 6
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+
+[node name="PenutupBab4" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_penutup")
+
+[node name="Latar" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0.025, 0.04, 1)
+
+[node name="Bingkai" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -108.0
+offset_top = 8.0
+offset_right = 108.0
+offset_bottom = 124.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("Bingkai_style")
+
+[node name="Isi" type="Control" parent="Bingkai"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Ilustrasi" type="TextureRect" parent="Bingkai/Isi"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Placeholder" type="Label" parent="Bingkai/Isi"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.55, 0.6, 0.72, 0.9)
+theme_override_font_sizes/font_size = 7
+text = "[Area Ilustrasi Ending: Bara Menjaga Benih Loraspirant]"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Teks" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -52.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Kutipan" type="Label" parent="Teks"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 16.0
+offset_top = 2.0
+offset_right = -16.0
+offset_bottom = 24.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.9, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 8
+text = "\"Even when a world turns to dust, a single seed remembers how to bloom.\""
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Penutup" type="Label" parent="Teks"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 16.0
+offset_top = 28.0
+offset_right = -16.0
+offset_bottom = 42.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.82, 0.72, 0.45, 1)
+theme_override_font_sizes/font_size = 7
+text = "Chapter 4 — End of Wijayakusuma."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Petunjuk" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -90.0
+offset_top = -10.0
+offset_right = -4.0
+offset_bottom = -2.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.5, 0.55, 0.7, 1)
+theme_override_font_sizes/font_size = 4
+text = "Tekan tombol apa pun"
+horizontal_alignment = 2
+
+[node name="Gelap" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
