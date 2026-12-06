@@ -11,7 +11,8 @@ extends RefCounted
 ##   ANJUNGAN    Adegan 1: bayang-bayang pengkhianatan (Felix membocorkan sinyal)
 ##   DUEL        Adegan 2: duel Gundam Haikal vs Gundam Felix (animasi, keduanya gugur)
 ##   KEHANCURAN  Adegan 3: hologram Planet Kalpataru hancur, Amora datang
-##   AMORA       Adegan 4: Bara vs Amora (fase 1-2), fase 3 mustahil menang
+##   CRADLE      Adegan 4a: Bara vs A Cradle (Amora belum muncul; Cradle kalah -> Amora)
+##   AMORA       Adegan 4b: Bara vs Amora (fase 1-2), fase 3 mustahil menang
 ##   PORTAL      Adegan 5: siasat Roiyan & dua portal
 ##   EPILOG      Adegan 6: Bara menjaga benih di koordinat abstrak
 ##   PENUTUP     layar penutup: bingkai ilustrasi kosong + kutipan
@@ -30,6 +31,7 @@ const JUDUL := "judul"
 const ANJUNGAN := "anjungan"
 const DUEL := "duel"
 const KEHANCURAN := "kehancuran"
+const CRADLE := "cradle"
 const AMORA := "amora"
 const PORTAL := "portal"
 const EPILOG := "epilog"
@@ -42,6 +44,7 @@ const SCENE := {
 	ANJUNGAN: DIR + "AnjunganBab4.tscn",
 	DUEL: DIR + "DuelBab4.tscn",
 	KEHANCURAN: DIR + "KehancuranBab4.tscn",
+	CRADLE: DIR + "CradleBab4.tscn",
 	AMORA: DIR + "AmoraBab4.tscn",
 	PORTAL: DIR + "PortalBab4.tscn",
 	EPILOG: DIR + "EpilogBab4.tscn",
@@ -54,6 +57,7 @@ const JUDUL_BABAK := {
 	ANJUNGAN: "Bayang-bayang pengkhianatan",
 	DUEL: "Duel Gundam",
 	KEHANCURAN: "Kalpataru hancur",
+	CRADLE: "A Cradle",
 	AMORA: "Amora",
 	PORTAL: "Siasat Roiyan",
 	EPILOG: "Penjaga benih",

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ArenaEnemyData" format=3 uid="uid://ct1qxot1r4bln"]
+
+[ext_resource type="Script" uid="uid://bkpu8h82kn2u3" path="res://battle-new/ArenaEnemyData.gd" id="1"]
+[ext_resource type="Script" uid="uid://4ija63wpytcy" path="res://data/DropEntry.gd" id="1_q3vxs"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Mandate of Heaven"
+short_name = "Mandate"
+max_hp = 320
+attack_name = "Retakan Langit"
+attack_damage = 16
+color = Color(0.25, 0.65, 1, 1)
+score = 900

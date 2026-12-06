@@ -13,6 +13,9 @@ uniform float width : hint_range(0.0, 1.0) = 0.5;
 uniform float intensity : hint_range(0.0, 4.0) = 1.0;
 // Lebar inti putih relatif terhadap pita.
 uniform float core_ratio : hint_range(0.0, 1.0) = 0.35;
+// true = inti MENGGANTI glow (inti gelap tetap gelap, dipakai Mandate of Heaven);
+// false = inti ditambahkan di atas glow (Cradle, inti putih).
+uniform bool opaque_core = false;
 // Getaran energi yang mengalir sepanjang sinar.
 uniform float scroll_speed = 10.0;
 uniform float wave_density = 32.0;
@@ -56,7 +59,7 @@ void fragment() {
 	// Pangkal menyala sedikit lebih terang (muzzle), ujung jauh sedikit redup.
 	float muzzle = 1.0 + 0.6 * exp(-along_px / 18.0);
 
-	vec3 col = glow_color.rgb * glow + core_color.rgb * core;
+	vec3 col = opaque_core ? mix(glow_color.rgb * glow, core_color.rgb, core) : glow_color.rgb * glow + core_color.rgb * core;
 	float a = clamp((glow * 0.85 + core) * intensity * fl * muzzle, 0.0, 1.0);
 	COLOR = vec4(col * intensity * muzzle, a);
 }

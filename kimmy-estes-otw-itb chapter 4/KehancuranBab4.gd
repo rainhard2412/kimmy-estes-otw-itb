@@ -150,7 +150,7 @@ func _keluar() -> void:
 	await t.finished
 	if not is_inside_tree():
 		return
-	await Bab4.lanjut(Bab4.AMORA)
+	await Bab4.lanjut(Bab4.CRADLE)
 
 
 # ------------------------------------------------------------------ hologram

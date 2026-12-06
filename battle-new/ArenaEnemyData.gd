@@ -20,6 +20,7 @@ enum Behavior {
 	TOMBAK,   ## berkeliling, lalu menyeruduk ke posisi TEBAKAN gerak Bara
 	MBAH,     ## jaga jarak; kalau tenang, mengisi bola api yang membesar
 	CRADLE,   ## A Cradle: melayang mengelilingi Bara, lalu mencakar dengan tangannya
+	MANDATE,  ## Mandate of Heaven: retakan muncul dekat Bara, pecah, lalu mata menatap
 }
 
 @export var behavior := Behavior.AUTO
@@ -62,6 +63,19 @@ enum Behavior {
 @export_range(0.0, 15.0, 0.05, "or_greater") var calm_time := 0.0
 ## Radius bola api penuh (px).
 @export_range(0.0, 60.0, 0.5, "or_greater") var fireball_radius := 0.0
+
+@export_subgroup("Mandate of Heaven")
+## Rentetan TENTAKEL: kecepatan retakan mengikuti Bara, sebagai kelipatan kecepatan
+## maksimum Bara (1.0 = sama cepat). Keempat retakan memakai `tentacle_follow_fast`
+## pada sumbu searah tentakel yang sedang giliran, dan `tentacle_follow_slow` pada
+## sumbu melintangnya.
+## Catatan: 0 = pakai default ArenaConfig, jadi isi 0.01 kalau ingin nyaris diam.
+@export_range(0.0, 3.0, 0.01, "or_greater") var tentacle_follow_fast := 0.0
+@export_range(0.0, 3.0, 0.01, "or_greater") var tentacle_follow_slow := 0.0
+## Tarikan ke retakan besar saat terbentuk: kecepatan dorong (px/detik) di pusat
+## (Bara berlari 95 px/s). 0 = pakai ArenaConfig.MANDATE_PULL_SPEED; isi 0.01 untuk
+## nyaris mematikan tarikan.
+@export_range(0.0, 400.0, 1.0, "or_greater") var pull_force := 0.0
 
 
 ## Penimpa kalau diisi (> 0), kalau tidak pakai default-nya.

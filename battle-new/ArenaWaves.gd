@@ -15,6 +15,7 @@ const HEALER := preload("res://data/enemies/healer.tres")
 const TOMBAK := preload("res://data/enemies/tombak.tres")
 const MBAH := preload("res://data/enemies/mbah_bagas.tres")
 const CRADLE := preload("res://data/enemies/a_cradle.tres")
+const MANDATE: ArenaEnemyData = preload("res://data/enemies/mandate_of_heaven.tres")
 
 
 ## 5 gelombang: belajar gerak -> mulai dodge panah -> dikerubungi -> tekanan
@@ -82,6 +83,26 @@ static func cradle() -> ArenaEnemyData:
 	d.behavior = ArenaEnemyData.Behavior.CRADLE
 	d.is_boss = true
 	d.knockback_taken = 0.35   # badannya besar, nyaris tidak terdorong
+	return d
+
+
+## Gelombang uji Mandate of Heaven: bos sendirian. Buka battle-new/MandateTest.tscn (F6).
+static func mandate_test() -> Array[WaveData]:
+	var out: Array[WaveData] = [
+		_wave([mandate()], "MANDATE OF HEAVEN",
+			"keluar dari retakan sebelum pecah, lalu pukul matanya"),
+	]
+	return out
+
+
+## Mandate of Heaven versi arena. Bos: tidak terdorong (tidak punya badan).
+static func mandate() -> ArenaEnemyData:
+	# Berbeda dari bos lain: datanya sudah ArenaEnemyData (.tres), jadi kecepatan
+	# tentakelnya bisa disetel di Inspector (data/enemies/mandate_of_heaven.tres).
+	var d := MANDATE.duplicate() as ArenaEnemyData
+	d.behavior = ArenaEnemyData.Behavior.MANDATE
+	d.is_boss = true
+	d.knockback_taken = 0.0
 	return d
 
 
