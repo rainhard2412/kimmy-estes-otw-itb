@@ -96,7 +96,7 @@ func _ready() -> void:
 
 func _name_card() -> GBossData:
 	var d := GBossData.new()
-	d.display_name = "Timira"
+	d.display_name = "Anti-Sunyata"
 	d.short_name = GFase2Config.BOSS_NAME
 	d.max_hp = GFase2Config.HP
 	d.attack_name = "Kotak Putih"
@@ -280,7 +280,7 @@ func _tick_rise(dt: float) -> void:
 		_set_f2(F2.FIGHT_A)
 		rig.play(&"a_idle")
 		if arena != null and is_instance_valid(arena) and arena.has_method("show_boss_banner"):
-			arena.call("show_boss_banner", "TIMIRA BANGKIT")
+			arena.call("show_boss_banner", "ANTI-SUNYATA BANGKIT")
 
 
 # ------------------------------------------------------------------ FIGHT (A & B sama kodenya)
@@ -372,13 +372,13 @@ func _tick_break(dt: float) -> void:
 		_set_f2(F2.REBIRTH)
 		_form_b = true
 		rig.play(&"rebirth")
-		data.display_name = "Sunya"
+		data.display_name = "Anti-Sunyata (2nd Form)"
 		form_changed.emit(true)
 		GBossSfx.cue(arena, "f2_transisi_bangkit_putih")
 		if arena != null and is_instance_valid(arena):
 			GBossFx.shock(arena.fx_layer(), global_position, 100.0, Color(0.8, 0.5, 1.0))
 			if arena.has_method("show_boss_banner"):
-				arena.call("show_boss_banner", "...SUNYA BANGKIT")
+				arena.call("show_boss_banner", "...ANTI-SUNYATA BANGKIT (2ND FORM)")
 
 
 func _tick_rebirth(dt: float) -> void:

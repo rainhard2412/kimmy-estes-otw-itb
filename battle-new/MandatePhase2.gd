@@ -356,20 +356,23 @@ func _begin_one_dash() -> void:
 	_lane_alpha = 1.0
 
 
-## Titik masuk: dari `through` mundur sepanjang -`d` sampai OFFSCREEN di luar tepi
-## arena, jadi terjangan langsung masuk layar.
+## Titik masuk: dari `through` mundur sepanjang -`d` sampai tepat DI LUAR tepi
+## arena terdekat, lalu OFFSCREEN lagi — jadi terjangan langsung masuk layar.
 static func _entry_outside(through: Vector2, d: Vector2) -> Vector2:
 	var size := ArenaConfig.ARENA_SIZE
-	var back := 0.0
+	# t = jarak mundur (ke -d) sampai menyeberang TIAP tepi; ambil yang TERDEKAT.
+	var t := INF
 	for axis in 2:
-		var p: float = through[axis]
 		var v: float = d[axis]
 		if absf(v) < 0.0001:
 			continue
-		# Jarak mundur (ke arah -d) sampai menyeberang tepi yang di belakang.
-		var wall: float = (0.0 if v > 0.0 else size[axis])
-		back = maxf(back, (p - wall) / absf(v))
-	return through - d * (back + ArenaConfig.MANDATE_P2_DASH_OFFSCREEN)
+		var wall: float = (0.0 if v > 0.0 else size[axis])   # tepi di belakang
+		var hit: float = (through[axis] - wall) / v
+		if hit > 0.0:
+			t = minf(t, hit)
+	if t == INF:
+		t = size.length()
+	return through - d * (t + ArenaConfig.MANDATE_P2_DASH_OFFSCREEN)
 
 
 ## Titik berhenti dash: sejauh END_INSET DI DALAM tepi arena pada arah `d`.

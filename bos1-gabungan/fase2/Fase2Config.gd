@@ -10,9 +10,9 @@ extends RefCounted
 ##   - Flip-blink = reaksi saat ditekan.
 ##   - Pose 07/16 = kesakitan parah sesaat (bukan lumpuh 10 detik).
 
-const BOSS_NAME := "TIMIRA"
+const BOSS_NAME := "ANTI-SUNYATA"
 ## Nama setelah bos pecah & bangkit putih (bentuk kedua).
-const BOSS_NAME_B := "SUNYA"
+const BOSS_NAME_B := "ANTI-SUNYATA (2ND FORM)"
 
 # ------------------------------------------------------------------ kepala (ber-HP)
 

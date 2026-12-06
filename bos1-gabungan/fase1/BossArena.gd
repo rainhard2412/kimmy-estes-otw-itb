@@ -243,7 +243,7 @@ func _on_boss2_died(_actor: ArenaActor) -> void:
 	_hitstop = ArenaConfig.HITSTOP_BIG * 3.0
 	_shake(9.0, 0.7)
 	_flash_screen(0.8)
-	_hud.show_banner("SUNYA TENANG...", 2.0 * pace)
+	_hud.show_banner("ANTI-SUNYATA TENANG...", 2.0 * pace)
 	await _wait(1.8)
 	if _over or not is_inside_tree():
 		return
