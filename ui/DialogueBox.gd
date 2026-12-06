@@ -54,10 +54,10 @@ func _ready() -> void:
 	if style_bos == null:
 		style_bos = DialogGaya.buat(DialogGaya.Rupa.BOS)
 	_pasang_gaya_nama()
-	# Font game (Pixelify Sans untuk teks, Rajdhani untuk nama).
+	# Font dialog: Inter untuk teks, Aileron SemiBold untuk nama.
 	GameFont.pasang_dialog(self)
 	# Kalau font game belum ada: miringkan font bawaan.
-	if GameFont.dialog_italic() == null:
+	if GameFont.dialog_inter_italic() == null:
 		var italic := FontVariation.new()
 		italic.base_font = ThemeDB.fallback_font
 		italic.variation_transform = Transform2D(Vector2(1, 0), Vector2(0.22, 1), Vector2.ZERO)
