@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+; BABAK 4b Bab 4 - ADEGAN 4 (bagian 1): A Cradle. Turunan dari battle-new/BattleArena.tscn
+; (file aslinya tidak diubah); hanya skrip root yang diganti.
+
+[ext_resource type="PackedScene" path="res://battle-new/BattleArena.tscn" id="1_arena"]
+[ext_resource type="Script" path="res://kimmy-estes-otw-itb chapter 4/CradleBab4.gd" id="2_cerita"]
+
+[node name="CradleBab4" instance=ExtResource("1_arena")]
+script = ExtResource("2_cerita")
