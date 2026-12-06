@@ -586,6 +586,10 @@ const MANDATE_P2_EMPTY_TIME := 1.0
 const MANDATE_P2_INTRO_SIZE := 400.0
 ## Latar: lama cross-fade antar mode shader (detik).
 const MANDATE_P2_BG_FADE := 0.25
+## Kamera fase 2 DIKUNCI di tengah arena (dimensi ini satu panggung tetap: bola
+## edgeball di tepi & terjangan dari luar layar harus terlihat). 1.0 = seluruh
+## arena masuk layar; lebih kecil = lebih dekat.
+const MANDATE_P2_CAMERA_FIT := 1.0
 
 # --- Mandate fase 2: EDGEBALL (latar kaleidoskop) ---
 ## Dua bola terkunci di kiri & kanan, setinggi tengah arena (px dari tepi).

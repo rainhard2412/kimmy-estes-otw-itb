@@ -56,6 +56,8 @@ var _dash_to := Vector2.ZERO
 var _dash_dir := Vector2.RIGHT
 var _dash_hit := false
 var _dash_running := false
+## true = dash ini sudah menghantam ujungnya; diam sampai dash berikutnya dimulai.
+var _dash_waiting := false
 var _lane := Node2D.new()
 var _lane_alpha := 0.0
 
@@ -194,11 +196,12 @@ func _run_shift(_first: bool) -> void:
 	await a.get_tree().create_timer(ArenaConfig.MANDATE_P2_BLACK_IN).timeout
 	if not is_inside_tree():
 		return
-	# Gelap penuh: ganti latar & sembunyikan bos, lalu kamera kembali normal.
+	# Gelap penuh: ganti latar & sembunyikan bos. Kamera dikunci di tengah arena
+	# (seluruh panggung tampak) — tepat di sini supaya lompatannya tidak terlihat.
 	if dimension != null and is_instance_valid(dimension):
 		dimension.snap_mode(_mode_for(attack))
 	_sprite.visible = false
-	a.zoom_camera(1.0, ArenaConfig.MANDATE_P2_BLACK_OUT)
+	a.lock_camera(ArenaConfig.ARENA_SIZE * 0.5, ArenaConfig.MANDATE_P2_CAMERA_FIT)
 	await black
 	if not is_inside_tree():
 		return
@@ -245,6 +248,7 @@ func _clear_hazards() -> void:
 	_lane.visible = false
 	_lane_alpha = 0.0
 	_dash_running = false
+	_dash_waiting = false
 
 
 # ------------------------------------------------------------------ mulai serangan
@@ -328,6 +332,7 @@ func _setup_dash() -> void:
 func _begin_one_dash() -> void:
 	_dash_hit = false
 	_dash_running = false
+	_dash_waiting = false
 	_t = 0.0
 	var pl := _player()
 	var target := pl.center() if pl != null and pl.is_alive() else ArenaConfig.ARENA_SIZE * 0.5
@@ -371,6 +376,8 @@ func _dash_texture() -> Texture2D:
 
 
 func _step_dash(dt: float, pl: ArenaActor) -> void:
+	if _dash_waiting:
+		return   # sudah menghantam; menunggu giliran dash berikutnya (timer)
 	if not _dash_running:
 		# Garis peringatan: lajur terkunci dari tempat masuk melewati Bara.
 		_lane.visible = true
@@ -406,6 +413,8 @@ func _dash_hit_test(pl: ArenaActor) -> void:
 ## Ujung terjangan: ruang pecah (frame 5 retakan kecil + kaca pecah) dan warna
 ## dimensi DIBALIK. Dash terakhir langsung lanjut ke serangan berikutnya.
 func _finish_one_dash() -> void:
+	_dash_running = false
+	_dash_waiting = true
 	_dash_index += 1
 	var last := _dash_index >= ArenaConfig.MANDATE_P2_DASH_COUNT
 	if arena != null and is_instance_valid(arena):
@@ -525,12 +534,14 @@ func _player() -> ArenaActor:
 	return arena.player_actor()
 
 
-## Fase 2 berakhir (bos mati): buang bahaya, latar, dan pulihkan kendali Bara.
+## Fase 2 berakhir (bos mati): buang bahaya, latar, kunci kamera, dan kendali Bara.
 func shut_down() -> void:
 	_clear_hazards()
 	if dimension != null and is_instance_valid(dimension):
 		dimension.queue_free()
 	dimension = null
+	if arena != null and is_instance_valid(arena):
+		arena.unlock_camera()
 	var pl := _player() as ArenaPlayer
 	if pl != null and is_instance_valid(pl):
 		pl.controls_locked = false

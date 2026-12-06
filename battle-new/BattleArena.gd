@@ -100,6 +100,10 @@ var _white: ColorRect = null
 var _black: ColorRect = null
 ## Zoom kamera dari scene, untuk kembali setelah zoom ganti dimensi Mandate.
 var _base_zoom := Vector2.ONE
+var _scene_zoom := Vector2.ONE
+## Titik kunci kamera (INF = ikut Bara seperti biasa).
+var _camera_focus := Vector2.INF
+var _zoom_tween: Tween = null
 var _controls: ControlsPanel
 var _sfx: ArenaSfx
 var _backdrop: ArenaBackdrop
@@ -164,6 +168,7 @@ func _ready() -> void:
 
 	_camera.position = _player.position
 	_base_zoom = _camera.zoom
+	_scene_zoom = _camera.zoom
 	_camera.limit_left = 0
 	_camera.limit_top = 0
 	_camera.limit_right = int(ArenaConfig.ARENA_SIZE.x)
@@ -230,6 +235,10 @@ func _update_time_scale(delta: float) -> void:
 
 func _update_camera(delta: float) -> void:
 	if _player == null or not is_instance_valid(_player):
+		return
+	# Kamera dikunci ke satu titik (dimensi Mandate fase 2): tidak ikut Bara.
+	if _camera_focus != Vector2.INF:
+		_camera.position = _camera_focus
 		return
 	# Kamera melihat sedikit ke depan arah gerak supaya tidak terasa "telat".
 	var lead := _player.velocity * ArenaConfig.CAMERA_LOOKAHEAD
@@ -772,8 +781,10 @@ func backdrop() -> ArenaBackdrop:
 
 ## Mandate fase 2: arena berganti "dimensi" — asteroid dibuang dan angkasa
 ## disembunyikan. Salinan rintangan ikut dikosongkan supaya peluru & AI berhenti
-## melihat batu yang sudah tidak ada.
+## melihat batu yang sudah tidak ada. Petunjuk fase 1 ikut dihapus.
 func enter_empty_dimension() -> void:
+	if _hud != null and is_instance_valid(_hud):
+		_hud.show_hint("")
 	if _backdrop == null or not is_instance_valid(_backdrop):
 		return
 	_backdrop.clear_asteroids()
@@ -803,12 +814,38 @@ func is_black() -> bool:
 	return _black != null and is_instance_valid(_black) and _black.modulate.a > 0.98
 
 
-## Zoom kamera ke `mult` x zoom awal selama `seconds`. `await`-able.
+## Zoom kamera ke `mult` x zoom dasar selama `seconds`. `await`-able.
 func zoom_camera(mult: float, seconds: float) -> Signal:
-	var t := create_tween()
-	t.tween_property(_camera, "zoom", _base_zoom * maxf(mult, 0.01), maxf(seconds, 0.01)) \
+	if _zoom_tween != null and _zoom_tween.is_valid():
+		_zoom_tween.kill()
+	_zoom_tween = create_tween()
+	_zoom_tween.tween_property(_camera, "zoom", _base_zoom * maxf(mult, 0.01), maxf(seconds, 0.01)) \
 		.set_trans(Tween.TRANS_CUBIC)
-	return t.finished
+	return _zoom_tween.finished
+
+
+## Kunci kamera di `at` dan zoom supaya `fit` bagian arena tampak (1 = seluruh
+## arena). Seketika — dipanggil saat layar hitam. Dipakai dimensi Mandate fase 2.
+func lock_camera(at: Vector2, fit: float) -> void:
+	if _zoom_tween != null and _zoom_tween.is_valid():
+		_zoom_tween.kill()
+	var view := get_viewport_rect().size
+	var want := ArenaConfig.ARENA_SIZE * clampf(fit, 0.05, 1.0)
+	var z := minf(view.x / want.x, view.y / want.y)
+	_base_zoom = Vector2(z, z)
+	_camera.zoom = _base_zoom
+	_camera_focus = at
+	_camera.position = at
+	_camera.reset_smoothing()
+
+
+## Kamera kembali ikut Bara dengan zoom scene semula.
+func unlock_camera() -> void:
+	if _zoom_tween != null and _zoom_tween.is_valid():
+		_zoom_tween.kill()
+	_camera_focus = Vector2.INF
+	_base_zoom = _scene_zoom
+	_camera.zoom = _scene_zoom
 
 
 func projectile_layer() -> Node2D:

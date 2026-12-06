@@ -28,7 +28,7 @@ extends Node2D
 
 const TEX_KAPAL_BARA := preload("res://asset/pesawat/PesawatSampingAlpha.png")
 const TEX_KAPAL_REYHAN := preload("res://asset/pesawat/PesawatBelakangAlpha.png")
-const TEX_BOS := preload("res://asset/FelixArea/bos1 awal masuk_20261130134833.png")
+const TEX_BOS := preload("res://asset/mandate-of-heaven/blackstationary.png")
 const TEX_REYHAN := preload("res://asset/Char/Reyhan/Reyhan idle jelek_20261130120700.png")
 const TEX_BINTANG := preload("res://asset/SBS - Seamless Space Backgrounds - Large 1024x1024/Large 1024x1024/Starfields/Starfield_03-1024x1024.png")
 const TEX_NEBULA := preload("res://asset/FelixArea/Nebula Red.png")
