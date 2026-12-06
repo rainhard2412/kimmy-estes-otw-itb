@@ -239,8 +239,9 @@ func _ready() -> void:
 	_build_controls_page()
 
 	_chapter1_button.pressed.connect(func(): _choose_mode(true))
-	_crafting_button.pressed.connect(_open_crafting_panel)
-	_collection_button.pressed.connect(_open_collection_panel)
+	_crafting_button.pressed.connect(_pop_lalu_buka.bind(_crafting_button, _open_crafting_panel))
+	_collection_button.pressed.connect(_pop_lalu_buka.bind(_collection_button, _open_collection_panel))
+	_setup_mode_button_zoom()
 	_endless_button.disabled = true  # COMBAT terbuka setelah Chapter 2 (PDF)
 	_build_extra_panels()
 	Inventory.changed.connect(_refresh_crafting_rows)
@@ -275,6 +276,11 @@ func _update_pivots() -> void:
 		_settings_panel.get_node("Panel"), _credits_panel.get_node("Panel"),
 	]:
 		c.pivot_offset = c.size / 2.0
+	for b in _chapter_buttons():
+		b.pivot_offset = b.size / 2.0
+	# Tombol bawah menempel di tepi layar: tumbuh ke atas, bukan ke bawah layar.
+	for b in [_crafting_button, _collection_button]:
+		b.pivot_offset = Vector2(b.size.x / 2.0, b.size.y)
 	# Logo / StartArea pivots are set once in _ready (their size never changes).
 	if side_ship_texture:
 		var ts := side_ship_texture.get_size()
@@ -572,6 +578,84 @@ func _punch(node: Control) -> void:
 	_tween_to(node, "scale", Vector2.ONE, 0.25, 0.0, Tween.TRANS_BACK)
 
 
+# ------------------------------------------------------------------ zoom tombol mode
+
+## Skala tombol Chapter & CRAFTING/COLLECTION saat disorot dan saat diklik.
+## Dibatasi supaya tidak menabrak tetangga: jarak antar Chapter 3-5 px, jarak
+## antar tombol bawah hanya 2 px (1,06 x 47 px = +1,4 px tiap sisi).
+const CHAPTER_HOVER_SCALE := 1.1
+const CHAPTER_KLIK_SCALE := 1.16
+const BAWAH_HOVER_SCALE := 1.06
+const BAWAH_KLIK_SCALE := 1.06
+
+
+## Tombol Chapter 1..4 di kartu STORY (yang terkunci ikut, tapi baru bereaksi
+## setelah terbuka / tidak disabled).
+func _chapter_buttons() -> Array[Button]:
+	var hasil: Array[Button] = []
+	for i in range(1, 5):
+		var b := _story_button.get_node_or_null("Chapter%dButton" % i) as Button
+		if b != null:
+			hasil.append(b)
+	return hasil
+
+
+func _setup_mode_button_zoom() -> void:
+	for b in _chapter_buttons():
+		_pasang_zoom(b, CHAPTER_HOVER_SCALE, CHAPTER_KLIK_SCALE)
+	for b in [_crafting_button, _collection_button]:
+		_pasang_zoom(b, BAWAH_HOVER_SCALE, BAWAH_KLIK_SCALE)
+
+
+func _pasang_zoom(b: Button, hover: float, klik: float) -> void:
+	b.mouse_entered.connect(_zoom_tombol.bind(b, hover))
+	b.mouse_exited.connect(_zoom_tombol.bind(b, 1.0))
+	b.focus_entered.connect(_zoom_tombol.bind(b, hover))
+	b.focus_exited.connect(_zoom_tombol.bind(b, 1.0))
+	b.button_down.connect(_pop_tombol.bind(b, klik, hover))
+
+
+## Perbesar / kembalikan satu tombol (hanya saat panel mode aktif & tidak terkunci).
+func _zoom_tombol(b: Button, skala: float) -> void:
+	if skala > 1.0 and (b.disabled or _phase != Phase.MODE):
+		return
+	_tween_to(b, "scale", Vector2.ONE * skala, 0.15, 0.0, Tween.TRANS_SINE)
+	_tween_to(b, "modulate", Color(1.15, 1.15, 1.2) if skala > 1.0 else Color.WHITE, 0.15)
+
+
+## Klik: membesar cepat lalu turun ke ukuran hover.
+func _pop_tombol(b: Button, klik: float, hover: float) -> void:
+	if b.disabled or _phase != Phase.MODE:
+		return
+	var t := _tween_to(b, "scale", Vector2.ONE * klik, 0.07, 0.0, Tween.TRANS_SINE)
+	t.tween_property(b, "scale", Vector2.ONE * hover, 0.18) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Kembalikan semua tombol mode ke ukuran normal (saat panel dibuka/ditutup).
+func _reset_mode_button_zoom() -> void:
+	for b: Button in _chapter_buttons() + [_crafting_button, _collection_button]:
+		for prop in ["scale", "modulate"]:
+			var key := "%d:%s" % [b.get_instance_id(), prop]
+			var old: Tween = _tweens.get(key)
+			if old and old.is_valid():
+				old.kill()
+		b.scale = Vector2.ONE
+		b.modulate = Color.WHITE
+
+
+## CRAFTING / COLLECTION: tampilkan efek klik sebentar, baru buka halamannya
+## (kalau langsung dibuka, panel mode sudah hilang sebelum efeknya terlihat).
+func _pop_lalu_buka(b: Button, buka: Callable) -> void:
+	if _phase != Phase.MODE:
+		return
+	await get_tree().create_timer(0.14).timeout
+	if _phase != Phase.MODE or not _mode_panel.visible:
+		return
+	buka.call()
+	_reset_mode_button_zoom()
+
+
 # ------------------------------------------------------------------ menu flow
 
 func _on_start_pressed() -> void:
@@ -608,6 +692,7 @@ func _open_mode_panel() -> void:
 	_tween_to(_mode_title, "modulate:a", 1.0, 0.3, 0.05)
 	_mode_back_button.modulate.a = 0.0
 	_mode_back_button.scale = Vector2.ONE
+	_reset_mode_button_zoom()
 	_tween_to(_mode_back_button, "modulate:a", 1.0, 0.3, 0.3)
 
 	_mode_emblem.modulate.a = 0.0
@@ -1807,6 +1892,7 @@ func _open_collection_panel() -> void:
 func _close_extra_panel(panel: Control) -> void:
 	panel.hide()
 	if _phase == Phase.MODE:
+		_reset_mode_button_zoom()
 		_mode_panel.show()
 		_mode_panel.modulate.a = 1.0
 		_story_button.grab_focus()
