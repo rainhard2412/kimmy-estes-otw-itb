@@ -76,6 +76,7 @@ func _ready() -> void:
 	await test_nova_pillars()
 	await test_nova_hits_and_spares()
 	await test_nova_dims_world()
+	await test_nova_gray_spreads_and_tears()
 	test_combo_numbers()
 	await test_combo_runs_together()
 	await test_combo_from_portal()
@@ -1165,6 +1166,47 @@ func test_nova_dims_world() -> void:
 		if dim > 0.1:
 			break
 	check(dim > 0.1, "langit MENGGELAP saat LASER SUPER NOVA (%.2f)" % dim)
+	await kill_arena(a)
+
+
+## Hitam-putih MENYEBAR bundar dari tengah, menutupi UI, dan tiap tiang
+## MENYOBEK layar dulu sebelum meletus (permintaan pemilik 6 Des 2026).
+func test_nova_gray_spreads_and_tears() -> void:
+	check(LastBossConfig.NOVA_TEAR_TIME < LastBossConfig.NOVA_TELEGRAPH_ENRAGED * 0.9,
+		"sobekan mulai SETELAH tanda terbaca (%.2f < %.2f dtk)"
+			% [LastBossConfig.NOVA_TEAR_TIME, LastBossConfig.NOVA_TELEGRAPH_ENRAGED])
+	var a := await make_arena()
+	await enter_fight(a)
+	check(a.screen_fx.TOP_LAYER > a.ui_layer().layer, "hitam-putih DI ATAS HUD (UI ikut hitam-putih)")
+	a.set_gray(1.0, 4.0, 0.5)
+	await frames(2)
+	var s0 := a.screen_fx.gray_spread()
+	check(s0 < 0.3, "hitam-putih mulai dari TENGAH, belum penuh (%.2f)" % s0)
+	await sim(0.7)
+	check(a.screen_fx.gray_spread() >= 0.99, "lingkaran hitam-putih menyebar ke SELURUH layar")
+	var n := LastBossNova.make(400.0, 1.0, 3)
+	n.arena = a
+	n.boss = a.boss
+	n.last_wave = true
+	a.actors_layer().add_child(n)
+	await sim(0.3)
+	check(n.tear_open() <= 0.0, "belum robek di awal tanda")
+	var saw_tear := false
+	var torn_before_rise := false
+	for i in 60:
+		await sim(0.02)
+		if not is_instance_valid(n):
+			break
+		if a.screen_fx.tear_count() > 0:
+			saw_tear = true
+		if n.step == LastBossNova.Step.TELEGRAPH and n.tear_open() > 0.5:
+			torn_before_rise = true
+		if n.step != LastBossNova.Step.TELEGRAPH:
+			break
+	check(saw_tear, "tiang MENYOBEK layar hitam-putih")
+	check(torn_before_rise, "sobekan terbuka SEBELUM ledakannya muncul")
+	await sim(1.0)
+	check(a.gray_amount() < 0.05, "warna kembali setelah tiang gelombang terakhir meletus")
 	await kill_arena(a)
 
 

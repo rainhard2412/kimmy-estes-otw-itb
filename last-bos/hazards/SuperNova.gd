@@ -33,6 +33,10 @@ var step := Step.TELEGRAPH
 var _t := 0.0
 var _hit_done := false
 var _roared := false
+var _tore := false
+## Tiang gelombang TERAKHIR? Hanya tiang ini yang mengembalikan warna layar saat
+## meletus, supaya gelombang berikutnya tetap merobek layar hitam-putih.
+var last_wave := true
 var _seed := 0.0
 ## Tinggi tiang sekarang sebagai bagian dari tinggi arena (0..1).
 var _grow := 0.0
@@ -113,6 +117,45 @@ func _tick(dt: float) -> void:
 			if _t >= LastBossConfig.NOVA_FADE:
 				fizzle(0.01)
 	_update_beam()
+	_push_tear()
+
+
+## Seberapa terbuka SOBEKAN hitam-putih di lajur ini (0..1).
+## Retakan mulai NOVA_TEAR_TIME detik sebelum meletus, terbuka penuh tepat saat
+## tiang naik, tetap terbuka selama tiang berdiri, lalu menutup saat memudar.
+func tear_open() -> float:
+	match step:
+		Step.TELEGRAPH:
+			var tear := minf(LastBossConfig.NOVA_TEAR_TIME, telegraph * 0.9)
+			return clampf((_t - (telegraph - tear)) / maxf(tear, 0.01), 0.0, 1.0)
+		Step.RISE, Step.HOLD:
+			return 1.0
+		Step.FADE:
+			return maxf(_grow, 0.0)
+	return 0.0
+
+
+## Laporkan sobekan ke efek layar (tiap frame, seperti lensa lubang hitam).
+func _push_tear() -> void:
+	var o := tear_open()
+	if o <= 0.0 or _gone:
+		return
+	var la := last_arena()
+	if la == null:
+		return
+	if not _tore:
+		_tore = true
+		la.shake_screen(3.0, LastBossConfig.NOVA_TEAR_TIME)
+		var s := sfx()
+		if s != null:
+			s.tick()
+	# Posisi LAYAR lajur ini dihitung dari transform kanvas tiang sendiri
+	# (kamera + layer + induk), jadi sobekan pasti tepat di atas tiangnya.
+	var xf := get_global_transform_with_canvas()
+	var hw := half_width * LastBossConfig.NOVA_TEAR_WIDTH
+	var c := xf * Vector2(lane_x, 0.0)
+	var e := xf * Vector2(lane_x + hw, 0.0)
+	la.tear_screen(c.x, absf(e.x - c.x), o, _seed * 13.0 + 1.0, get_instance_id())
 
 
 ## Perbarui tampilan sinar ber-shader mengikuti tahap & tinggi tiang.
@@ -139,8 +182,11 @@ func _erupt() -> void:
 	var la := last_arena()
 	if la != null:
 		la.shake_screen(10.0, 0.6)
-		# Aba-aba selesai: tiang NAIK -> layar hitam-putih kembali BERWARNA.
-		la.set_gray(0.0, 1.0 / maxf(LastBossConfig.NOVA_GRAY_OUT, 0.05))
+		# Aba-aba gelombang TERAKHIR selesai: tiang NAIK -> layar kembali BERWARNA.
+		# Gelombang sebelumnya membiarkan layar tetap hitam-putih (hanya lajurnya
+		# yang tersobek), supaya tanda & sobekan gelombang berikutnya tetap terlihat.
+		if last_wave:
+			la.set_gray(0.0, 1.0 / maxf(LastBossConfig.NOVA_GRAY_OUT, 0.05))
 	var s := sfx()
 	if s != null:
 		s.ult()
