@@ -29,6 +29,8 @@ func periksa(syarat: bool, pesan: String) -> void:
 
 
 func _ready() -> void:
+	Kemajuan.mode_uji()   # jangan sentuh kemajuan pemain sungguhan
+	PersiapanPerang.lewati_otomatis = true
 	_foto = "--foto" in OS.get_cmdline_user_args()
 	if _foto:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(FOTO_DIR))
@@ -102,11 +104,10 @@ func tes_pemicu_bab2() -> void:
 	await _tunggu(0.6)
 	menu._choose_mode(true)
 	await _tunggu(0.4)
-	var kotak: Control = menu._kotak_simpanan
-	periksa(kotak != null and kotak.visible, "menu: kotak simpanan muncul saat STORY")
-	if kotak != null:
-		var info: Label = kotak.get_node("Isi/Bingkai/Baris/Info")
-		periksa(info.text.contains("BAB 2"), "menu: kotak menyebut BAB 2 (%s)" % info.text)
+	var panel: PanelCerita = menu._panel_cerita
+	periksa(panel != null and panel.visible, "menu: panel MULAI STORY muncul saat STORY")
+	if panel != null:
+		periksa(panel._label_bab.text.contains("BAB 2"), "menu: panel menyebut BAB 2 (%s)" % panel._label_bab.text)
 	menu.queue_free()
 	await _tunggu(0.3)
 	GameSave.hapus()
@@ -263,10 +264,10 @@ func tes_alur() -> void:
 		return
 	periksa(Bab2Story.kewalahan_selesai, "cerita: pertarungan pembuka selesai")
 	await _baca_dialog("dimarahi", 20.0)
-	periksa(_pernah("ngapain sih maksa banget"), "dialog: Felix memarahi Bara")
+	periksa(_pernah("memaksakan diri begitu"), "dialog: Felix memarahi Bara")
 	periksa(_pernah("kapal ini jadi rusak"), "dialog: Reyhan soal kapal rusak")
-	periksa(_pernah("gausah berantem"), "dialog: Haikal melerai")
-	periksa(_pernah("benerin bagian kapal yang rusak"), "dialog: Haikal menyuruh benahi kapal")
+	periksa(_pernah("jangan bertengkar"), "dialog: Haikal melerai")
+	periksa(_pernah("perbaiki dulu bagian kapal"), "dialog: Haikal menyuruh benahi kapal")
 	periksa(_pernah("cara merakit senjata"), "dialog: Haikal menyebut Felix mengajari merakit")
 	await _tunggu(0.5)
 	periksa(lorong.player.can_move, "pemain bisa jalan setelah dimarahi")
@@ -324,8 +325,8 @@ func tes_alur() -> void:
 
 	# Pengumuman pusat + briefing.
 	await _baca_sampai_scene("briefing", "BosBab2", 60.0)
-	periksa(_pernah("menyelidiki area dimana team 1 dan 5"), "dialog: perintah menyelidiki")
-	periksa(_pernah("ini adalah perintah"), "dialog: Haikal 'ini adalah perintah'")
+	periksa(_pernah("menyelidiki area tempat cakra baskara"), "dialog: perintah menyelidiki")
+	periksa(_pernah("kita harus kembali"), "dialog: Haikal 'kita harus kembali'")
 	periksa(_pernah("Siap captain"), "dialog: semua 'Siap captain!'")
 
 	# 5. Bos: POV Bara, bos bangkit, 2 fase
@@ -385,12 +386,12 @@ func tes_alur() -> void:
 	await _tunggu(2.5)
 	await _jepret("11_luar_angkasa")
 	await _baca_sampai_scene("penutup", "MainMenuAwal", 60.0)
-	periksa(_pernah("untung aja kamu ga kenapa-napa"), "dialog: Haikal menegur Bara")
-	periksa(_pernah("kapale makin parah"), "dialog: Reyhan 'kapale makin parah'")
-	periksa(_pernah("aku ga bermaksud kaya gitu"), "dialog: Bara minta maaf")
+	periksa(_pernah("untung kamu tidak apa-apa"), "dialog: Haikal menegur Bara")
+	periksa(_pernah("kapalnya makin parah"), "dialog: Reyhan 'kapale makin parah'")
+	periksa(_pernah("nggak bermaksud begitu"), "dialog: Bara minta maaf")
 	periksa(_pernah("habis ada urusan dipusat") or _pernah("habis ada urusan di pusat"),
 		"dialog: Felix datang terlambat")
-	periksa(_pernah("udah aman kok"), "dialog: Bara 'udah aman kok ini'")
+	periksa(_pernah("sudah aman kok"), "dialog: Bara 'udah aman kok ini'")
 	var menu := await _tunggu_scene("MainMenuAwal", 25.0)
 	periksa(menu != null, "kembali ke main menu setelah Bab 2 tamat")
 	periksa(GameSave.muat().get("beat") == Bab2.TAMAT, "titik simpan: bab 2 tamat")

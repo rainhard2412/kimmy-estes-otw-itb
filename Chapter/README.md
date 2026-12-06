@@ -333,3 +333,48 @@ Tidak menghalangi (semuanya sudah jalan), tapi kalau nanti gambarnya jadi:
 | Tata letak hanggar penutup (posisi WAHANA, kru, perabot) | `PenutupBab1.gd` → konstanta `POS_*`, `_perabot()` |
 | Sampah di ventilasi (poligon cokelat) | `VentilasiBab1.gd` → `_buat_sampah()` |
 | Papan & kabel di puzzle | `minigame/PuzzleKabel.gd` → `_draw()` |
+
+
+---
+
+## ALUR GAME PENUH (Bab 1 -> 4) — 6 Des 2026
+
+Satu game bisa dimainkan dari tombol PLAY sampai tamat. Semua disambung lewat tiga hal:
+
+| File | Tugas |
+|---|---|
+| `Kemajuan.gd` | Mencatat bab yang sudah **tamat** (`user://kemajuan_wijayakusuma.cfg`) & fitur terbuka. Terpisah dari titik simpan cerita: "mulai baru" tidak mengunci ulang bab yang pernah tamat. |
+| `BabFlow.gd` | Menyambung main menu ke bab mana pun (`mulai_bab(n)`, `lanjutkan()`). Bab N tamat -> `Bab N.lanjut(TAMAT)` memanggil `Kemajuan.tandai_tamat(N)`. |
+| `PanelCerita.gd` | Panel **MULAI STORY** di main menu: NORMAL / BABY MODE + pilih bab (LANJUT, BAB 1-4). |
+
+**Aturan buka:** Chapter 1 selalu · Chapter 2 setelah 1 tamat · 3 setelah 2 tamat · 4 setelah 3 tamat ·
+COMBAT (Endless), CRAFTING, COLLECTION setelah **Chapter 2** tamat ·
+TAS/MERAKIT di kapal terbuka begitu Felix mengajari merakit (Bab 2), permanen setelah Bab 2 tamat.
+
+**Baby Mode** (`GameState.difficulty`): damage masuk x0,4 (min 1), HP Bara x1,5, musuh HP x0,8.
+Diterapkan lewat `BabyMode.gd` + override `_hurt_player` di tiap arena cerita; `battle-new/` tidak diubah.
+
+**Persiapan perang** (`PersiapanPerang.gd`): sebelum tiap pertarungan cerita (Bab 1 perang, Bab 2 kewalahan & bos,
+Bab 3 bos, Bab 4 Amora) dunia dijeda; pemain boleh ganti senjata lalu tekan **GO TO THE BATTLE**.
+
+**Tutorial** (`TutorialArena.gd`, dipasang di mimpi Bab 1, hanya sekali): bidik (auto-aim NYALA/MATI) -> serang ->
+**waktu dibekukan** saat musuh akan menyerang, pemain disuruh menahan perisai -> dash -> sprint.
+
+**R untuk main lagi dihapus di semua arena cerita** (`_restart()` kosong); tetap ada di COMBAT/Endless.
+
+**Font** (`GameFont.gd`): Pixelify Sans (dialog), Rajdhani (UI), Oxanium (judul), Orbitron (angka), VT323 (terminal).
+Semua OFL; kredit di `asset/Font/KREDIT_FONT.md` dan layar KREDIT di main menu (`KreditGame.gd`).
+`Bab1Font` hanya jembatan ke `GameFont` supaya scene lama ikut tanpa diubah.
+
+**Kotak dialog** (`ui/DialogueBox.gd` + `ui/DialogGaya.gd`): bingkai sci-fi bersudut potong; tiga rupa —
+normal (cyan), suara hati (ungu), **bos/ancaman** (merah-emas; beri `{"bos": true}` pada baris dialog).
+
+**Tes (jalankan SATU per satu; semua memakai file kemajuan tes terpisah):**
+```bash
+godot --headless --path . res://Chapter/tests/TesKemajuan.tscn      # 50  kemajuan, menu, Baby Mode, kunci kapal
+godot --headless --path . res://Chapter/tests/TesTutorial.tscn      # 19  tutorial
+godot --headless --path . res://Chapter/Chapter1/tests/TesBab1.tscn # 102
+godot --headless --path . res://Chapter/Chapter2/tests/TesBab2.tscn # 83
+godot --headless --path . res://Chapter/Chapter3/tests/TesBab3.tscn # 45
+godot --headless --path . "res://kimmy-estes-otw-itb chapter 4/tests/TesBab4.tscn"  # 136
+```

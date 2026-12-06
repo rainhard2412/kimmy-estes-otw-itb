@@ -86,11 +86,15 @@ func _on_felix(_pemain: Node2D) -> void:
 	var dialog := Bab1Fx.dialog(self)
 	await dialog.play([
 		ShipChars.line(ShipChars.FELIX,
-			"Bar, tolong ya. Sistem listrik di tangan WAHANA kita agak bermasalah, tolong diperbaiki."),
+			"Bar, tolong ya. Sistem listrik di tangan WAHANA lagi bermasalah."),
 		ShipChars.line(ShipChars.FELIX,
-			"Sekalian juga sirkuit kabel kakinya, ada yang konslet."),
-		ShipChars.line(ShipChars.BARA, "Oke, aku periksa dan perbaiki ini."),
-		ShipChars.line(ShipChars.FELIX, "Oke, tenkyu Bar!"),
+			"Sekalian cek sirkuit kabel kakinya juga. Ada yang konslet."),
+		ShipChars.line(ShipChars.FELIX,
+			"WAHANA itu War-Armor & Heavy Autonomous Neural Apparatus. Robot raksasa andalan kita."),
+		ShipChars.line(ShipChars.FELIX,
+			"Kamu teknisinya, Bar. Kalau darurat, ya kamu sendiri yang harus mengendalikannya."),
+		ShipChars.line(ShipChars.BARA, "Iya, iya. Aku periksa dan perbaiki sekarang."),
+		ShipChars.line(ShipChars.FELIX, "Oke, tenkyu Bar! Aku ada urusan sebentar, kabari kalau sudah beres."),
 	])
 	dialog.queue_free()
 
@@ -128,7 +132,7 @@ func _on_kaki(_pemain: Node2D) -> void:
 		return
 	await _jalankan_puzzle(
 		PuzzleKabel.Mode.TUKER,
-		"Perbaiki kaki WAHANA: kabelnya ketuker")
+		"Perbaiki kaki WAHANA: kabelnya tertukar")
 	if not is_inside_tree():
 		return
 	ShipStory.kaki_wahana_beres = true
@@ -202,8 +206,10 @@ func _alarm_darurat() -> void:
 	var dialog := Bab1Fx.dialog(self)
 	dialog.layer = 25
 	await dialog.play([
-		{"name": "PENGUMUMAN", "color": Color(1.0, 0.35, 0.35),
-			"text": "Perhatian seluruh anggota WIJAYAKUSUMA. Waspada! Kawanan Batara Kala telah masuk ke area kita. Waspada!"},
+		{"name": "PENGUMUMAN", "color": Color(1.0, 0.35, 0.35), "bos": true,
+			"text": "Perhatian seluruh anggota WIJAYAKUSUMA! Waspada! Kawanan Batara Kala telah masuk ke area kita!"},
+		{"name": "PENGUMUMAN", "color": Color(1.0, 0.35, 0.35), "bos": true,
+			"text": "Tim Garuda Yaksa terakhir terdeteksi di sektor luar, lalu hilang kontak. Ulangi, hilang kontak!"},
 	])
 
 	# Haikal menghubungi Bara (muncul di sampingnya).
@@ -224,12 +230,12 @@ func _alarm_darurat() -> void:
 
 	await dialog.play([
 		ShipChars.line(ShipChars.HAIKAL,
-			"Bara, Felix lagi bersihin Batara Kala di tempat lain yang lebih ramai. Tolong kamu bersihkan yang di sekitar kapal perang kita. Ini darurat! Segera laksanakan!"),
+			"Bara, Felix sedang membersihkan Batara Kala di tempat lain yang lebih ramai. Kamu bersihkan yang di sekitar kapal. Ini darurat!"),
 		ShipChars.line(ShipChars.BARA,
-			"Tapi capt, aku hanya menguasai dasarnya. Aku masih belum mahir."),
+			"Tapi, Capt... aku hanya menguasai dasarnya. Aku belum mahir."),
 		ShipChars.line(ShipChars.HAIKAL,
-			"Aku percaya padamu, Bara! Kamu pasti bisa. Aku akan membantu dengan Reyhan menggunakan kapal perang. Cukup lawan yang susah dijangkau saja!"),
-		ShipChars.line(ShipChars.BARA, "Siap, dimengerti kapten!", {"action": "sorot_bara"}),
+			"Aku percaya padamu, Bara. Aku dan Reyhan akan membantu dari kapal perang. Cukup lawan yang sulit dijangkau saja."),
+		ShipChars.line(ShipChars.BARA, "Siap, dimengerti, Kapten!", {"action": "sorot_bara"}),
 	])
 	dialog.queue_free()
 	# Haikal tetap berdiri di samping Bara (tidak menghilang).

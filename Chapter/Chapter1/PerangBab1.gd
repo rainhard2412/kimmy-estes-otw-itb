@@ -30,6 +30,8 @@ var _musik: AudioStreamPlayer
 
 
 func _siapkan() -> void:
+	persiapan_judul = "BERSIAP BERTEMPUR"
+	persiapan_sub = "Batara Kala mengepung kapal. Siapkan dirimu, Bara."
 	waves = Bab1Waves.ch1_final()
 	collect_drops = true   # pertarungan sungguhan: bahan dibawa pulang ke kapal
 
@@ -127,7 +129,7 @@ func _revive() -> void:
 	state = State.REVIVE
 	_flash_screen(0.5)
 	_shake(4.0, 0.3)
-	await _bicara([ShipChars.line(ShipChars.HAIKAL, "Bara, mundur! Bantuan akan datang!")])
+	await _bicara([ShipChars.line(ShipChars.HAIKAL, "Bara, mundur! Bantuan segera datang!")])
 	if _over or not is_inside_tree() or not is_instance_valid(_player):
 		return
 	# Dorong musuh di sekitar supaya Bara tidak langsung jatuh lagi.

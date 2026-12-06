@@ -19,7 +19,7 @@ const PANAH := preload("res://data/enemies/panah.tres")
 static func mimpi() -> Array[WaveData]:
 	var out: Array[WaveData] = [
 		_wave([_kapak_mimpi(), _kapak_mimpi()], "",
-			"Pencet Z buat nyerang. Musuh terdekat dibidik otomatis."),
+			"Tekan Z untuk menyerang. Musuh terdekat dibidik otomatis."),
 		_wave([_kapak_mimpi()], "", ""),
 	]
 	return out
@@ -49,9 +49,9 @@ static func _kapak_mimpi() -> ArenaEnemyData:
 static func ch1_final() -> Array[WaveData]:
 	var out: Array[WaveData] = [
 		_wave([kapak()], "Gelombang 1",
-			"Pencet Z buat nyerang. Musuh terdekat dibidik otomatis."),
+			"Tekan Z untuk menyerang. Musuh terdekat dibidik otomatis."),
 		_wave([panah(), panah()], "Gelombang 2",
-			"Pemanah menembak lurus. Tahan Shift buat menahan, atau X buat menghindar."),
+			"Pemanah menembak lurus. Tahan %s untuk menahan, atau %s untuk menghindar." % [_tombol(ArenaInput.GUARD), _tombol(ArenaInput.DASH, "X")]),
 		_wave([kapak(), kapak(), panah()], "Gelombang terakhir", "", true),
 	]
 	return out
@@ -76,6 +76,14 @@ static func panah() -> ArenaEnemyData:
 	d.behavior = ArenaEnemyData.Behavior.ARCHER
 	d.knockback_taken = 0.8
 	return d
+
+
+## Nama tombol sesuai pengaturan pemain (mengikuti perubahan tombol), plus tombol
+## tambahan cerita (Z / X) kalau diberikan.
+static func _tombol(aksi: StringName, tambahan := "") -> String:
+	ArenaInput.ensure_loaded()
+	var t := ArenaInput.binding_text(aksi)
+	return t if tambahan == "" else "%s / %s" % [tambahan, t]
 
 
 ## Salin EnemyData lama ke ArenaEnemyData (data .tres aslinya tidak diubah).

@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+; BABAK 7 Bab 4 - ADEGAN 6: epilog, Bara menjaga benih di koordinat abstrak. Scene TURUNAN dari
+; DalamKapal/RuangKendali/RuangKendali.tscn (file aslinya tidak diubah).
+
+[ext_resource type="PackedScene" path="res://DalamKapal/RuangKendali/RuangKendali.tscn" id="1_kendali"]
+[ext_resource type="Script" path="res://kimmy-estes-otw-itb chapter 4/EpilogBab4.gd" id="2_cerita"]
+
+[node name="EpilogBab4" instance=ExtResource("1_kendali")]
+script = ExtResource("2_cerita")
+player = NodePath("Actors/Player")
+camera = NodePath("Camera2D")
+default_spawn = "DariLorong"

@@ -26,6 +26,9 @@ var can_move := true
 
 func _ready() -> void:
 	_refresh_visual()
+	# Bara berjalan 4 arah (gambar buatan tim). Dipasang di sini supaya SEMUA
+	# ruangan kapal ikut tanpa mengubah PlayerBara.tscn / scene ruangannya.
+	BaraJalan.pasang(self)
 
 
 func _physics_process(delta: float) -> void:

@@ -145,6 +145,10 @@ var _lanjutkan := false
 var _simpanan_dipilih := false
 ## Kotak pilihan LANJUT / MULAI BARU (dibuat lewat kode saat pertama dibutuhkan).
 var _kotak_simpanan: Control
+## Panel MULAI STORY: kesulitan Normal/Baby + pilih bab (Chapter/PanelCerita.gd).
+var _panel_cerita: PanelCerita
+## Bab yang dipilih di panel (dimulai dari awal), 0 = tidak ada / ikut simpanan.
+var _bab_dipilih := 0
 ## Panel tambahan dari RemakeTotal.pdf (dibuat lewat kode agar scene tetap ringan).
 var _crafting_panel: Control
 var _collection_panel: Control
@@ -232,6 +236,7 @@ func _ready() -> void:
 	_quit_menu_button.pressed.connect(_on_quit_pressed)
 	_settings_back_button.pressed.connect(_close_panel.bind(_settings_panel))
 	_credits_back_button.pressed.connect(_close_panel.bind(_credits_panel))
+	_pasang_kredit_bergulir()
 
 	_volume_slider.value_changed.connect(_on_volume_changed)
 	_fullscreen_check.toggled.connect(_on_fullscreen_toggled)
@@ -242,11 +247,17 @@ func _ready() -> void:
 	_controls_tab.pressed.connect(_show_settings_tab.bind(true))
 	_build_controls_page()
 
-	_chapter1_button.pressed.connect(func(): _choose_mode(true))
+	# Tombol bab: tiap "Chapter N" membuka panel MULAI STORY dengan bab itu terpilih.
+	_chapter1_button.pressed.connect(_pilih_bab_cepat.bind(1))
+	$ModePanel/StoryButton/Chapter2Button.pressed.connect(_pilih_bab_cepat.bind(2))
+	$ModePanel/StoryButton/Chapter3Button.pressed.connect(_pilih_bab_cepat.bind(3))
+	$ModePanel/StoryButton/Chapter4Button.pressed.connect(_pilih_bab_cepat.bind(4))
 	_crafting_button.pressed.connect(_pop_lalu_buka.bind(_crafting_button, _open_crafting_panel))
 	_collection_button.pressed.connect(_pop_lalu_buka.bind(_collection_button, _open_collection_panel))
 	_setup_mode_button_zoom()
-	_endless_button.disabled = true  # COMBAT terbuka setelah Chapter 2 (PDF)
+	# Chapter 2-4, COMBAT, CRAFTING & COLLECTION dibuka/dikunci sesuai kemajuan
+	# pemain (Chapter/Kemajuan.gd): COMBAT terbuka setelah Chapter 2 tamat.
+	_segarkan_kunci()
 	_build_extra_panels()
 	Inventory.changed.connect(_refresh_crafting_rows)
 	Inventory.changed.connect(_refresh_collection)
@@ -268,6 +279,69 @@ func _ready() -> void:
 	_start_button_pulse()
 	_start_side_ship()
 	_start_glitch()
+
+
+## Isi layar KREDIT dengan daftar bergulir (tim, font, musik, efek suara) dari
+## KreditGame. Teks lama di scene disembunyikan; panel diperlebar dari kode supaya
+## MainMenuAwal.tscn tidak perlu diubah.
+func _pasang_kredit_bergulir() -> void:
+	var panel: Panel = _credits_panel.get_node("Panel")
+	var lama := panel.get_node_or_null("Body") as CanvasItem
+	if lama != null:
+		lama.hide()
+	var gulir := ScrollContainer.new()
+	gulir.name = "Gulir"
+	gulir.position = Vector2(10.0, 28.0)
+	gulir.size = Vector2(200.0, 62.0)
+	gulir.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(gulir)
+	var teks := Label.new()
+	teks.text = KreditGame.teks()
+	teks.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	teks.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	teks.custom_minimum_size = Vector2(190.0, 0.0)
+	teks.add_theme_font_size_override("font_size", 6)
+	teks.add_theme_color_override("font_color", Color(0.9, 0.94, 1.0, 0.9))
+	var f := GameFont.ui("medium")
+	if f != null:
+		teks.add_theme_font_override("font", f)
+	gulir.add_child(teks)
+
+
+## Buka / kunci tombol menurut kemajuan pemain (Chapter/Kemajuan.gd):
+##   Chapter 2-4 setelah bab sebelumnya tamat; COMBAT, CRAFTING, COLLECTION
+##   setelah Chapter 2 tamat. Dipanggil tiap menu dibuka.
+func _segarkan_kunci() -> void:
+	var bab_btn := [_chapter1_button,
+		$ModePanel/StoryButton/Chapter2Button as Button,
+		$ModePanel/StoryButton/Chapter3Button as Button,
+		$ModePanel/StoryButton/Chapter4Button as Button]
+	for i in bab_btn.size():
+		var b: Button = bab_btn[i]
+		var buka := Kemajuan.bab_terbuka(i + 1)
+		b.disabled = not buka
+		var kunci := b.get_node_or_null("Lock") as CanvasItem
+		if kunci != null:
+			kunci.visible = not buka
+		var teks := b.get_node_or_null("Teks") as Label
+		if teks != null:
+			teks.add_theme_color_override("font_color", Color.WHITE if buka else Color(0.74, 0.74, 0.74))
+	# COMBAT (Endless): terbuka setelah Chapter 2 tamat.
+	_endless_button.disabled = not Kemajuan.combat_terbuka()
+	var tutup := _endless_button.get_node_or_null("LockedOverlay") as CanvasItem
+	if tutup != null:
+		tutup.visible = _endless_button.disabled
+	# CRAFTING & COLLECTION di menu: juga setelah Chapter 2.
+	_crafting_button.disabled = not Kemajuan.senjata_terbuka()
+	_collection_button.disabled = not Kemajuan.koleksi_terbuka()
+	_crafting_button.modulate.a = 1.0 if not _crafting_button.disabled else 0.45
+	_collection_button.modulate.a = 1.0 if not _collection_button.disabled else 0.45
+
+
+## Tombol "Chapter N" di kartu STORY: langsung buka panel dengan bab itu terpilih.
+func _pilih_bab_cepat(bab: int) -> void:
+	_bab_dipilih = bab
+	_choose_mode(true)
 
 
 func _update_pivots() -> void:
@@ -784,13 +858,13 @@ func _on_quit_pressed() -> void:
 func _choose_mode(story: bool) -> void:
 	if _phase != Phase.MODE:
 		return
-	# Ada titik simpan: tanya dulu mau lanjut atau mulai baru.
-	# (BabFlow: termasuk "Bab 1 tamat" -> tawarkan LANJUT ke Bab 2.)
-	if story and not _simpanan_dipilih and BabFlow.ringkasan_simpanan() != "":
-		_tanya_simpanan()
+	# STORY: pilih tingkat kesulitan & bab dulu (PanelCerita). COMBAT langsung jalan.
+	if story and not _simpanan_dipilih:
+		_buka_panel_cerita()
 		return
 	if not story:
 		_lanjutkan = false
+		_bab_dipilih = 0
 	_phase = Phase.SHIP_IN
 	GameState.story_mode = story
 	get_viewport().gui_release_focus()
@@ -822,7 +896,7 @@ func _choose_mode(story: bool) -> void:
 	_mode_panel.hide()
 	await _ship_fly_in()
 
-	_launch_mode.text = "STORY MODE" if story else "COMBAT MODE"
+	_launch_mode.text = ("STORY MODE  -  %s" % GameState.difficulty_name()) if story else "COMBAT MODE"
 	_launch_tip.text = TIPS.pick_random()
 	_launch_ui.show()
 	_launch_ui.modulate.a = 0.0
@@ -937,13 +1011,15 @@ func _launch() -> void:
 	var target := CHAPTER1_SCENE if GameState.story_mode else BATTLE_SCENE
 	if GameState.story_mode and _lanjutkan:
 		target = BabFlow.scene_simpanan()
+	elif GameState.story_mode and _bab_dipilih > 1:
+		target = BabFlow.scene_bab(_bab_dipilih)
 	await _show_loading(target)
 	if GameState.story_mode:
-		# Story mode: Bab 1 dari awal, atau dari titik simpan terakhir (bab mana pun).
+		# Story mode: lanjut dari titik simpan, atau mulai bab pilihan dari awal.
 		if _lanjutkan:
 			await BabFlow.lanjutkan()
 		else:
-			await Bab1.mulai_baru()
+			await BabFlow.mulai_bab(maxi(_bab_dipilih, 1))
 		return
 	await SceneManager.change_scene(target)
 
@@ -1485,6 +1561,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				var halaman := _extra_open()
 				if halaman != null:
 					_close_extra_panel(halaman)
+				elif _panel_cerita != null and _panel_cerita.visible:
+					_tutup_panel_cerita()
 				elif _kotak_simpanan != null and _kotak_simpanan.visible:
 					_tutup_simpanan()
 				else:
@@ -1497,6 +1575,45 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Kotak kecil di atas kartu mode: LANJUT dari titik simpan, atau MULAI BARU.
 ## Dibuat lewat kode (gayanya meminjam tombol KEMBALI) supaya MainMenuAwal.tscn
 ## tidak perlu diubah.
+## Buka panel MULAI STORY (kesulitan + pilih bab). `_bab_dipilih` > 0 berarti
+## tombol "Chapter N" yang ditekan: bab itu langsung terpilih.
+func _buka_panel_cerita() -> void:
+	var ring := BabFlow.ringkasan_simpanan()
+	if _panel_cerita == null:
+		_panel_cerita = PanelCerita.buat(_story_button, _mode_back_button, ring)
+		_panel_cerita.dipilih.connect(_panel_cerita_dipilih)
+		_panel_cerita.batal.connect(_tutup_panel_cerita)
+		_mode_panel.add_child(_panel_cerita)
+	_panel_cerita.segarkan(ring)
+	if _bab_dipilih > 0:
+		_panel_cerita._pilih_bab(_bab_dipilih)
+	_panel_cerita.show()
+	_panel_cerita.modulate.a = 0.0
+	_tween_to(_panel_cerita, "modulate:a", 1.0, 0.15)
+	var isi: Control = _panel_cerita.get_node("Isi")
+	isi.scale = Vector2.ONE * 0.9
+	_tween_to(isi, "scale", Vector2.ONE, 0.25, 0.0, Tween.TRANS_BACK)
+	_panel_cerita.fokus()
+
+
+func _tutup_panel_cerita() -> void:
+	if _panel_cerita != null:
+		_panel_cerita.hide()
+	_bab_dipilih = 0
+	_story_button.grab_focus()
+
+
+## Pemain menekan MULAI di panel: simpan pilihan, lalu lanjut ke animasi kapal.
+func _panel_cerita_dipilih(bab: int, lanjut: bool, difficulty: int) -> void:
+	GameState.set_difficulty(difficulty)
+	_bab_dipilih = bab
+	_lanjutkan = lanjut
+	_panel_cerita.hide()
+	_simpanan_dipilih = true
+	_choose_mode(true)
+	_simpanan_dipilih = false
+
+
 func _tanya_simpanan() -> void:
 	if _kotak_simpanan == null:
 		_kotak_simpanan = _buat_kotak_simpanan()

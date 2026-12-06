@@ -25,12 +25,21 @@ var player: ShipPlayer
 var current := Tab.NONE
 
 var _buttons: HBoxContainer
+var _btn_tas: Button
+var _btn_rakit: Button
 var _dim: ColorRect
 var _box: PanelContainer
 var _title: Label
 var _list: VBoxContainer
 var _footer: HBoxContainer
 var _info: Label
+
+
+## TAS & MERAKIT terkunci sampai fitur senjata terbuka (Chapter/Kemajuan.gd):
+## di Chapter 2 terbuka begitu Felix mengajari merakit, lalu permanen setelah
+## Chapter 2 tamat. Selama Chapter 1 tombolnya tidak tampil sama sekali.
+static func fitur_terbuka() -> bool:
+	return Kemajuan.senjata_terbuka()
 
 
 ## HUD kapal di scene yang sedang jalan, atau null (mis. di arena).
@@ -48,6 +57,12 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	# Sembunyi selama cutscene / dialog supaya tidak menutupi adegan.
 	_buttons.visible = current != Tab.NONE or _can_open()
+	# TAS / MERAKIT muncul hanya kalau fitur senjata sudah terbuka.
+	var buka := fitur_terbuka()
+	if _btn_tas != null:
+		_btn_tas.visible = buka
+	if _btn_rakit != null:
+		_btn_rakit.visible = buka
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -55,9 +70,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key != null and key.pressed and not key.echo:
 		match key.physical_keycode:
 			KEY_I:
-				_toggle(Tab.INVENTORY)
+				if fitur_terbuka():
+					_toggle(Tab.INVENTORY)
 			KEY_C:
-				_toggle(Tab.CRAFTING)
+				if fitur_terbuka():
+					_toggle(Tab.CRAFTING)
 			KEY_F9:
 				_toggle(Tab.DEBUG)
 			KEY_ESCAPE:
@@ -107,6 +124,9 @@ func _toggle(p: Tab) -> void:
 
 func _open(p: Tab) -> void:
 	if p == Tab.DEBUG and not OS.is_debug_build():
+		return
+	# TAS & MERAKIT masih terkunci (Chapter 1): abaikan.
+	if (p == Tab.INVENTORY or p == Tab.CRAFTING) and not fitur_terbuka():
 		return
 	# Pindah antar panel boleh; membuka dari keadaan tertutup hanya kalau bebas.
 	if current == Tab.NONE and not _can_open():
@@ -256,8 +276,10 @@ func _build() -> void:
 	_buttons.position = Vector2(-4, 4)
 	_buttons.add_theme_constant_override("separation", 3)
 	root.add_child(_buttons)
-	_buttons.add_child(_button("TAS [I]", _toggle.bind(Tab.INVENTORY)))
-	_buttons.add_child(_button("MERAKIT [C]", _toggle.bind(Tab.CRAFTING)))
+	_btn_tas = _button("TAS [I]", _toggle.bind(Tab.INVENTORY))
+	_btn_rakit = _button("MERAKIT [C]", _toggle.bind(Tab.CRAFTING))
+	_buttons.add_child(_btn_tas)
+	_buttons.add_child(_btn_rakit)
 	if OS.is_debug_build():
 		_buttons.add_child(_button("F9", _toggle.bind(Tab.DEBUG)))
 

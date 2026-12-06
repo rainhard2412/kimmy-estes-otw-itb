@@ -142,10 +142,21 @@ func _mainkan_bangun() -> void:
 	await dialog.play([
 		ShipChars.line(ShipChars.REYHAN, "BAR! BANGUN BAR!"),
 		ShipChars.line(ShipChars.REYHAN,
-			"Ngapain masih tidur? Itu lo, ventilasi kapal kotor banget, mambu pesing. Bersihin sana!"),
-		ShipChars.line(ShipChars.BARA, "Iya iya, aku bersihin sekarang..",
+			"Masih tidur aja! Ventilasi kapal udah kotor dan berdebu, tuh. Bersihin sana!"),
+		ShipChars.line(ShipChars.BARA, "Iya, iya... aku bersihin sekarang.",
 			{"action": "bangun"}),
-		ShipChars.line(ShipChars.BARA, "Mimpi apa aku barusan...", {"thought": true}),
+		ShipChars.line(ShipChars.BARA, "Hhh... mimpi tadi terasa nyata sekali.", {"thought": true}),
+		# Perkenalan dunia, lewat batin Bara.
+		ShipChars.line(ShipChars.BARA,
+			"Aku Bara, teknisi tim Wijayakusuma. Tim ke-4 dari Korps Bathara Wisnu.", {"thought": true}),
+		ShipChars.line(ShipChars.BARA,
+			"Korps kami dibentuk untuk menyelamatkan Kalpataru, pohon kehidupan abadi yang terus memberi kehidupan baru.",
+			{"thought": true}),
+		ShipChars.line(ShipChars.BARA,
+			"Tapi sekarang planet itu mendekati kehancuran...", {"thought": true}),
+		ShipChars.line(ShipChars.BARA,
+			"Karena itu tugas kami menjaga benihnya. Supaya kalau Kalpataru runtuh, kehidupan bisa tumbuh lagi.",
+			{"thought": true}),
 	])
 
 	# Reyhan TETAP berdiri di pintu (tidak menghilang): kapal ini ada orangnya,

@@ -20,6 +20,10 @@ const TOMBOL_CERITA := {
 
 var _dialog: DialogueBox
 var _event_cerita: Array = []
+## Diisi turunan di _siapkan(): kalau tidak kosong, tampil layar PERSIAPAN dulu.
+var persiapan_judul := ""
+var persiapan_sub := ""
+var sedang_persiapan := false
 var _hud_baru: ArenaHudBaru
 var _sedang_bicara := false
 
@@ -32,8 +36,12 @@ func _ready() -> void:
 	_hud_baru.arena = self
 	_hud_baru.endless = _panel_gelombang_endless()
 	_ui.add_child(_hud_baru)
-	Bab1Font.pasang(_hud)
-	Bab1Font.pasang(_controls)
+	GameFont.pasang(_hud)
+	GameFont.pasang(_controls)
+	# Baby Mode: HP Bara ditebalkan (damage diurus _hurt_player di bawah).
+	BabyMode.terapkan_hp(_player)
+	if persiapan_judul != "":
+		_persiapan.call_deferred()
 	var hasil: Dictionary = await battle_finished
 	await get_tree().create_timer(1.6).timeout
 	if not is_inside_tree():
@@ -44,6 +52,33 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	_lepas_tombol_cerita()
 	super()
+
+
+# ------------------------------------------------------------------ persiapan
+
+func _persiapan() -> void:
+	if _over or not is_inside_tree():
+		return
+	sedang_persiapan = true
+	var jeda := paused
+	paused = true
+	await PersiapanPerang.tampilkan(self, persiapan_judul, persiapan_sub)
+	sedang_persiapan = false
+	if _over or not is_inside_tree():
+		return
+	paused = jeda
+
+
+# ------------------------------------------------------------------ kesulitan & input
+
+## Baby Mode: damage yang masuk ke Bara dikurangi (lihat GameState).
+func _hurt_player(damage: int, dir: Vector2, knockback: float, pierce := false) -> void:
+	super(GameState.player_damage(damage), dir, knockback, pierce)
+
+
+## Story Mode tidak punya "R untuk main lagi".
+func _restart() -> void:
+	pass
 
 
 # ------------------------------------------------------------------ diisi turunan
@@ -82,7 +117,7 @@ func _bicara(baris: Array) -> void:
 		_dialog = DIALOG_SCENE.instantiate()
 		_dialog.layer = 30
 		add_child(_dialog)
-		Bab1Font.pasang_dialog(_dialog)
+		GameFont.pasang_dialog(_dialog)
 	await _dialog.play(baris)
 	_sedang_bicara = false
 	if not is_inside_tree():

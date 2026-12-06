@@ -63,13 +63,13 @@ func _main() -> void:
 	apung.tween_property(_kapal, "position:y", _kapal.position.y + 3.0, 2.6).set_trans(Tween.TRANS_SINE)
 
 	await _dialog.play([
-		ShipChars.line(ShipChars.HAIKAL, "Bar, kamu ngapain sih! Maksa banget, untung aja kamu ga kenapa-napa."),
-		ShipChars.line(ShipChars.REYHAN, "Bar-bar, kapale makin parah ini. Kamu ini ngeyelan banget sih. Keras kepala."),
-		ShipChars.line(ShipChars.BARA, "Maaf ya teman-teman, aku ga bermaksud kaya gitu.."),
-		ShipChars.line(ShipChars.HAIKAL, "Yaudah iya gapapa, jangan diulang lagi, jadikan pembelajaran."),
-		ShipChars.line(ShipChars.HAIKAL, "Felix mana ya? Kok ga keliatan."),
-		ShipChars.line(ShipChars.FELIX, "Hai semuanya, maaf ya aku habis ada urusan di pusat tadiii."),
-		ShipChars.line(ShipChars.BARA, "Ah iya gapapa, udah aman kok ini."),
+		ShipChars.line(ShipChars.HAIKAL, "Bar, kenapa kamu memaksakan diri begitu! Untung kamu tidak apa-apa."),
+		ShipChars.line(ShipChars.REYHAN, "Bar-bar, kapalnya makin parah, nih. Kamu ini keras kepala banget."),
+		ShipChars.line(ShipChars.BARA, "Maaf ya, teman-teman. Aku nggak bermaksud begitu."),
+		ShipChars.line(ShipChars.HAIKAL, "Sudahlah, tidak apa-apa. Jangan diulang lagi, jadikan pelajaran."),
+		ShipChars.line(ShipChars.HAIKAL, "Felix mana, ya? Kok tidak kelihatan."),
+		ShipChars.line(ShipChars.FELIX, "Hai semuanya, maaf ya. Aku habis ada urusan di pusat tadi."),
+		ShipChars.line(ShipChars.BARA, "Ah, nggak apa-apa. Sudah aman kok."),
 	])
 	if not is_inside_tree():
 		return

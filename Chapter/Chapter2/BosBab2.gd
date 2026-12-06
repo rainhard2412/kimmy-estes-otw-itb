@@ -58,11 +58,22 @@ func _ready() -> void:
 	# BossArena._ready memasang Bara, HUD, lalu memanggil _spawn_boss() —
 	# di sini _spawn_boss DITUNDA sampai adegan pembuka selesai.
 	await super()
+	BabyMode.terapkan_hp(_player)
 
 
 func _exit_tree() -> void:
 	_lepas_tombol_cerita()
 	super()
+
+
+## Baby Mode: damage yang masuk ke Bara dikurangi.
+func _hurt_player(damage: int, dir: Vector2, knockback: float, pierce := false) -> void:
+	super(GameState.player_damage(damage), dir, knockback, pierce)
+
+
+## Story Mode tidak punya "R untuk main lagi".
+func _restart() -> void:
+	pass
 
 
 # ------------------------------------------------------------------ pembuka
@@ -91,6 +102,11 @@ func _pembuka() -> void:
 	if not is_inside_tree():
 		return
 
+	# Sebelum bos bangkit: waktu untuk mengganti senjata (GO TO THE BATTLE).
+	await PersiapanPerang.tampilkan(self, "BERSIAP MENGHADAPI OBJEK ITU", "Balok berwarna itu bergetar... sesuatu akan bangkit.")
+	if not is_inside_tree():
+		return
+
 	# Balok-balok bergetar lalu terbang berkumpul: bos bangkit.
 	await _serpihan_berkumpul()
 	if not is_inside_tree():
@@ -108,9 +124,9 @@ func _pembuka() -> void:
 	await _bicara([
 		_radio_bara("Captain, objek menyerang saya!"),
 		_radio(ShipChars.HAIKAL, "Kembali! Kapal kita segera menyusul."),
-		_radio_bara("Tenang saja capt, ini lawan yang mudah bagiku."),
+		_radio_bara("Tenang saja, Capt. Ini lawan yang mudah bagiku."),
 		_radio(ShipChars.HAIKAL, "BARA! Segera kembali, ini perintah!"),
-		ShipChars.line(ShipChars.BARA, "Maaf capt. Aku bisa sendiri.", {"thought": true}),
+		ShipChars.line(ShipChars.BARA, "Maaf, Capt. Aku bisa sendiri.", {"thought": true}),
 	])
 	if not is_inside_tree():
 		return
@@ -120,7 +136,7 @@ func _pembuka() -> void:
 	if state == State.INTRO:
 		state = State.FIGHT
 	_hud.show_banner("BOS: SI RAMAH", 1.6 * pace)
-	_hud.show_hint("cuma KEPALANYA yang bisa dilukai. pecahkan balok kreasinya -> dia lumpuh 10 detik", 7.0)
+	_hud.show_hint("Hanya KEPALANYA yang bisa dilukai. Pecahkan balok ciptaannya, dia lumpuh 10 detik.", 7.0)
 
 
 ## Balok-balok sisa team 1 & 5 berserakan di sekitar titik bos bangkit.
@@ -223,9 +239,9 @@ func _begin_phase2() -> void:
 		return
 
 	await _bicara([
-		_radio(ShipChars.REYHAN, "BAR! Kamu ga papa?! Untung aku keburu!"),
-		ShipChars.line(ShipChars.BARA, "Han... makasih.", {"thought": true}),
-		_radio(ShipChars.REYHAN, "Kapalnya kena lagi, nih. Sana, beresin cepet!"),
+		_radio(ShipChars.REYHAN, "BAR! Kamu nggak apa-apa?! Untung aku keburu!"),
+		ShipChars.line(ShipChars.BARA, "Han... makasih, ya.", {"thought": true}),
+		_radio(ShipChars.REYHAN, "Kapalnya kena lagi, nih. Sana, perbaiki cepat!"),
 	])
 	if not is_inside_tree():
 		return

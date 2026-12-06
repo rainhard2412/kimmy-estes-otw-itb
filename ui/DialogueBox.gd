@@ -9,8 +9,9 @@ extends CanvasLayer
 ##     ])
 ##
 ## Key opsional per baris: "portrait" (Texture2D), "color" (warna nama/foto
-## placeholder), "thought" (true = suara hati). Key lain bebas dipakai oleh
-## scene lewat sinyal `line_started`.
+## placeholder), "thought" (true = suara hati), "bos" (true = rupa dialog bos:
+## panel gelap merah-emas, nama emas). Key lain bebas dipakai oleh scene lewat
+## sinyal `line_started`.
 ## Lanjut dengan Spasi / Enter / E / klik kiri.
 
 signal line_started(index: int, line: Dictionary)
@@ -20,6 +21,8 @@ signal finished
 @export var chars_per_second := 45.0
 @export var style_normal: StyleBox
 @export var style_thought: StyleBox
+## Rupa dialog bos / ancaman. Kalau kosong, dibuat otomatis (DialogGaya.BOS).
+@export var style_bos: StyleBox
 
 const THOUGHT_TEXT := Color(0.78, 0.76, 0.98)
 
@@ -45,11 +48,31 @@ var _box_rest_y := 0.0
 func _ready() -> void:
 	_box.hide()
 	_box_rest_y = _box.position.y
-	# The default font has no italic face: fake one with a skew.
-	var italic := FontVariation.new()
-	italic.base_font = ThemeDB.fallback_font
-	italic.variation_transform = Transform2D(Vector2(1, 0), Vector2(0.22, 1), Vector2.ZERO)
-	_text.add_theme_font_override("italics_font", italic)
+	# Bingkai sci-fi (sudut dipotong) menggantikan kotak membulat bawaan.
+	style_normal = DialogGaya.buat(DialogGaya.Rupa.NORMAL)
+	style_thought = DialogGaya.buat(DialogGaya.Rupa.HATI)
+	if style_bos == null:
+		style_bos = DialogGaya.buat(DialogGaya.Rupa.BOS)
+	_pasang_gaya_nama()
+	# Font game (Pixelify Sans untuk teks, Rajdhani untuk nama).
+	GameFont.pasang_dialog(self)
+	# Kalau font game belum ada: miringkan font bawaan.
+	if GameFont.dialog_italic() == null:
+		var italic := FontVariation.new()
+		italic.base_font = ThemeDB.fallback_font
+		italic.variation_transform = Transform2D(Vector2(1, 0), Vector2(0.22, 1), Vector2.ZERO)
+		_text.add_theme_font_override("italics_font", italic)
+
+
+## Label nama: plat bersudut potong (merah-tua untuk bos).
+func _pasang_gaya_nama(bos := false) -> void:
+	var sb := DialogGaya.buat(DialogGaya.Rupa.BOS if bos else DialogGaya.Rupa.NORMAL)
+	sb.potong = 2.0
+	sb.content_margin_left = 6.0
+	sb.content_margin_right = 5.0
+	sb.content_margin_top = 1.0
+	sb.content_margin_bottom = 1.0
+	(_name_tag as PanelContainer).add_theme_stylebox_override("panel", sb)
 
 
 func is_active() -> bool:
@@ -83,11 +106,13 @@ func _show_next() -> void:
 	var speaker: String = line.get("name", "")
 	var color: Color = line.get("color", Color(0.7, 0.75, 0.9))
 
-	_frame.add_theme_stylebox_override("panel", style_thought if thought else style_normal)
+	var bos: bool = line.get("bos", false)
+	_frame.add_theme_stylebox_override("panel", style_bos if bos else (style_thought if thought else style_normal))
 
 	_name_tag.visible = speaker != ""
 	_name.text = speaker + ("  (dalam hati)" if thought else "")
-	_name.add_theme_color_override("font_color", color.lightened(0.35))
+	_name.add_theme_color_override("font_color", Color(1.0, 0.85, 0.5) if bos else color.lightened(0.35))
+	_pasang_gaya_nama(bos)
 
 	var tex: Texture2D = line.get("portrait")
 	_portrait.texture = tex

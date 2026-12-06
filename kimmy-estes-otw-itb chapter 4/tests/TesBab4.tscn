@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+; Tes alur Bab 4 (scene, bukan cuma skrip, supaya autoload tersedia).
+;   godot --headless --path . "res://kimmy-estes-otw-itb chapter 4/tests/TesBab4.tscn"
+
+[ext_resource type="Script" path="res://kimmy-estes-otw-itb chapter 4/tests/tes_bab4.gd" id="1"]
+
+[node name="TesBab4" type="Node"]
+script = ExtResource("1")

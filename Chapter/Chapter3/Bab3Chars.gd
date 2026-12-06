@@ -3,8 +3,8 @@ extends RefCounted
 ## Karakter Bab 3: nama, warna, gambar.
 ##
 ## Melengkapi DalamKapal/Shared/ShipChars.gd (yang TIDAK diubah). Di sini:
-##   - ROIYAN, kru ke-5. Gambarnya belum ada -> sementara LOGO GODOT
-##     (icon.svg), sesuai catatan naskah. Ganti TEX_ROIYAN begitu gambarnya jadi.
+##   - ROIYAN, kru ke-5. Gambarnya sudah ada (asset/roiyan muah_...png, latar
+##     putihnya dibuang lewat _tools/siapkan_roiyan.py -> asset/Char/roiyan/).
 ##   - Gambar Bara & Felix yang baru ditambahkan (asset/Char/baraOrang,
 ##     asset/Char/felix) dipakai di dalam ruangan & kotak dialog. ShipChars
 ##     masih mengembalikan null untuk keduanya, jadi Bab 3 memakai fungsi di
@@ -13,7 +13,8 @@ extends RefCounted
 
 const ROIYAN := &"roiyan"
 
-const TEX_ROIYAN := preload("res://icon.svg")
+const TEX_ROIYAN := preload("res://asset/Char/roiyan/Roiyan_potret.png")
+const TEX_ROIYAN_BADAN := preload("res://asset/Char/roiyan/Roiyan.png")
 const TEX_BARA_DEPAN := preload("res://asset/Char/baraOrang/BaraHadapdepan1.png")
 const TEX_BARA_BELAKANG := preload("res://asset/Char/baraOrang/BaraHadapBelakang1.png")
 const TEX_BARA_SAMPING := preload("res://asset/Char/baraOrang/BaraIdlesamping.png")
@@ -67,18 +68,20 @@ static func radio(who: StringName, text: String, extra: Dictionary = {}) -> Dict
 static func make_char(host: Node, who: StringName, at: Vector2) -> StaticBody2D:
 	if who == ShipChars.REYHAN or who == ShipChars.HAIKAL:
 		return ShipCutscene.make_char(host, who, at)
+	if who == ROIYAN:
+		# Roiyan: badan penuh (bukan foto kepala), telapak kaki di titik berdiri.
+		var badan := ShipCutscene.make_actor(host, "Roiyan", WARNA_ROIYAN, at,
+			TEX_ROIYAN_BADAN, Vector2(18.0, 30.0))
+		var sp: Sprite2D = badan.get_node("Sprite")
+		sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		sp.offset.y = -TEX_ROIYAN_BADAN.get_size().y * 0.5 + 2.0
+		return badan
 	var tex := texture(who)
-	var h := 32.0 if who == ShipChars.FELIX else 28.0
+	var h := 32.0
 	var body := ShipCutscene.make_actor(host, nama(who).capitalize(), warna(who), at,
 		tex, Vector2(h * 1.2, h))
 	var sprite: Sprite2D = body.get_node("Sprite")
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	if who == ROIYAN:
-		# Logo Godot sementara: tidak diwarnai (biar jelas ini placeholder),
-		# kaki di titik berdiri.
-		sprite.modulate = Color.WHITE
-		sprite.offset.y = -tex.get_size().y * 0.5
-	else:
-		# Gambar besar ada ruang kosong di bawah sepatu (lihat ShipCutscene).
-		sprite.offset.y = -tex.get_size().y * 0.42
+	# Gambar besar ada ruang kosong di bawah sepatu (lihat ShipCutscene).
+	sprite.offset.y = -tex.get_size().y * 0.42
 	return body

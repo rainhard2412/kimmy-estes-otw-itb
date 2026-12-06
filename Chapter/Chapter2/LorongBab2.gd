@@ -89,15 +89,15 @@ func _dimarahi() -> void:
 	var dialog := Bab1Fx.dialog(self)
 	await dialog.play([
 		ShipChars.line(ShipChars.FELIX,
-			"Bar! kamu ngapain sih maksa banget, berujung malah bikin kita repot."),
+			"Bar, kenapa kamu memaksakan diri begitu? Akhirnya kita juga yang repot."),
 		ShipChars.line(ShipChars.REYHAN,
-			"Gara-gara kamu Bar, kapal ini jadi rusak, gimana sekarang? Lain kali jangan gegabah lagi."),
+			"Gara-gara itu kapal ini jadi rusak, Bar. Lain kali jangan gegabah, ya."),
 		ShipChars.line(ShipChars.BARA, "...", {"thought": true}),
 		ShipChars.line(ShipChars.HAIKAL,
-			"Udah, gausah berantem kalian semua."),
+			"Sudah, sudah. Jangan bertengkar."),
 		ShipChars.line(ShipChars.HAIKAL,
-			"Bara, sana kamu benerin bagian kapal yang rusak, habis itu pergi ke bengkel. Felix mau memberitahumu cara merakit senjata dan kemampuan WAHANA."),
-		ShipChars.line(ShipChars.BARA, "...siap, capt."),
+			"Bara, perbaiki dulu bagian kapal yang rusak, lalu ke bengkel. Felix akan mengajarimu cara merakit senjata dan kemampuan WAHANA."),
+		ShipChars.line(ShipChars.BARA, "...siap, Capt."),
 	])
 	dialog.queue_free()
 
@@ -220,7 +220,7 @@ func _lambung_selesai() -> void:
 	var dialog := Bab1Fx.dialog(self)
 	await dialog.play([
 		ShipChars.line(ShipChars.HAIKAL, "Tekanan kabin normal lagi. Kerja bagus, Bar."),
-		ShipChars.line(ShipChars.HAIKAL, "Sekarang ke bengkel, Felix sudah nunggu."),
+		ShipChars.line(ShipChars.HAIKAL, "Sekarang ke bengkel, ya. Felix sudah menunggu."),
 	])
 	dialog.queue_free()
 	_perbarui()

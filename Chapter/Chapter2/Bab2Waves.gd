@@ -43,8 +43,8 @@ static func kewalahan(n: int) -> WaveData:
 
 static func _petunjuk(n: int) -> String:
 	match n:
-		1: return "Dukun (hijau) menyembuhkan kawannya. Bunuh dia duluan!"
-		2: return "Mbah Bagas mengisi bola api. Dekati dia supaya batal, atau dash!"
+		1: return "Dukun (hijau) menyembuhkan kawannya. Kalahkan dia duluan!"
+		2: return "Mbah Bagas mengisi bola api. Dekati dia supaya batal, atau menghindar (dash)!"
 		_: return ""
 
 

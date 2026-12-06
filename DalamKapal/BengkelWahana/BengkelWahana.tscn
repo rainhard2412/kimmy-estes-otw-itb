@@ -9,7 +9,7 @@
 [ext_resource type="Script" path="res://DalamKapal/Shared/RoomPeek.gd" id="7_peek"]
 [ext_resource type="TileSet" path="res://DalamKapal/Shared/ShipTileSet.tres" id="8_tileset"]
 [ext_resource type="Texture2D" path="res://asset/Char/Gundam.png" id="10_gundam"]
-[ext_resource type="Texture2D" path="res://icon.svg" id="11_felix"]
+[ext_resource type="Texture2D" path="res://asset/Char/felix/FelixNobg.png" id="11_felix"]
 [ext_resource type="Script" path="res://DalamKapal/Shared/ProximityDoor.gd" id="12_door"]
 [ext_resource type="Texture2D" path="res://asset/FelixArea/Pintu-ketutup full_20261128183640.png" id="13_door_closed"]
 [ext_resource type="Texture2D" path="res://asset/FelixArea/pintu-setengahketutup_20261128183616.png" id="14_door_half"]
@@ -434,8 +434,9 @@ shape = SubResource("Shape_100x24")
 position = Vector2(216, 200)
 
 [node name="Sprite" type="Sprite2D" parent="Actors/Felix"]
-texture_filter = 4
-scale = Vector2(0.15625, 0.15625)
+texture_filter = 5
+position = Vector2(0, -17)
+scale = Vector2(0.00987, 0.00987)
 texture = ExtResource("11_felix")
 
 [node name="Body" type="StaticBody2D" parent="Actors/Felix"]
