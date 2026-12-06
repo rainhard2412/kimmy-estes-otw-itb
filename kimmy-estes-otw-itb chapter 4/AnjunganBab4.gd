@@ -293,7 +293,7 @@ func _dialog_pengkhianatan() -> void:
 	ShipCutscene.mark(self, player, "!", 0.8)
 	await dialog.play([
 		Bab4Chars.line(ShipChars.BARA, "Felix?! Apa maksud kamu?!"),
-		Bab4Chars.line(ShipChars.FELIX, "Kalian pikir serangan di Chapter 1 sampai gugurnya Reyhan barusan cuma kebetulan? Setiap rute pelarian Wijayakusuma, setiap titik lemah lambung kapal... aku yang mengirim semuanya ke Batara Kala.", {"bos": true}),
+		Bab4Chars.line(ShipChars.FELIX, "Kalian pikir serangan dari awal sampai gugurnya Reyhan barusan cuma kebetulan? Setiap rute pelarian Wijayakusuma, setiap titik lemah lambung kapal... aku yang mengirim semuanya ke Batara Kala.", {"bos": true}),
 		Bab4Chars.line(ShipChars.HAIKAL, "Jadi selama ini... pengkhianat di dalam kapal kita sendiri adalah kamu, Felix?!"),
 		Bab4Chars.line(ShipChars.FELIX, "Aku bukan pengkhianat. Aku memang mata-mata yang ditanam sejak awal. Tugas utamaku cuma dua: memastikan koordinat Planet Kalpataru bocor ke tangan Yang Mulia Amora, dan membawa pulang Benih Loraspirant yang tersisa di kapal ini.", {"bos": true}),
 	])

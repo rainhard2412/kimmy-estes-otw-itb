@@ -241,15 +241,57 @@ func _tembak(delta: float) -> void:
 		if d < dekat:
 			dekat = d
 			kena = i
+	var moncong := _moncong()
+	var ujung_x := 340.0   # tanpa sasaran: sinar menembus sampai tepi kanan layar
+	if kena >= 0:
+		ujung_x = (_asteroid[kena]["node"] as Sprite2D).position.x
+	_sinar_meriam(moncong, Vector2(ujung_x, moncong.y), kena >= 0)
 	_kilat_meriam()
 	if kena >= 0:
 		_pecahkan(kena)
 
 
+## Ujung moncong kapal (kanan), ikut miring kapal saat naik-turun.
+func _moncong() -> Vector2:
+	return _kapal.position + Vector2(PANJANG_KAPAL * 0.46, 1.0).rotated(_kapal.rotation)
+
+
+## Sinar meriam: berkas biru-putih dari moncong sampai sasaran (asteroid) atau
+## tepi layar, lalu menyusut & memudar cepat. Digambar lewat kode.
+func _sinar_meriam(dari: Vector2, ke: Vector2, kena: bool) -> void:
+	var sinar := Node2D.new()
+	sinar.z_index = 5
+	_dunia.add_child(sinar)
+	var lapis := [
+		[3.4, Color(0.3, 0.75, 1.0, 0.45)],   # pendar luar
+		[1.7, Color(0.65, 0.93, 1.0, 0.9)],   # badan sinar
+		[0.7, Color(1.0, 1.0, 1.0, 1.0)],     # inti
+	]
+	for l: Array in lapis:
+		var g := Line2D.new()
+		g.width = l[0]
+		g.default_color = l[1]
+		g.begin_cap_mode = Line2D.LINE_CAP_ROUND
+		g.end_cap_mode = Line2D.LINE_CAP_ROUND
+		g.add_point(dari)
+		g.add_point(ke)
+		sinar.add_child(g)
+	if kena:
+		var titik := Sprite2D.new()
+		titik.texture = _tex_cahaya()
+		titik.position = ke
+		titik.scale = Vector2(0.14, 0.14)
+		titik.modulate = Color(0.8, 0.95, 1.0, 0.95)
+		sinar.add_child(titik)
+	var t := create_tween().set_parallel(true)
+	t.tween_property(sinar, "modulate:a", 0.0, 0.16)
+	t.chain().tween_callback(sinar.queue_free)
+
+
 func _kilat_meriam() -> void:
 	var kilat := Sprite2D.new()
 	kilat.texture = _tex_cahaya()
-	kilat.position = _kapal.position + Vector2(PANJANG_KAPAL * 0.42, 0)
+	kilat.position = _moncong()
 	kilat.scale = Vector2(0.16, 0.1)
 	kilat.modulate = Color(0.7, 0.9, 1.0, 0.9)
 	_dunia.add_child(kilat)
@@ -645,9 +687,12 @@ func _siapkan_kapal() -> void:
 	s.texture = TEX_KAPAL
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	s.scale = Vector2.ONE * (PANJANG_KAPAL / float(TEX_KAPAL.get_width()))
-	# Gambar kapal ini miring (buritan di kiri-bawah, moncong di kanan-atas);
-	# diputar sedikit supaya mendatar & jelas menghadap KANAN (arah kabur).
-	s.rotation = 0.33
+	# Gambar aslinya menghadap KIRI-bawah (moncong di kiri-bawah, api mesin di
+	# kanan-atas). Kapal ini kabur ke KANAN, jadi gambarnya dicerminkan dulu
+	# (moncong ke kanan-bawah), lalu diputar berlawanan arah jarum jam supaya
+	# mendatar. Api mesin di gambar ikut jatuh di buritan (kiri).
+	s.flip_h = true
+	s.rotation = -0.33
 	_kapal.add_child(s)
 	# Semburan mesin di BURITAN (kiri), menyemprot ke belakang.
 	for naik in [-5.0, 5.0]:

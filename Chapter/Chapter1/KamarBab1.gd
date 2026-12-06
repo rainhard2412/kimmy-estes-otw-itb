@@ -81,10 +81,15 @@ func _mainkan_bangun() -> void:
 	bara.can_move = false
 	bara.get_node("Collision").disabled = true
 	bara.global_position = posisi_tidur
-	sprite_bara.rotation = -PI / 2.0
+	# Terlentang SEARAH panjang kasur, kepala di bantal (ujung atas). Gambar Bara
+	# menghadap kamera = tampak atas orang berbaring; diputar 90 derajat malah
+	# membuatnya melintang di lebar kasur.
+	BaraJalan.pasang(bara).hadap(&"bawah")
+	sprite_bara.rotation = 0.0
 	cam.zoom = Vector2.ONE * zoom_dekat
-	cam.global_position = posisi_tidur
+	cam.global_position = posisi_tidur + Vector2(0, -14)   # tepat di wajah, bukan di perut
 	var mata := _buat_mata()
+	var selimut := _pasang_selimut()
 
 	# Layar masih GELAP dari penutup mimpi; dibuka pelan-pelan di sini supaya
 	# perpindahan mimpi -> kamar terasa menyambung, bukan terpotong.
@@ -136,6 +141,7 @@ func _mainkan_bangun() -> void:
 	dialog.line_started.connect(func(_i: int, baris: Dictionary) -> void:
 		if baris.get("action") == "bangun":
 			sprite_bara.rotation = 0.0
+			_angkat_selimut(selimut)
 			ShipCutscene.walk(self, bara, posisi_berdiri, 120.0)
 			ShipCutscene.hop(self, sprite_bara, 4.0))
 
@@ -173,6 +179,36 @@ func _mainkan_bangun() -> void:
 	bara.can_move = true
 	dialog.queue_free()
 	Bab1Tujuan.perbarui(self)
+
+
+# ------------------------------------------------------------------ selimut
+
+## Selimut di atas badan Bara: potongan bawah gambar kasur yang sama, digambar
+## DI ATAS sprite Bara, jadi yang kelihatan cuma kepala & dada di bantal.
+func _pasang_selimut() -> Sprite2D:
+	var kasur := $Ship/Furniture/KasurBara/Sprite as Sprite2D
+	var tex := kasur.texture
+	# Baris gambar kasur tempat selimut mulai (tepat di bawah bantal).
+	var mulai := 24.0
+	var s := Sprite2D.new()
+	s.texture = tex
+	s.texture_filter = kasur.texture_filter
+	s.modulate = kasur.modulate
+	s.region_enabled = true
+	s.region_rect = Rect2(0.0, mulai, tex.get_width(), tex.get_height() - mulai)
+	s.global_position = kasur.global_position + Vector2(0.0, mulai * 0.5)
+	s.z_index = 5
+	add_child(s)
+	return s
+
+
+## Bara bangun: selimutnya tersingkap (memudar lalu dibuang).
+func _angkat_selimut(selimut: Sprite2D) -> void:
+	if not is_instance_valid(selimut):
+		return
+	var t := create_tween()
+	t.tween_property(selimut, "modulate:a", 0.0, 0.25)
+	t.tween_callback(selimut.queue_free)
 
 
 # ------------------------------------------------------------------ kelopak mata
