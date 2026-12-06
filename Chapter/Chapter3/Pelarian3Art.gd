@@ -9,6 +9,9 @@ extends RefCounted
 
 const BOS := preload("res://asset/FelixArea/bos1 awal masuk_20261130134833.png")
 
+## Gurita yang mengejar kapal (Mandate of Heaven). Gambar aslinya menghadap KIRI.
+const GURITA := preload("res://asset/mandate-of-heaven/bos2GuritaMengejar.png")
+
 ## Pecahan asteroid: dipilih acak dari berkas yang ada. Daftarnya ditulis
 ## tangan (bukan hasil pindai folder) supaya muatnya cepat & pasti ada.
 const ASTEROID := [
