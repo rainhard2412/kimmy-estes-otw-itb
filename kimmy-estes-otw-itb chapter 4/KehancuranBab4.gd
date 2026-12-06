@@ -18,7 +18,7 @@ extends ShipRoom
 ## kepingan lewat kode). Amora = gambar milik pemilik. Panel hologram, gelombang
 ## & retakan adalah efek/UI yang digambar kode, bukan aset gambar.
 
-const TEX_PLANET := preload("res://asset/asteroids/large/a10000.png")
+const TEX_PLANET := preload("res://asset/Planet/bumi_pixel.png")
 
 const POS_BARA_MASUK := Vector2(208, 292)
 const POS_BARA := Vector2(236, 238)
@@ -189,15 +189,14 @@ func _bangun_hologram() -> void:
 	_isi.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(_isi)
 
-	# Planet Kalpataru (sprite asteroid yang sudah ada, diwarnai hijau-biru).
+	# Planet (Kalpataru ditampilkan sebagai Bumi pixel, CC0 — asset/Planet/LISENSI.txt).
 	_planet = Node2D.new()
 	_planet.position = PUSAT_PLANET - _isi.position
 	_isi.add_child(_planet)
 	_planet_sprite = Sprite2D.new()
 	_planet_sprite.texture = TEX_PLANET
-	_planet_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_planet_sprite.scale = Vector2.ONE * 0.3
-	_planet_sprite.modulate = Color(0.45, 0.95, 0.75, 0.95)
+	_planet_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_planet_sprite.scale = Vector2.ONE * 1.1
 	_planet.add_child(_planet_sprite)
 	var cahaya := Bab4Fx.kilau(_planet, Vector2.ZERO, 120.0, Color(0.3, 0.9, 0.6, 0.18), -1)
 	cahaya.name = "Aura"

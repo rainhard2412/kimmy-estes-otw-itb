@@ -1,0 +1,207 @@
+<!-- ===== HALAMAN ITCH.IO: KIMMY ESTES - ITB (v2) =====
+Salin SEMUA kode ini ke: Edit game > Description.
+Isi dummy bisa diganti kapan saja (cari teks "Dummy" / "VIDEO_ID" / placehold.co).
+-->
+<style>
+.kx{--bg:#07071a;--bg2:#0f0f2c;--line:#2b2b66;--pri:#7c6cff;--pri2:#b39dff;--acc:#ff5fa2;--txt:#e8ecf8;--mut:#9aa2d4;
+font-family:'Poppins','Segoe UI',sans-serif;color:var(--txt);line-height:1.75;max-width:900px;margin:0 auto}
+.kx *{box-sizing:border-box}
+.kx a{color:#8fb4ff;text-decoration:none}.kx a:hover{text-decoration:underline}
+
+/* HERO */
+.kx .hero{position:relative;overflow:hidden;text-align:center;padding:70px 20px 56px;border-radius:18px;border:1px solid var(--line);
+background:
+radial-gradient(1.5px 1.5px at 12% 22%,#fff 50%,transparent 51%),
+radial-gradient(1px 1px at 78% 18%,#fff 50%,transparent 51%),
+radial-gradient(1.5px 1.5px at 62% 70%,#cfd3ff 50%,transparent 51%),
+radial-gradient(1px 1px at 30% 80%,#fff 50%,transparent 51%),
+radial-gradient(1px 1px at 90% 60%,#fff 50%,transparent 51%),
+radial-gradient(1.5px 1.5px at 45% 38%,#fff 50%,transparent 51%),
+radial-gradient(ellipse at 50% 0%,#3a2a9a 0%,#14103a 45%,var(--bg) 80%)}
+.kx .hero:after{content:"";position:absolute;left:50%;bottom:-140px;width:520px;height:260px;transform:translateX(-50%);
+background:radial-gradient(ellipse,rgba(255,95,162,.35),transparent 70%);pointer-events:none}
+.kx .eyebrow{letter-spacing:6px;font-size:12px;color:var(--pri2);text-transform:uppercase}
+.kx .hero h1{margin:10px 0 6px;font-size:clamp(34px,7vw,64px);line-height:1.1;letter-spacing:5px;font-weight:800;
+background:linear-gradient(90deg,#fff,var(--pri2),var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent;
+filter:drop-shadow(0 0 18px rgba(124,108,255,.65))}
+.kx .hero .sub{color:#c3c8f0;font-size:17px;max-width:620px;margin:0 auto}
+.kx .tags{margin-top:20px}
+.kx .tag{display:inline-block;margin:4px;padding:4px 14px;border-radius:30px;background:rgba(124,108,255,.14);border:1px solid #5a4fd6;font-size:12px;color:#d6d9ff;letter-spacing:1px}
+.kx .cta{display:inline-block;margin-top:26px;padding:13px 34px;border-radius:40px;font-weight:700;letter-spacing:2px;color:#fff!important;
+background:linear-gradient(90deg,var(--pri),var(--acc));box-shadow:0 0 28px rgba(124,108,255,.55)}
+.kx .cta:hover{text-decoration:none;filter:brightness(1.15)}
+
+/* STATS */
+.kx .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:22px 0}
+.kx .stat{text-align:center;padding:16px 8px;border-radius:12px;background:var(--bg2);border:1px solid var(--line)}
+.kx .stat b{display:block;font-size:24px;color:var(--pri2)}
+.kx .stat span{font-size:12px;color:var(--mut);letter-spacing:1px;text-transform:uppercase}
+
+/* HEADINGS */
+.kx h2{margin:60px 0 20px;font-size:22px;letter-spacing:4px;text-transform:uppercase;color:#fff;display:flex;align-items:center;gap:14px}
+.kx h2:before{content:"";width:6px;height:26px;border-radius:3px;background:linear-gradient(var(--pri),var(--acc))}
+.kx h2:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.kx p{margin:0 0 14px;color:#c9cef0}
+
+/* CARDS */
+.kx .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.kx .card{padding:20px;border-radius:14px;background:linear-gradient(160deg,#14143a,var(--bg2));border:1px solid var(--line);transition:.25s}
+.kx .card:hover{transform:translateY(-5px);border-color:var(--pri);box-shadow:0 10px 30px rgba(124,108,255,.25)}
+.kx .card .ic{font-size:30px}
+.kx .card h3{margin:8px 0 6px;font-size:16px;color:var(--pri2)}
+.kx .card p{margin:0;font-size:13.5px;color:var(--mut)}
+
+/* VIDEO & GALLERY */
+.kx .video{position:relative;padding-bottom:56.25%;height:0;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:0 0 40px rgba(124,108,255,.2);background:#000}
+.kx .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.kx .gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
+.kx .gal img{width:100%;display:block;border-radius:12px;border:1px solid var(--line);transition:.25s}
+.kx .gal img:hover{transform:scale(1.03);border-color:var(--acc)}
+.kx .cap{font-size:12px;color:var(--mut);text-align:center;margin-top:4px}
+
+/* TIMELINE */
+.kx .tl{position:relative;padding-left:30px}
+.kx .tl:before{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--pri),var(--acc))}
+.kx .step{position:relative;margin-bottom:18px;padding:14px 18px;border-radius:12px;background:var(--bg2);border:1px solid var(--line)}
+.kx .step:before{content:"";position:absolute;left:-27px;top:20px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--pri);box-shadow:0 0 10px var(--pri)}
+.kx .step b{color:#fff}.kx .step small{display:block;color:var(--mut);font-size:13px}
+
+/* BOSS */
+.kx .boss{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center;padding:22px;border-radius:16px;border:1px solid #6a2a55;
+background:linear-gradient(135deg,#2a0f2e,var(--bg2))}
+.kx .boss img{width:100%;border-radius:12px}
+.kx .bar{height:10px;border-radius:6px;background:#2a1a3a;overflow:hidden;margin:6px 0 12px}
+.kx .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#ff9a5f)}
+@media(max-width:640px){.kx .boss{grid-template-columns:1fr}}
+
+/* TABLES */
+.kx table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.kx th{background:#17173f;color:var(--pri2);text-align:left;padding:12px 14px;letter-spacing:1px;font-size:12px;text-transform:uppercase}
+.kx td{padding:11px 14px;border-top:1px solid var(--line);background:var(--bg2);vertical-align:top}
+.kx .key{display:inline-block;min-width:32px;text-align:center;margin:1px;padding:2px 9px;border-radius:7px;background:#23235a;border:1px solid #5a4fd6;border-bottom-width:3px;font-family:monospace;font-size:13px}
+.kx .lic{display:inline-block;padding:2px 10px;border-radius:20px;background:rgba(80,220,160,.12);border:1px solid #38b88a;color:#7ff0c0;font-size:11px;letter-spacing:1px}
+
+/* SPEC / FAQ */
+.kx details{margin-bottom:10px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);padding:12px 18px}
+.kx summary{cursor:pointer;font-weight:600;color:var(--pri2)}
+.kx details p{margin:10px 0 0}
+.kx .foot{margin-top:60px;text-align:center;padding:30px 16px;border-radius:16px;border:1px solid var(--line);background:radial-gradient(ellipse at top,#241a6a,var(--bg2))}
+.kx .note{font-size:12.5px;color:var(--mut)}
+</style>
+
+<div class="kx">
+
+<!-- ===== HERO ===== -->
+<div class="hero">
+  <div class="eyebrow">Sebuah Petualangan Luar Angkasa</div>
+  <h1>KIMMY ESTES<br>ITB</h1>
+  <p class="sub">Dummy slogan — Selamatkan benih terakhir, lawan dewa waktu, dan pulang dengan selamat.</p>
+  <div class="tags">
+    <span class="tag">AKSI</span><span class="tag">CERITA</span><span class="tag">FIKSI ILMIAH</span>
+    <span class="tag">PIXEL ART</span><span class="tag">BOSS FIGHT</span><span class="tag">SINGLE PLAYER</span>
+  </div>
+  <a class="cta" href="#download">▶ MAINKAN SEKARANG</a>
+</div>
+
+<!-- ===== STATS ===== -->
+<div class="stats">
+  <div class="stat"><b>3</b><span>Bab Cerita</span></div>
+  <div class="stat"><b>5+</b><span>Boss</span></div>
+  <div class="stat"><b>~2 Jam</b><span>Durasi</span></div>
+  <div class="stat"><b>Gratis</b><span>Harga</span></div>
+  <div class="stat"><b>Windows</b><span>Platform</span></div>
+</div>
+
+<!-- ===== TENTANG ===== -->
+<h2>Tentang Game</h2>
+<p>Dummy deskripsi — Bara, seorang pilot dari Wijayakusuma, memikul benih Kalpataru, harapan terakhir untuk menghidupkan kembali bumi. Bersama kru kapalnya, ia menyusuri lorong kapal yang rusak, melewati sabuk asteroid yang mematikan, dan berhadapan dengan makhluk raksasa yang tak bisa dihentikan dengan cara biasa.</p>
+<p>Setiap pertarungan punya pola. Pelajari, berani, dan temukan celah — karena setiap pengorbanan di perjalanan ini punya harga.</p>
+
+<div class="grid">
+  <div class="card"><div class="ic">🚀</div><h3>Jelajah Kapal</h3><p>Dummy — Telusuri ruangan, bicara dengan kru, dan temukan rahasia tersembunyi.</p></div>
+  <div class="card"><div class="ic">☄️</div><h3>Pelarian Asteroid</h3><p>Dummy — Kejar-kejaran menegangkan dengan kemudi 3D dan meriam haluan.</p></div>
+  <div class="card"><div class="ic">👁️</div><h3>Boss Fight Adil</h3><p>Dummy — Serangan menantang, tapi selalu ada celah untuk bertahan hidup.</p></div>
+  <div class="card"><div class="ic">🎬</div><h3>Cutscene Sinematik</h3><p>Dummy — Momen dramatis dengan efek suara dan musik yang menyentuh.</p></div>
+</div>
+
+<!-- ===== TRAILER ===== -->
+<h2>Trailer</h2>
+<div class="video">
+  <iframe src="https://www.youtube.com/embed/VIDEO_ID" allowfullscreen
+   allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"></iframe>
+</div>
+
+<!-- ===== GALERI ===== -->
+<h2>Cuplikan</h2>
+<div class="gal">
+  <div><img src="https://placehold.co/640x360/14143a/b39dff?text=Screenshot+1" alt="Cuplikan 1"><div class="cap">Dummy — Anjungan kapal</div></div>
+  <div><img src="https://placehold.co/640x360/14143a/ff5fa2?text=Screenshot+2" alt="Cuplikan 2"><div class="cap">Dummy — Sabuk asteroid</div></div>
+  <div><img src="https://placehold.co/640x360/14143a/8fb4ff?text=Screenshot+3" alt="Cuplikan 3"><div class="cap">Dummy — Pertarungan bos</div></div>
+  <div><img src="https://placehold.co/640x360/14143a/7ff0c0?text=Screenshot+4" alt="Cuplikan 4"><div class="cap">Dummy — Cutscene</div></div>
+</div>
+<p class="note" style="margin-top:12px">Ganti link <code>placehold.co</code> dengan URL gambar/GIF Anda (unggah di kolom Screenshots itch.io lalu salin link-nya).</p>
+
+<!-- ===== CERITA / BAB ===== -->
+<h2>Alur Perjalanan</h2>
+<div class="tl">
+  <div class="step"><b>Bab 1 — Dummy Judul</b><small>Dummy — Perkenalan kru dan kapal. Awal dari sebuah misi yang tak biasa.</small></div>
+  <div class="step"><b>Bab 2 — Dummy Judul</b><small>Dummy — Bahaya pertama muncul dan rahasia mulai terbuka.</small></div>
+  <div class="step"><b>Bab 3 — Dummy Judul</b><small>Dummy — Pelarian, pertarungan, dan pengorbanan yang tak terlupakan.</small></div>
+  <div class="step"><b>Bab 4 — Segera Hadir</b><small>Dummy — Pertarungan terakhir menanti.</small></div>
+</div>
+
+<!-- ===== BOSS ===== -->
+<h2>Hadapi Mereka</h2>
+<div class="boss">
+  <img src="https://placehold.co/600x400/2a0f2e/ff5fa2?text=Boss" alt="Boss">
+  <div>
+    <h3 style="margin:0 0 4px;color:#fff;font-size:22px">Batara Kala</h3>
+    <div class="note">Dummy — Raksasa penelan waktu</div>
+    <div class="bar"><i style="width:90%"></i></div>
+    <p>Dummy — Pelajari garis peringatannya, jaga jarak, dan serang saat ia lengah. Satu kesalahan bisa fatal.</p>
+    <span class="tag">SERANGAN FASE 1</span><span class="tag">FASE 2</span><span class="tag">FASE 3</span>
+  </div>
+</div>
+
+<!-- ===== KONTROL ===== -->
+<h2>Kontrol</h2>
+<table>
+  <tr><th>Aksi</th><th>Tombol</th></tr>
+  <tr><td>Bergerak</td><td><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> atau panah</td></tr>
+  <tr><td>Interaksi / Lanjut dialog</td><td><span class="key">E</span> <span class="key">Enter</span></td></tr>
+  <tr><td>Tembak</td><td><span class="key">Spasi</span></td></tr>
+  <tr><td>Dash / Menghindar</td><td><span class="key">Shift</span></td></tr>
+  <tr><td>Jeda</td><td><span class="key">Esc</span></td></tr>
+</table>
+<p class="note" style="margin-top:8px">Dummy — sesuaikan dengan tombol sebenarnya.</p>
+
+<!-- ===== KREDIT ===== -->
+<h2>Kredit &amp; Aset Gratis</h2>
+<p>Game ini berdiri di atas karya para kreator yang membagikan asetnya secara gratis. Terima kasih banyak!</p>
+<table>
+  <tr><th>Aset</th><th>Sumber / Pembuat</th><th>Lisensi</th></tr>
+  <tr><td>Seamless Space Backgrounds</td><td><a href="https://screamingbrainstudios.itch.io/" target="_blank">Screaming Brain Studios</a></td><td><span class="lic">CC0</span></td></tr>
+  <tr><td>Efek suara (SFX)</td><td><a href="https://opengameart.org/" target="_blank">OpenGameArt.org</a> — Dummy pembuat</td><td><span class="lic">CC0</span></td></tr>
+  <tr><td>Font Bodoni Moda, Open Sans, Poppins</td><td><a href="https://fonts.google.com/" target="_blank">Google Fonts</a></td><td><span class="lic">SIL OFL</span></td></tr>
+  <tr><td>Font Le Jour Serif</td><td>Dummy sumber</td><td><span class="lic">Dummy</span></td></tr>
+  <tr><td>Tileset &amp; perabot top-down</td><td>Dummy — mis. <a href="https://kenney.nl/" target="_blank">Kenney.nl</a></td><td><span class="lic">CC0</span></td></tr>
+  <tr><td>Sprite karakter &amp; ikon</td><td>Dummy sumber</td><td><span class="lic">Dummy</span></td></tr>
+  <tr><td>Musik latar</td><td>Dummy judul — Dummy artis</td><td><span class="lic">CC-BY</span></td></tr>
+</table>
+<p class="note" style="margin-top:8px">Untuk menambah baris, salin satu blok <code>&lt;tr&gt;…&lt;/tr&gt;</code>.</p>
+
+<!-- ===== FAQ ===== -->
+<h2>Tanya Jawab</h2>
+<details><summary>Apakah game ini gratis?</summary><p>Dummy — Ya, gratis dimainkan.</p></details>
+<details><summary>Spesifikasi minimum?</summary><p>Dummy — Windows 10, RAM 4 GB, GPU yang mendukung Vulkan/OpenGL.</p></details>
+<details><summary>Apakah ada versi browser/Android?</summary><p>Dummy — Saat ini hanya Windows.</p></details>
+<details><summary>Menemukan bug?</summary><p>Dummy — Tulis di kolom komentar di bawah dan sertakan langkah kejadiannya.</p></details>
+
+<!-- ===== FOOTER ===== -->
+<div class="foot" id="download">
+  <h3 style="margin:0 0 6px;color:#fff;letter-spacing:3px">TERIMA KASIH SUDAH BERMAIN</h3>
+  <p style="margin:0">Dibuat oleh <b>Dummy Tim</b> dengan <a href="https://godotengine.org/" target="_blank">Godot Engine</a> 💜</p>
+  <p class="note" style="margin:8px 0 0">Beri rating &amp; tinggalkan komentar — itu sangat berarti bagi kami.</p>
+</div>
+
+</div>

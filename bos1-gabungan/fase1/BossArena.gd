@@ -89,12 +89,92 @@ func _ready() -> void:
 
 
 func _spawn_boss() -> void:
+	_buat_bos1()
+
+
+func _buat_bos1() -> void:
 	boss = GBossHead.make(self, BOSS_START, rng_seed)
 	boss.died.connect(_on_boss_died)
 	boss.paralyzed.connect(_on_boss_paralyzed)
 	_boss_hud.boss = boss
 	_actors.add_child(boss)   # _ready bos memanggil register_enemy()
 	boss_spawned.emit(boss)
+
+
+# ------------------------------------------------------------------ mati (Story Mode)
+
+## Story Mode: NORMAL = ulang dari awal FASE yang sedang dilawan (fase 1 -> fase 1,
+## fase 2 -> fase 2). BABY = bangkit di tempat (BattleArena._revive), tanpa mengulang.
+func _on_player_died(actor: ArenaActor) -> void:
+	if _over or not GameState.story_mode or GameState.is_baby():
+		super(actor)
+		return
+	_ulang_fase()
+
+
+var _mengulang := false
+
+func _ulang_fase() -> void:
+	if _mengulang:
+		return
+	_mengulang = true
+	state = State.LOSE
+	_player.set_guarding(false)
+	_player.cancel_cast()
+	_sfx.lose()
+	_flash_screen(0.6)
+	_shake(6.0, 0.4)
+	_hud.show_hint("")
+	_hud.show_banner("KALAH...", 2.0)
+	await get_tree().create_timer(2.0).timeout
+	if _over or not is_inside_tree():
+		return
+	var fase2 := boss2 != null and is_instance_valid(boss2)
+	var at := BOSS_START
+	if fase2:
+		at = boss2.global_position
+	# Buang bos, anak-anaknya, dan semua serangan yang masih hidup.
+	for layer: Node in [_actors, _projectiles]:
+		for c in layer.get_children():
+			if c != _player:
+				c.queue_free()
+	_enemies.clear()
+	_player.dead = false
+	_player.state = ArenaPlayer.State.FREE
+	_player.hp = _player.max_hp
+	_player.spend_mana(-ArenaConfig.MANA_MAX)
+	_player.collision_layer = ArenaActor.LAYER_PLAYER
+	_player.collision_mask = ArenaActor.LAYER_SOLID
+	_player.velocity = Vector2.ZERO
+	_player.knock = Vector2.ZERO
+	_player.global_position = PLAYER_START
+	_player.set_physics_process(true)
+	_player.grant_invuln(1.5)
+	_player.rig.play(&"idle")
+	_player.hp_changed.emit(_player.hp, _player.max_hp)
+	await get_tree().process_frame
+	if _over or not is_inside_tree():
+		return
+	_hud.show_banner("ULANG FASE %d" % (2 if fase2 else 1), 1.4 * pace)
+	state = State.INTRO
+	if fase2:
+		boss2 = GFase2Head.make_f2(self, at, rng_seed)
+		boss2.died.connect(_on_boss2_died)
+		boss2.form_changed.connect(func(_form_b: bool): _music.play_track(GBossMusic.Track.FASE2_B, 0.8))
+		_boss_hud.boss = boss2
+		_actors.add_child(boss2)
+		boss2_spawned.emit(boss2)
+		_music.play_track(GBossMusic.Track.FASE2_A, 1.0)
+		await _wait(1.5)
+	else:
+		_buat_bos1()
+		_music.play_track(GBossMusic.Track.FASE1, 0.6)
+		await _wait(GBossHead.ENTER_TIME + GBossHead.SPLIT_TIME)
+	_mengulang = false
+	if _over or not is_inside_tree():
+		return
+	if state == State.INTRO:
+		state = State.FIGHT
 
 
 # ------------------------------------------------------------------ loop
