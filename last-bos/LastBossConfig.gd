@@ -10,7 +10,7 @@ extends RefCounted
 # ------------------------------------------------------------------ nama & badan
 
 const BOSS_NAME := "AMORA"
-const HP := 100
+const HP := 120
 const SCORE := 5000
 ## Dorongan yang diterima (bos berat, nyaris tidak tergeser).
 const KNOCKBACK_TAKEN := 0.05
@@ -598,6 +598,16 @@ const NOVA_GRAY_IN := 0.45
 const NOVA_GRAY_OUT := 0.5
 ## Seberapa pekat hitam-putihnya (1 = penuh).
 const NOVA_GRAY_AMOUNT := 1.0
+## Hitam-putih MENYEBAR BUNDAR dari tengah layar ke seluruh layar (termasuk UI)
+## selama ini (detik). Sama dengan NOVA_GRAY_IN: penuh tepat saat tanda muncul.
+const NOVA_GRAY_SPREAD := 0.45
+## SOBEKAN: di lajur tiap tiang, hitam-putihnya DIROBEK dulu (retakan merambat
+## dari lantai ke langit lalu melebar) selama ini sebelum tiang meletus.
+## Harus < NOVA_TELEGRAPH_ENRAGED supaya tanda tetap terbaca dulu.
+const NOVA_TEAR_TIME := 0.4
+## Lebar sobekan dibanding lebar tiang (sedikit lebih SEMPIT dari tiangnya,
+## supaya tepi sobekan tidak menutupi batas CELAH AMAN yang harus pemain baca).
+const NOVA_TEAR_WIDTH := 0.92
 
 # ------------------------------------------------------------------ VARIASI LORONG (6 Des 2026)
 # Permintaan pemilik: laser HITAM, lebih sulit, lebih lama, dan variasi gameplay

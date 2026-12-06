@@ -414,13 +414,20 @@ func world_dim() -> float:
 
 
 ## Layar hitam-putih (aba-aba super nova). 1 = penuh, 0 = normal.
-func set_gray(amount: float, speed := 4.0) -> void:
+## `spread_time` > 0: lingkaran hitam-putih menyebar dari tengah layar selama itu.
+func set_gray(amount: float, speed := 4.0, spread_time := -1.0) -> void:
 	if screen_fx != null and is_instance_valid(screen_fx):
-		screen_fx.set_gray(amount, speed)
+		screen_fx.set_gray(amount, speed, spread_time)
 
 
 func gray_amount() -> float:
 	return screen_fx.gray_amount() if screen_fx != null and is_instance_valid(screen_fx) else 0.0
+
+
+## Super nova merobek layar hitam-putih di lajur `x` (piksel viewport, tiap frame).
+func tear_screen(x: float, half_width: float, open: float, seed_value := 0.0, id := 0) -> void:
+	if screen_fx != null and is_instance_valid(screen_fx):
+		screen_fx.push_tear(x, half_width, open, seed_value, id)
 
 
 ## JUMPSCARE: layar tiba-tiba gelap sebentar lalu balik normal.

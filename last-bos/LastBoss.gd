@@ -756,12 +756,14 @@ func _prelude_lightning() -> bool:
 	return await _hold(LastBossConfig.LIGHTNING_CHARGE_TIME)
 
 
-## SUPER NOVA: layar player menjadi HITAM-PUTIH dulu (indikator tiang lebih
-## terlihat). Hitam-putih memudar nanti saat tiang NAIK (di _cast_nova).
+## SUPER NOVA: layar player menjadi HITAM-PUTIH dulu — menyebar BUNDAR dari tengah
+## layar sampai menutupi seluruh layar & UI. Hitam-putih memudar nanti saat tiang
+## gelombang terakhir NAIK (di SuperNova._erupt).
 func _prelude_nova() -> bool:
 	var la := arena as LastBossArena
 	if la != null:
-		la.set_gray(LastBossConfig.NOVA_GRAY_AMOUNT, LastBossConfig.NOVA_GRAY_AMOUNT / maxf(LastBossConfig.NOVA_GRAY_IN, 0.05))
+		la.set_gray(LastBossConfig.NOVA_GRAY_AMOUNT, LastBossConfig.NOVA_GRAY_AMOUNT / maxf(LastBossConfig.NOVA_GRAY_IN, 0.05),
+			LastBossConfig.NOVA_GRAY_SPREAD)
 	return await _hold(LastBossConfig.NOVA_GRAY_IN)
 
 
@@ -1153,6 +1155,7 @@ func _cast_nova() -> void:
 		for x: float in plan_nova_lanes(player_center().x, count):
 			var n := LastBossNova.make(x, warn, _rng.randi())
 			n.set_meta("wave", _nova_wave)
+			n.last_wave = w == waves - 1
 			_spawn_hazard(n)
 			last.append(n)
 		if arena != null and is_instance_valid(arena):
