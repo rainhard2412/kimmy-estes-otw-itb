@@ -1928,25 +1928,53 @@ func _build_extra_panels() -> void:
 	_refresh_collection()
 
 
-## Isi 4 kotak COLLECTION. Barang belum punya data "dari bab berapa", jadi
-## Chapter 1 menampilkan isi tas sekarang; bab yang belum dibuka tetap kosong.
+## Isi 4 kotak COLLECTION per chapter: CUTSCENE epik dulu (terkunci "???" sampai
+## pernah dilewati, lalu bisa diklik untuk ditonton ulang), sisa kotak diisi
+## barang di tas (hanya Chapter 1; barang belum punya data "dari bab berapa").
 func _refresh_collection() -> void:
-	var ids: Array = []
+	var entri: Array = []
+	for c: Dictionary in Koleksi.daftar(_collection_chapter):
+		entri.append({"cutscene": c})
 	if _collection_chapter == 1:
 		for id in Inventory.counts:
-			ids.append(id)
+			entri.append({"barang": id})
 	for i in _collection_slots.size():
 		var slot := _collection_slots[i]
 		for c in slot.get_children():
 			c.queue_free()
-		if i >= ids.size():
+		if i >= entri.size():
 			continue
-		var it := Inventory.item(ids[i])
-		var nama := it.label() if it != null else String(ids[i])
 		var sz := slot.size
-		slot.add_child(_pdf_label("%s\nx%d" % [nama, Inventory.counts[ids[i]]], FONT_OPENSANS, 26,
-			Rect2(4.0, 4.0, sz.x - 8.0, sz.y - 8.0), HORIZONTAL_ALIGNMENT_CENTER,
-			Color(0.2, 0.22, 0.26, 1.0)))
+		var warna := Color(0.2, 0.22, 0.26, 1.0)
+		var rect := Rect2(4.0, 4.0, sz.x - 8.0, sz.y - 8.0)
+		if entri[i].has("cutscene"):
+			var c: Dictionary = entri[i]["cutscene"]
+			var buka := Koleksi.terbuka(int(c["bab"]), String(c["babak"]))
+			var teks := ("▶ %s\nTonton ulang" % c["judul"]) if buka else "???\nBelum dilewati"
+			slot.add_child(_pdf_label(teks, FONT_OPENSANS, 26, rect,
+				HORIZONTAL_ALIGNMENT_CENTER, warna if buka else warna.lightened(0.35)))
+			if buka:
+				var b := Button.new()
+				b.flat = true
+				b.focus_mode = Control.FOCUS_ALL
+				b.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				b.add_theme_stylebox_override("focus", _mode_back_button.get_theme_stylebox("focus"))
+				b.pressed.connect(_tonton_cutscene.bind(c))
+				b.mouse_entered.connect(b.grab_focus)
+				slot.add_child(b)
+		else:
+			var id = entri[i]["barang"]
+			var it := Inventory.item(id)
+			var nama := it.label() if it != null else String(id)
+			slot.add_child(_pdf_label("%s\nx%d" % [nama, Inventory.counts[id]], FONT_OPENSANS, 26,
+				rect, HORIZONTAL_ALIGNMENT_CENTER, warna))
+
+
+## Putar ulang satu cutscene dari COLLECTION; selesai -> kembali ke menu utama.
+func _tonton_cutscene(c: Dictionary) -> void:
+	_play_klik_sfx()
+	_fade_out_backsound(0.3)
+	Koleksi.putar(c)
 
 
 func _pilih_bab_koleksi(bab: int) -> void:

@@ -93,6 +93,10 @@ static func scene_simpanan(beat: String) -> String:
 
 ## Babak ini tuntas: catat babak berikutnya ke simpanan, lalu pindah ke sana.
 static func lanjut(babak: String) -> void:
+	# Cutscene yang ditonton ulang dari COLLECTION: tidak menyimpan, kembali ke menu.
+	if Koleksi.selesai_tonton():
+		return
+	Koleksi.catat(BAB, babak)
 	simpan(babak)
 	if babak == TAMAT:
 		# Bab tamat: catat supaya bab & fitur berikutnya terbuka di main menu.
