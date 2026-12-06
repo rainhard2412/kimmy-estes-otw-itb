@@ -76,6 +76,13 @@ func _hurt_player(damage: int, dir: Vector2, knockback: float, pierce := false) 
 	super(GameState.player_damage(damage), dir, knockback, pierce)
 
 
+## Normal: mati = ulang gelombang itu. Baby: bangkit di tempat (BattleArena._revive).
+func _on_player_died(actor: ArenaActor) -> void:
+	if BabyMode.ulang_gelombang(self):
+		return
+	super(actor)
+
+
 ## Story Mode tidak punya "R untuk main lagi".
 func _restart() -> void:
 	pass

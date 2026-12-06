@@ -87,7 +87,7 @@ func _on_felix(_pemain: Node2D) -> void:
 		ShipChars.line(ShipChars.FELIX,
 			"WAHANA bisa pakai SENJATA. Senjata dirakit dari bagian-bagian, dan tiap senjata memberi kemampuan baru."),
 		ShipChars.line(ShipChars.FELIX,
-			"Cetak birunya ada di meja kerja. Pasang bagiannya SESUAI NOMOR, lalu kunci satu per satu. Salah urutan bisa menyetrum, lho."),
+			"Di meja kerja ada cetak birunya. Pasang bagiannya SESUAI NOMOR, terus kunci satu-satu. Salah urut bisa nyetrum, ya."),
 		ShipChars.line(ShipChars.FELIX,
 			"Kalau sudah jadi, pasang senjatanya lewat TAS (tombol I). Tombol kiri atau kanan, tergantung senjatanya."),
 		ShipChars.line(ShipChars.BARA, "Oke, aku coba!"),
@@ -225,7 +225,7 @@ func _pengumuman() -> void:
 			ShipCutscene.hop(self, bara.get_node("Sprite"), 3.0))
 	await dialog.play([
 		ShipChars.line(ShipChars.HAIKAL,
-			"Semuanya! Kita diperintahkan menyelidiki area tempat Cakra Baskara dan Padma Bumi dihancurkan."),
+			"Semuanya! Kita disuruh menyelidiki area di mana tim 1 dan 5 telah dihancurkan."),
 		ShipChars.line(ShipChars.HAIKAL,
 			"Kalau ada yang berbahaya, kita harus kembali. Ini perintah. Pulanglah dengan selamat."),
 		{"name": "SEMUA", "color": Color(1.0, 0.85, 0.45), "text": "Siap captain!", "action": "siap"},

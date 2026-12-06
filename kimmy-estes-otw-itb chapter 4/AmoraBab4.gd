@@ -40,9 +40,10 @@ var pindah := false
 
 func _ready() -> void:
 	GameState.story_mode = true
-	# Story Mode: tidak ada panel PILIH MODE; tumbang = bangkit di tempat.
+	# Story Mode: tidak ada panel PILIH MODE. Baby = bangkit di tempat;
+	# Normal = ulang pertarungan dari awal.
 	ask_defeat_mode = false
-	defeat_mode = DefeatMode.RESPAWN
+	defeat_mode = DefeatMode.RESPAWN if GameState.is_baby() else DefeatMode.RESTART
 	_musik = Bab4Bgm.putar(self, Bab4Bgm.AMORA, -11.0)
 	_pasang_tombol_cerita()
 	defeat_started.connect(_amora_berubah, CONNECT_ONE_SHOT)
@@ -57,6 +58,23 @@ func _ready() -> void:
 		return
 	BabyMode.terapkan_hp(_player)
 	_pasang_kapal()
+
+
+## BattleArena._process / _unhandled_input memakai _hud, _spawner & _controls, yang
+## baru dibuat di BattleArena._ready. Karena _ready di sini menunggu layar persiapan
+## DULU sebelum `super()`, Godot sudah memanggil _process selama layar itu terbuka
+## (-> "Invalid assignment of property 'score' on a base object of type 'Nil'").
+## Lewati semuanya sampai arena benar-benar dibangun. battle-new/ tidak diubah.
+func _process(delta: float) -> void:
+	if _hud == null or _spawner == null:
+		return
+	super(delta)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _hud == null or _controls == null:
+		return
+	super(event)
 
 
 func _exit_tree() -> void:

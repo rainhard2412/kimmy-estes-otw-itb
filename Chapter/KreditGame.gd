@@ -11,6 +11,8 @@ extends RefCounted
 const TIM := "Sebuah game oleh\nteam KimmyEstes"
 
 const FONT := [
+	["Inter", "The Inter Project Authors"],
+	["Aileron", "Sora Sagano"],
 	["Pixelify Sans", "Stefie Justprince"],
 	["Rajdhani", "Indian Type Foundry"],
 	["Oxanium", "Severin Meyer"],
@@ -19,7 +21,7 @@ const FONT := [
 	["Jersey 10", "Sarah Cadigan-Fried"],
 	["Poppins", "Indian Type Foundry"],
 ]
-const FONT_LISENSI := "Semua font: SIL Open Font License 1.1 (Google Fonts)."
+const FONT_LISENSI := "Font: SIL Open Font License 1.1 (Aileron: CC0, domain publik)."
 
 ## Musik Chapter 4 (OpenGameArt, CC0). Nama berkas di asset/Backsound/bab4/.
 const MUSIK := [

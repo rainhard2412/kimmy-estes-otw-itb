@@ -241,15 +241,57 @@ func _tembak(delta: float) -> void:
 		if d < dekat:
 			dekat = d
 			kena = i
+	var moncong := _moncong()
+	var ujung_x := 340.0   # tanpa sasaran: sinar menembus sampai tepi kanan layar
+	if kena >= 0:
+		ujung_x = (_asteroid[kena]["node"] as Sprite2D).position.x
+	_sinar_meriam(moncong, Vector2(ujung_x, moncong.y), kena >= 0)
 	_kilat_meriam()
 	if kena >= 0:
 		_pecahkan(kena)
 
 
+## Ujung moncong kapal (kanan), ikut miring kapal saat naik-turun.
+func _moncong() -> Vector2:
+	return _kapal.position + Vector2(PANJANG_KAPAL * 0.46, 1.0).rotated(_kapal.rotation)
+
+
+## Sinar meriam: berkas biru-putih dari moncong sampai sasaran (asteroid) atau
+## tepi layar, lalu menyusut & memudar cepat. Digambar lewat kode.
+func _sinar_meriam(dari: Vector2, ke: Vector2, kena: bool) -> void:
+	var sinar := Node2D.new()
+	sinar.z_index = 5
+	_dunia.add_child(sinar)
+	var lapis := [
+		[3.4, Color(0.3, 0.75, 1.0, 0.45)],   # pendar luar
+		[1.7, Color(0.65, 0.93, 1.0, 0.9)],   # badan sinar
+		[0.7, Color(1.0, 1.0, 1.0, 1.0)],     # inti
+	]
+	for l: Array in lapis:
+		var g := Line2D.new()
+		g.width = l[0]
+		g.default_color = l[1]
+		g.begin_cap_mode = Line2D.LINE_CAP_ROUND
+		g.end_cap_mode = Line2D.LINE_CAP_ROUND
+		g.add_point(dari)
+		g.add_point(ke)
+		sinar.add_child(g)
+	if kena:
+		var titik := Sprite2D.new()
+		titik.texture = _tex_cahaya()
+		titik.position = ke
+		titik.scale = Vector2(0.14, 0.14)
+		titik.modulate = Color(0.8, 0.95, 1.0, 0.95)
+		sinar.add_child(titik)
+	var t := create_tween().set_parallel(true)
+	t.tween_property(sinar, "modulate:a", 0.0, 0.16)
+	t.chain().tween_callback(sinar.queue_free)
+
+
 func _kilat_meriam() -> void:
 	var kilat := Sprite2D.new()
 	kilat.texture = _tex_cahaya()
-	kilat.position = _kapal.position + Vector2(PANJANG_KAPAL * 0.42, 0)
+	kilat.position = _moncong()
 	kilat.scale = Vector2(0.16, 0.1)
 	kilat.modulate = Color(0.7, 0.9, 1.0, 0.9)
 	_dunia.add_child(kilat)
@@ -371,14 +413,15 @@ func _siapkan_bos() -> void:
 	_bos.position = Vector2(BOS_X_JAUH, 96.0)
 	var s := Sprite2D.new()
 	s.name = "Sprite"
-	s.texture = Pelarian3Art.BOS
+	s.texture = Pelarian3Art.GURITA
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	# Gambar gurita menghadap kiri; dibalik supaya menghadap kapal (kanan).
+	s.flip_h = true
 	# Raksasa: lebih tinggi dari layar, jadi badannya terpotong di tepi kiri —
 	# kesan sosok besar yang tidak cukup masuk pandangan.
-	s.scale = Vector2.ONE * (250.0 / float(Pelarian3Art.BOS.get_width()))
-	# Sangat gelap + agak tembus: siluet raksasa yang menggantung di belakang,
-	# bukan balok warna-warni cerah. (Gambar aslinya kuning/merah terang.)
-	s.modulate = Color(0.075, 0.05, 0.08, 0.9)
+	s.scale = Vector2.ONE * (250.0 / float(Pelarian3Art.GURITA.get_width()))
+	# Gambar gurita sudah gelap dengan cincin biru; cukup sedikit tembus.
+	s.modulate = Color(1, 1, 1, 0.95)
 	# Cahaya merah tipis di belakang siluetnya: supaya sosok gelap itu tetap
 	# terbaca di latar angkasa yang juga gelap (efek cahaya, bukan gambar).
 	var aura := Sprite2D.new()
@@ -645,9 +688,11 @@ func _siapkan_kapal() -> void:
 	s.texture = TEX_KAPAL
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	s.scale = Vector2.ONE * (PANJANG_KAPAL / float(TEX_KAPAL.get_width()))
-	# Gambar kapal ini miring (buritan di kiri-bawah, moncong di kanan-atas);
-	# diputar sedikit supaya mendatar & jelas menghadap KANAN (arah kabur).
-	s.rotation = 0.33
+	# Gambar kapal ini miring: BURITAN (api kecil) di kanan-atas, moncong di
+	# kiri-bawah. Dibalik horizontal lalu diputar sedikit supaya mendatar,
+	# moncong menghadap KANAN (arah kabur) dan api di belakang (kiri).
+	s.flip_h = true
+	s.rotation = -0.33
 	_kapal.add_child(s)
 	# Semburan mesin di BURITAN (kiri), menyemprot ke belakang.
 	for naik in [-5.0, 5.0]:

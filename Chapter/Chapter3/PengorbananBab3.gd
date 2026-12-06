@@ -75,6 +75,9 @@ func _ready() -> void:
 	_hud = Pengorbanan3Hud.new()
 	$UI.add_child(_hud)
 	_dialog = Bab1Fx.dialog(self)
+	# Di depan layar gelap & potret Reyhan di kokpit (CanvasLayer 30), tapi di bawah
+	# FX layar (40): tanpa ini kotak dialognya (layer 10) tertutup potret Reyhan.
+	_dialog.layer = 35
 	# Catatan: asset/Backsound/shadowdrone.flac TIDAK dipakai — Godot 4.7 tidak
 	# mengimpor .flac, jadi pakai yang sudah ada dalam .ogg.
 	_musik = Bab3Bgm.putar(self, Bab3Bgm.PENGORBANAN, -12.0)

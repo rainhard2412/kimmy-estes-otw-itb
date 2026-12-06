@@ -98,19 +98,23 @@ func kartu(tahan := 2.0) -> void:
 	gelap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	gelap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(gelap)
-	var sisi := [Vector2(-170, 66), Vector2(330, 66)]
-	var akhir := [Vector2(14, 66), Vector2(176, 66)]
+	var lebar := 118.0
+	var sisi := [Vector2(-170, 62), Vector2(330, 62)]
+	var akhir := [Vector2(8, 62), Vector2(320.0 - 8.0 - lebar, 62)]
 	var lab: Array[Label] = []
 	for i in 2:
-		var l := Bab4Fx.label("%s\n%s" % [NAMA[i], SUB[i]], 9, WARNA[i], "bold")
-		l.size = Vector2(130, 30)
+		var l := Bab4Fx.label("%s\n%s" % [NAMA[i], SUB[i]], 8, WARNA[i], "bold")
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(lebar, 0)
+		l.size = Vector2(lebar, 36)
+		l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		l.position = sisi[i]
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT
 		root.add_child(l)
 		lab.append(l)
 	var vs := Bab4Fx.label("VS", 20, Color(1, 1, 1), "bold")
 	vs.size = Vector2(60, 26)
-	vs.position = Vector2(130, 62)
+	vs.position = Vector2(130, 66)
 	vs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vs.pivot_offset = vs.size * 0.5
 	vs.scale = Vector2.ONE * 3.0

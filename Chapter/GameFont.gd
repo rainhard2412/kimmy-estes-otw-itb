@@ -5,9 +5,13 @@ extends RefCounted
 ## Semua font SIL Open Font License 1.1 (bebas dipakai, termasuk lomba &
 ## komersial). Kredit lengkap: `asset/Font/KREDIT_FONT.md`.
 ##
-##   DIALOG   Pixelify Sans (Stefie Justprince) — pixel-art tapi tetap terbaca
-##            untuk kalimat Indonesia panjang.
-##   UI/NAMA  Rajdhani (Indian Type Foundry) — sci-fi, tegas, hemat tempat.
+##   DIALOG   Inter Regular (Inter Project Authors) — teks di kotak dialog
+##            karakter; suara hati memakai Inter Italic asli.
+##   NAMA     Aileron SemiBold — nama karakter di kotak dialog.
+##   CERITA   Inter (isi/miring) + Aileron SemiBold (judul/tebal) — teks cerita
+##            di luar kotak dialog: judul bab, penutup, minigame (lewat Bab1Font).
+##   CADANGAN Pixelify Sans (Stefie Justprince) — hanya kalau file Inter/Aileron hilang.
+##   UI       Rajdhani (Indian Type Foundry) — sci-fi, tegas, hemat tempat.
 ##   JUDUL    Oxanium (Severin Meyer) — judul bab, nama bos.
 ##   ANGKA    Orbitron (Matt McInerney) — skor & HUD.
 ##   TERMINAL VT323 (Peter Hull) — teks layar komputer / log.
@@ -16,7 +20,9 @@ extends RefCounted
 ## pemanggil otomatis memakai font bawaan Godot (tidak error).
 ##
 ## Pakai:
-##     GameFont.dialog()            # FontFile / FontVariation
+##     GameFont.dialog_inter()      # Inter Regular (kotak dialog)
+##     GameFont.nama()              # Aileron SemiBold (nama di kotak dialog)
+##     GameFont.cerita("bold")      # teks cerita lain (judul bab, penutup, minigame)
 ##     GameFont.ui("bold")
 ##     GameFont.pasang(control)      # font UI untuk satu subtree Control
 ##     GameFont.pasang_dialog(box)   # DialogueBox
@@ -25,6 +31,9 @@ const DIR := "res://asset/Font/"
 
 # path file tiap keluarga
 const PIXELIFY := DIR + "PixelifySans/PixelifySans[wght].ttf"
+const INTER_REGULAR := DIR + "Inter/Inter-Regular.woff2"
+const INTER_ITALIC := DIR + "Inter/Inter-Italic.woff2"
+const AILERON_SEMIBOLD := DIR + "Aileron/Aileron-SemiBold.woff2"
 const RAJDHANI := {
 	"regular": DIR + "Rajdhani/Rajdhani-Regular.ttf",
 	"medium": DIR + "Rajdhani/Rajdhani-Medium.ttf",
@@ -70,7 +79,9 @@ static func _bobot(path: String, wght: float) -> Font:
 
 # ------------------------------------------------------------------ keluarga
 
-## Font DIALOG (Pixelify Sans). `berat`: "regular" / "medium" / "bold".
+## Font cadangan Pixelify Sans. Dipakai cerita() hanya kalau Inter/Aileron
+## hilang; untuk teks cerita pakai cerita(), untuk kotak dialog dialog_inter().
+## `berat`: "regular" / "medium" / "bold".
 static func dialog(berat := "regular") -> Font:
 	var wght := 400.0
 	if berat == "bold":
@@ -80,7 +91,7 @@ static func dialog(berat := "regular") -> Font:
 	return _bobot(PIXELIFY, wght)
 
 
-## Font DIALOG miring (suara hati): Pixelify Sans dimiringkan lewat skew.
+## Pixelify Sans miring (skew), untuk teks cerita umum.
 static func dialog_italic() -> Font:
 	if _cache.has("dialog_italic"):
 		return _cache["dialog_italic"]
@@ -93,6 +104,68 @@ static func dialog_italic() -> Font:
 	fv.variation_transform = Transform2D(Vector2(1, 0), Vector2(0.2, 1), Vector2.ZERO)
 	_cache["dialog_italic"] = fv
 	return fv
+
+
+## Font TEKS CERITA di luar kotak dialog: penutup bab, layar judul bab, minigame,
+## HUD cerita. Dipakai lewat Bab1Font.font(). Regular/medium -> Inter Regular,
+## italic -> Inter Italic, bold (judul, penekanan) -> Aileron SemiBold.
+## Kalau file Inter/Aileron hilang, jatuh ke Pixelify Sans seperti dulu.
+static func cerita(berat := "regular") -> Font:
+	var f: Font = null
+	match berat:
+		"italic":
+			f = dialog_inter_italic()
+		"bold":
+			f = nama()
+			if f == ui("bold"):
+				f = null
+		_:
+			f = dialog_inter("regular")
+	if f != null:
+		return f
+	return dialog_italic() if berat == "italic" else dialog(berat)
+
+
+## Font DIALOG KARAKTER di kotak dialog: Inter Regular. Inter hanya ada satu
+## bobot di game ini; `berat` "bold" (teks [b]) ditebalkan sintetis supaya tetap
+## beda dari teks biasa. Null kalau file Inter belum ada.
+static func dialog_inter(berat := "regular") -> Font:
+	var dasar := _muat(INTER_REGULAR)
+	if dasar == null:
+		return null
+	if berat != "bold":
+		return dasar
+	if _cache.has("dialog_inter_bold"):
+		return _cache["dialog_inter_bold"]
+	var fv := FontVariation.new()
+	fv.base_font = dasar
+	fv.variation_embolden = 0.6
+	_cache["dialog_inter_bold"] = fv
+	return fv
+
+
+## Inter Italic asli untuk suara hati. Cadangan: Inter Regular dimiringkan.
+static func dialog_inter_italic() -> Font:
+	var it := _muat(INTER_ITALIC)
+	if it != null:
+		return it
+	var dasar := _muat(INTER_REGULAR)
+	if dasar == null:
+		return null
+	if _cache.has("dialog_inter_skew"):
+		return _cache["dialog_inter_skew"]
+	var fv := FontVariation.new()
+	fv.base_font = dasar
+	fv.variation_transform = Transform2D(Vector2(1, 0), Vector2(0.2, 1), Vector2.ZERO)
+	_cache["dialog_inter_skew"] = fv
+	return fv
+
+
+## Font NAMA karakter di kotak dialog: Aileron SemiBold. Kalau file hilang,
+## jatuh ke Rajdhani Bold seperti sebelumnya.
+static func nama() -> Font:
+	var f := _muat(AILERON_SEMIBOLD)
+	return f if f != null else ui("bold")
 
 
 ## Font UI / nama karakter / tombol (Rajdhani).
@@ -134,11 +207,13 @@ static func tema_ui() -> Theme:
 	return _tema_ui
 
 
-## Theme ber-font DIALOG (Pixelify Sans) — untuk kotak dialog.
+## Theme ber-font DIALOG (Inter Regular) — untuk kotak dialog.
 static func tema_dialog() -> Theme:
 	if _tema_dialog == null:
 		_tema_dialog = Theme.new()
-		var f := dialog("regular")
+		var f := dialog_inter("regular")
+		if f == null:
+			f = dialog("regular")
 		if f != null:
 			_tema_dialog.default_font = f
 	return _tema_dialog
@@ -150,26 +225,32 @@ static func pasang(control: Control) -> void:
 		control.theme = tema_ui()
 
 
-## Pasang font ke DialogueBox: teks pakai font dialog, nama pakai font UI.
+## Pasang font ke DialogueBox: teks pakai Inter, nama pakai Aileron SemiBold.
 ## DialogueBox adalah CanvasLayer, jadi theme dipasang ke anak "Box".
 static func pasang_dialog(box: Node) -> void:
-	if box == null or dialog("regular") == null:
+	if box == null or tema_dialog().default_font == null:
 		return
 	var kotak := box.get_node_or_null("Box") as Control
 	if kotak == null:
 		return
 	kotak.theme = tema_dialog()
-	var teks := kotak.get_node_or_null("Text")
+	var teks := kotak.get_node_or_null("Text") as RichTextLabel
 	if teks != null:
-		var it := dialog_italic()
+		var ukuran := teks.get_theme_font_size("normal_font_size")
+		var it := dialog_inter_italic()
 		if it != null:
 			teks.add_theme_font_override("italics_font", it)
-		var tebal := dialog("bold")
+			# [b] di dalam suara hati ([i]) memakai slot bold_italics.
+			teks.add_theme_font_override("bold_italics_font", it)
+			teks.add_theme_font_size_override("bold_italics_font_size", ukuran)
+		var tebal := dialog_inter("bold")
 		if tebal != null:
 			teks.add_theme_font_override("bold_font", tebal)
-	# Nama karakter: font UI yang tegas, bukan font pixel.
-	var nama := kotak.get_node_or_null("NameTag/Name") as Control
-	if nama != null:
-		var f := ui("bold")
+			# Tanpa ini teks [b] memakai ukuran bawaan Godot (16) dan jadi raksasa.
+			teks.add_theme_font_size_override("bold_font_size", ukuran)
+	# Nama karakter: Aileron SemiBold.
+	var label_nama := kotak.get_node_or_null("NameTag/Name") as Control
+	if label_nama != null:
+		var f := nama()
 		if f != null:
-			nama.add_theme_font_override("font", f)
+			label_nama.add_theme_font_override("font", f)

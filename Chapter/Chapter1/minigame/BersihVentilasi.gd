@@ -74,7 +74,6 @@ var _seret_offset := Vector2.ZERO
 # --- tahap 3: kerak {pos, r, sisa(0..1)}
 var _kerak: Array[Dictionary] = []
 var _menggosok := false
-var _mouse_lalu := Vector2.ZERO
 
 var _mouse := Vector2.ZERO
 var _t := 0.0

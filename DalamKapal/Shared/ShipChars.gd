@@ -25,6 +25,9 @@ const TEX_REYHAN := preload("res://asset/Char/Reyhan/Reyhan idle jelek_202611301
 const TEX_HAIKAL := preload("res://asset/Char/Haikal/Haikal_20261129131829.png")
 ## Felix: gambar buatan tim. (Roiyan: Bab3Chars.TEX_ROIYAN / Bab4Chars.)
 const TEX_FELIX := preload("res://asset/Char/felix/FelixNobg.png")
+## Bara: gambar buatan tim (tampak depan). Dipotong jadi setengah badan oleh
+## DialogueBox.setengah_badan, jadi wajahnya besar di kotak dialog.
+const TEX_BARA := preload("res://asset/Char/baraOrang/BaraHadapdepan1.png")
 
 ## nama = teks di kotak dialog, warna = warna nama & kotak placeholder,
 ## tex = gambar badan/foto (null = belum ada), tinggi = tinggi tampil di ruangan.
@@ -50,6 +53,7 @@ static func texture(who: StringName) -> Texture2D:
 		REYHAN: return TEX_REYHAN
 		HAIKAL: return TEX_HAIKAL
 		FELIX: return TEX_FELIX
+		BARA: return TEX_BARA
 		_: return null
 
 

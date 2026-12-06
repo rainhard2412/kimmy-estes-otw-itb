@@ -264,10 +264,10 @@ func tes_alur() -> void:
 		return
 	periksa(Bab2Story.kewalahan_selesai, "cerita: pertarungan pembuka selesai")
 	await _baca_dialog("dimarahi", 20.0)
-	periksa(_pernah("memaksakan diri begitu"), "dialog: Felix memarahi Bara")
+	periksa(_pernah("maksa banget, berujung malah bikin kita repot"), "dialog: Felix memarahi Bara")
 	periksa(_pernah("kapal ini jadi rusak"), "dialog: Reyhan soal kapal rusak")
 	periksa(_pernah("jangan bertengkar"), "dialog: Haikal melerai")
-	periksa(_pernah("perbaiki dulu bagian kapal"), "dialog: Haikal menyuruh benahi kapal")
+	periksa(_pernah("benerin bagian kapal yang rusak"), "dialog: Haikal menyuruh benahi kapal")
 	periksa(_pernah("cara merakit senjata"), "dialog: Haikal menyebut Felix mengajari merakit")
 	await _tunggu(0.5)
 	periksa(lorong.player.can_move, "pemain bisa jalan setelah dimarahi")
@@ -325,7 +325,7 @@ func tes_alur() -> void:
 
 	# Pengumuman pusat + briefing.
 	await _baca_sampai_scene("briefing", "BosBab2", 60.0)
-	periksa(_pernah("menyelidiki area tempat cakra baskara"), "dialog: perintah menyelidiki")
+	periksa(_pernah("menyelidiki area di mana tim 1 dan 5"), "dialog: perintah menyelidiki")
 	periksa(_pernah("kita harus kembali"), "dialog: Haikal 'kita harus kembali'")
 	periksa(_pernah("Siap captain"), "dialog: semua 'Siap captain!'")
 
@@ -386,12 +386,12 @@ func tes_alur() -> void:
 	await _tunggu(2.5)
 	await _jepret("11_luar_angkasa")
 	await _baca_sampai_scene("penutup", "MainMenuAwal", 60.0)
-	periksa(_pernah("untung kamu tidak apa-apa"), "dialog: Haikal menegur Bara")
+	periksa(_pernah("untung aja kamu ga kenapa-napa"), "dialog: Haikal menegur Bara")
 	periksa(_pernah("kapalnya makin parah"), "dialog: Reyhan 'kapale makin parah'")
 	periksa(_pernah("nggak bermaksud begitu"), "dialog: Bara minta maaf")
 	periksa(_pernah("habis ada urusan dipusat") or _pernah("habis ada urusan di pusat"),
 		"dialog: Felix datang terlambat")
-	periksa(_pernah("sudah aman kok"), "dialog: Bara 'udah aman kok ini'")
+	periksa(_pernah("udah aman kok ini"), "dialog: Bara 'udah aman kok ini'")
 	var menu := await _tunggu_scene("MainMenuAwal", 25.0)
 	periksa(menu != null, "kembali ke main menu setelah Bab 2 tamat")
 	periksa(GameSave.muat().get("beat") == Bab2.TAMAT, "titik simpan: bab 2 tamat")

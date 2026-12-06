@@ -89,14 +89,14 @@ func _dimarahi() -> void:
 	var dialog := Bab1Fx.dialog(self)
 	await dialog.play([
 		ShipChars.line(ShipChars.FELIX,
-			"Bar, kenapa kamu memaksakan diri begitu? Akhirnya kita juga yang repot."),
+			"Bar! Kamu ngapain sih, maksa banget, berujung malah bikin kita repot."),
 		ShipChars.line(ShipChars.REYHAN,
 			"Gara-gara itu kapal ini jadi rusak, Bar. Lain kali jangan gegabah, ya."),
 		ShipChars.line(ShipChars.BARA, "...", {"thought": true}),
 		ShipChars.line(ShipChars.HAIKAL,
 			"Sudah, sudah. Jangan bertengkar."),
 		ShipChars.line(ShipChars.HAIKAL,
-			"Bara, perbaiki dulu bagian kapal yang rusak, lalu ke bengkel. Felix akan mengajarimu cara merakit senjata dan kemampuan WAHANA."),
+			"Bara, sana kamu benerin bagian kapal yang rusak, habis itu pergi ke bengkel. Felix mau memberitahumu cara merakit senjata dan kemampuan WAHANA."),
 		ShipChars.line(ShipChars.BARA, "...siap, Capt."),
 	])
 	dialog.queue_free()

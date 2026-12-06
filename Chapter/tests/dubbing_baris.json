@@ -1,0 +1,914 @@
+[
+ {
+  "nama": "HAIKAL",
+  "teks": "Semuanya! Kita disuruh menyelidiki area di mana tim 1 dan 5 telah dihancurkan.",
+  "ogg": "bab2_bengkel_19_haikal",
+  "asal": "BengkelBab2.gd:227"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Kalau ada yang berbahaya, kita harus kembali. Ini perintah. Pulanglah dengan selamat.",
+  "ogg": "bab2_bengkel_20_haikal",
+  "asal": "BengkelBab2.gd:229"
+ },
+ {
+  "nama": "HAIKAL (radio)",
+  "teks": "BARA! Mundur sekarang, kami tembak dari kapal!",
+  "ogg": "bab2_kewalahan_09_haikal",
+  "asal": "KewalahanBab2.gd:115"
+ },
+ {
+  "nama": "HAIKAL (radio)",
+  "teks": "CUKUP, BARA! Felix, Reyhan — turun sekarang.",
+  "ogg": "bab2_kewalahan_12_haikal",
+  "asal": "KewalahanBab2.gd:189"
+ },
+ {
+  "nama": "HAIKAL (radio)",
+  "teks": "Semua kembali ke kapal. SEKARANG.",
+  "ogg": "bab2_kewalahan_16_haikal",
+  "asal": "KewalahanBab2.gd:275"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Tekanan kabin normal lagi. Kerja bagus, Bar.",
+  "ogg": "bab2_lorong_06_haikal",
+  "asal": "LorongBab2.gd:222"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Sekarang ke bengkel, ya. Felix sudah menunggu.",
+  "ogg": "bab2_lorong_07_haikal",
+  "asal": "LorongBab2.gd:223"
+ },
+ {
+  "nama": "ROIYAN (radio)",
+  "teks": "Bara... dengar aku baik-baik. Benih Loraspirant yang asli tetap ada di dalam kapsul kapal besarmu. Aku sudah menyiapkan satu portal raksasa tepat di depan haluan Wijayakusuma menuju koordinat abstrak. Begitu portalnya terbuka penuh, langsung tancap gas masuk ke sana. Jangan pernah menoleh ke belakang.",
+  "ogg": "bab4_portal_01_roiyan",
+  "asal": "PortalBab4.gd:97"
+ },
+ {
+  "nama": "ROIYAN (radio)",
+  "teks": "Aku ini peneliti benih, Bara. Aku nggak bisa bertarung kayak kamu, Kapten Haikal, atau Reyhan. Tapi setidaknya... aku masih bisa menipu monster itu. Biar aku yang bawa umpannya keluar.",
+  "ogg": "bab4_portal_03_roiyan",
+  "asal": "PortalBab4.gd:99"
+ },
+ {
+  "nama": "REYHAN",
+  "teks": "BAR, MENYINGKIRLAH!",
+  "ogg": "bar_menyingkirlah_rehan",
+  "asal": "PerangBab1.gd:80"
+ },
+ {
+  "nama": "REYHAN",
+  "teks": "Masih tidur aja! Ventilasi kapal udah kotor dan berdebu, tuh. Bersihin sana!",
+  "ogg": "rehan_ventilasi_kapal_bersihin",
+  "asal": "KamarBab1.gd:150"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Tapi, Capt... aku hanya menguasai dasarnya. Aku belum mahir.",
+  "ogg": "voice_261206_200349",
+  "asal": "BengkelBab1.gd:234"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Siap, dimengerti, Kapten!",
+  "ogg": "voice_261206_200407",
+  "asal": "BengkelBab1.gd:238"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Sama seperti di mimpi tadi...",
+  "ogg": "voice_261206_200415",
+  "asal": "PerangBab1.gd:61"
+ },
+ {
+  "nama": "BARA",
+  "teks": "KAMU SIAPA?!",
+  "ogg": "voice_261206_200518",
+  "asal": "AnjunganBab3.gd:244"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Jadi selama ini ada orang di lab bawah... dan aku nggak tau...",
+  "ogg": "voice_261206_200529",
+  "asal": "AnjunganBab3.gd:251"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Kapten, izinkan aku berkorban untuk menebus kesalahanku. Kalian kaburlah!",
+  "ogg": "voice_261206_200614",
+  "asal": "BosBab3.gd:118"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Kapten, MINGGIR! Dia ngincer kapal!",
+  "ogg": "voice_261206_200644",
+  "asal": "BosBab3.gd:302"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Reyhan, jangan!",
+  "ogg": "voice_261206_200739",
+  "asal": "PengorbananBab3.gd:140"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Benih Loraspirant sudah aku kunci di kapsul cadangan. Tapi sistem navigasi kita terus mengirim sinyal keluar sejak ledakan tadi... Siapa yang menyalakan pemancar jarak jauh?",
+  "ogg": "voice_261206_201011",
+  "asal": "AnjunganBab4.gd:276"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Kalau Kalpataru sudah hancur... berarti benih Loraspirant ini satu-satunya harapan yang tersisa di alam semesta untuk menumbuhkan Kalpataru kembali.",
+  "ogg": "voice_261206_201300",
+  "asal": "KehancuranBab4.gd:122"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Roiyan, aktifkan seluruh perisai cadangan kapal. Aku tidak akan membiarkan dia mengambil benih ini.",
+  "ogg": "voice_261206_201353",
+  "asal": "KehancuranBab4.gd:133"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Roiyan?! Apa yang kamu lakukan di dalam pesawat evakuasi kecil itu?! Keluar sekarang!",
+  "ogg": "voice_261206_201409",
+  "asal": "PortalBab4.gd:98"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Reyhan... Kapten Haikal... Roiyan... semuanya sudah pergi. Planet Kalpataru memang sudah hancur, tapi selama benih Loraspirant ini masih hidup di tanganku... Kalpataru belum benar-benar mati. Aku akan menjaganya di sini, sampai tiba waktunya dunia kita bangkit kembali.",
+  "ogg": "voice_261206_201433",
+  "asal": "EpilogBab4.gd:163"
+ },
+ {
+  "nama": "FELIX",
+  "teks": "Terlambat. Sinyalnya sudah terkirim penuh.",
+  "ogg": "voice_261206_201737",
+  "asal": "AnjunganBab4.gd:287"
+ },
+ {
+  "nama": "FELIX",
+  "teks": "Kalian pikir serangan dari awal sampai gugurnya Reyhan barusan cuma kebetulan? Setiap rute pelarian Wijayakusuma, setiap titik lemah lambung kapal... aku yang mengirim semuanya ke Batara Kala.",
+  "ogg": "voice_261206_201757",
+  "asal": "AnjunganBab4.gd:296"
+ },
+ {
+  "nama": "FELIX",
+  "teks": "Aku bukan pengkhianat. Aku memang mata-mata yang ditanam sejak awal. Tugas utamaku cuma dua: memastikan koordinat Planet Kalpataru bocor ke tangan Yang Mulia Amora, dan membawa pulang Benih Loraspirant yang tersisa di kapal ini.",
+  "ogg": "voice_261206_201827",
+  "asal": "AnjunganBab4.gd:298"
+ },
+ {
+  "nama": "FELIX (Gundam)",
+  "teks": "Percuma mengejarku dengan unit rusak itu, Kapten! Kamu tidak akan sanggup menahan seranganku!",
+  "ogg": "voice_261206_201853",
+  "asal": "DuelBab4.gd:133"
+ },
+ {
+  "nama": "FELIX (Gundam)",
+  "teks": "Kamu makin lambat, Kapten. Kapsul itu akan jadi milik Yang Mulia Amora!",
+  "ogg": "voice_261206_201906",
+  "asal": "DuelBab4.gd:152"
+ },
+ {
+  "nama": "FELIX (Gundam)",
+  "teks": "Satu tangan sudah hilang. Menyerahlah, Kapten!",
+  "ogg": "voice_261206_201918",
+  "asal": "DuelBab4.gd:170"
+ },
+ {
+  "nama": "FELIX (Gundam)",
+  "teks": "Yang Mulia Amora...!",
+  "ogg": "voice_261206_201928",
+  "asal": "DuelBab4.gd:912"
+ },
+ {
+  "nama": "FELIX",
+  "teks": "Alarm jarak dekat! Ada yang ngedeketin kapal kita, cepet banget!",
+  "ogg": "voice_261206_202016",
+  "asal": "AnjunganBab3.gd:324"
+ },
+ {
+  "nama": "FELIX (radio)",
+  "teks": "Pecahan asteroid dari depan. Tembak pake meriam haluan, atau hindarin!",
+  "ogg": "voice_261206_202027",
+  "asal": "PelarianBab3.gd:144"
+ },
+ {
+  "nama": "FELIX (radio)",
+  "teks": "Kita masuk tarikan gravitasi sektor berikutnya! Asteroidnya mulai jarang!",
+  "ogg": "voice_261206_202036",
+  "asal": "PelarianBab3.gd:559"
+ },
+ {
+  "nama": "FELIX (radio)",
+  "teks": "Mesin samping kita meledak! Kita nggak bisa kabur dari tarikan asteroid ini!",
+  "ogg": "voice_261206_202050",
+  "asal": "BosBab3.gd:105"
+ },
+ {
+  "nama": "FELIX (radio)",
+  "teks": "Dia ngumpulin energi! Itu... itu laser pemusnah!",
+  "ogg": "voice_261206_202326",
+  "asal": "BosBab3.gd:280"
+ },
+ {
+  "nama": "REYHAN",
+  "teks": "Dia bangkit lagi?! Kapal kita masih rusak, capt!",
+  "ogg": "voice_261206_202358",
+  "asal": "AnjunganBab3.gd:339"
+ },
+ {
+  "nama": "REYHAN (radio)",
+  "teks": "Kalo dia nyiapin terjangan, bakal ada GARIS MERAH mendatar. Itu jalurnya — naik atau turun dari situ!",
+  "ogg": "voice_261206_202451",
+  "asal": "PelarianBab3.gd:143"
+ },
+ {
+  "nama": "REYHAN (radio)",
+  "teks": "BAR! Lambungnya bolong! Tahan dulu, aku tambal dari dalam!",
+  "ogg": "voice_261206_202503",
+  "asal": "PelarianBab3.gd:529"
+ },
+ {
+  "nama": "REYHAN (radio)",
+  "teks": "Bar... situasinya jelek banget.",
+  "ogg": "voice_261206_202513",
+  "asal": "BosBab3.gd:106"
+ },
+ {
+  "nama": "FELIX",
+  "teks": "Bar, tolong ya. Sistem listrik di tangan WAHANA lagi bermasalah.",
+  "ogg": "bab1_bengkel_01_felix",
+  "asal": "BengkelBab1.gd:88"
+ },
+ {
+  "nama": "FELIX",
+  "teks": "Sekalian cek sirkuit kabel kakinya juga. Ada yang konslet.",
+  "ogg": "bab1_bengkel_02_felix",
+  "asal": "BengkelBab1.gd:90"
+ },
+ {
+  "nama": "FELIX",
+  "teks": "WAHANA itu War-Armor & Heavy Autonomous Neural Apparatus. Robot raksasa andalan kita.",
+  "ogg": "bab1_bengkel_03_felix",
+  "asal": "BengkelBab1.gd:92"
+ },
+ {
+  "nama": "FELIX",
+  "teks": "Kamu teknisinya, Bar. Kalau darurat, ya kamu sendiri yang harus mengendalikannya.",
+  "ogg": "bab1_bengkel_04_felix",
+  "asal": "BengkelBab1.gd:94"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Iya, iya. Aku periksa dan perbaiki sekarang.",
+  "ogg": "bab1_bengkel_05_bara",
+  "asal": "BengkelBab1.gd:96"
+ },
+ {
+  "nama": "FELIX",
+  "teks": "Oke, tenkyu Bar! Aku ada urusan sebentar, kabari kalau sudah beres.",
+  "ogg": "bab1_bengkel_06_felix",
+  "asal": "BengkelBab1.gd:97"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Bara, Felix sedang membersihkan Batara Kala di tempat lain yang lebih ramai. Kamu bersihkan yang di sekitar kapal. Ini darurat!",
+  "ogg": "bab1_bengkel_09_haikal",
+  "asal": "BengkelBab1.gd:232"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Aku percaya padamu, Bara. Aku dan Reyhan akan membantu dari kapal perang. Cukup lawan yang sulit dijangkau saja.",
+  "ogg": "bab1_bengkel_11_haikal",
+  "asal": "BengkelBab1.gd:236"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Iya, iya... aku bersihin sekarang.",
+  "ogg": "bab1_kamar_03_bara",
+  "asal": "KamarBab1.gd:152"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Hhh... mimpi tadi terasa nyata sekali.",
+  "ogg": "bab1_kamar_04_bara",
+  "asal": "KamarBab1.gd:154"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Aku Bara, teknisi tim Wijayakusuma. Tim ke-4 dari Korps Bathara Wisnu.",
+  "ogg": "bab1_kamar_05_bara",
+  "asal": "KamarBab1.gd:156"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Korps kami dibentuk untuk menyelamatkan Kalpataru, pohon kehidupan abadi yang terus memberi kehidupan baru.",
+  "ogg": "bab1_kamar_06_bara",
+  "asal": "KamarBab1.gd:158"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Tapi sekarang planet itu mendekati kehancuran...",
+  "ogg": "bab1_kamar_07_bara",
+  "asal": "KamarBab1.gd:161"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Karena itu tugas kami menjaga benihnya. Supaya kalau Kalpataru runtuh, kehidupan bisa tumbuh lagi.",
+  "ogg": "bab1_kamar_08_bara",
+  "asal": "KamarBab1.gd:163"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Bara, kamu dipanggil Felix untuk ke bengkel sekarang.",
+  "ogg": "bab1_lorong_01_haikal",
+  "asal": "LorongBab1.gd:79"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Oh ya, tim Garuda Yaksa masih mengintai di luar sana. Sampai mereka kembali, kita yang menjaga rumah.",
+  "ogg": "bab1_lorong_02_haikal",
+  "asal": "LorongBab1.gd:80"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Ingat, Bara. Kita tim yang menjaga masa depan Kalpataru. Kita tidak boleh tumbang.",
+  "ogg": "bab1_lorong_03_haikal",
+  "asal": "LorongBab1.gd:82"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Okeee, siap capt!",
+  "ogg": "bab1_lorong_04_bara",
+  "asal": "LorongBab1.gd:84"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Aku tak akan kalah dari kalian..",
+  "ogg": "bab1_mimpi_01_bara",
+  "asal": "MimpiBab1.gd:42"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Kerja bagus, Bara. Hanya saja... Garuda Yaksa belum juga menjawab panggilan kita.",
+  "ogg": "bab1_penutup_03_haikal",
+  "asal": "PenutupBab1.gd:103"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Bara, mundur! Bantuan segera datang!",
+  "ogg": "bab1_perang_04_haikal",
+  "asal": "PerangBab1.gd:132"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Mimpi apa aku barusan... Masa Kalpataru bakal jadi separah itu?",
+  "ogg": "bab1_ventilasi_01_bara",
+  "asal": "VentilasiBab1.gd:55"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Nggak mungkin, lah. Pasti cuma mimpi.",
+  "ogg": "bab1_ventilasi_02_bara",
+  "asal": "VentilasiBab1.gd:58"
+ },
+ {
+  "nama": "FELIX",
+  "teks": "Nah, sudah datang. Lambungnya sudah beres?",
+  "ogg": "bab2_bengkel_01_felix",
+  "asal": "BengkelBab2.gd:83"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Sudah, Lix. Maaf ya soal tadi...",
+  "ogg": "bab2_bengkel_02_bara",
+  "asal": "BengkelBab2.gd:84"
+ },
+ {
+  "nama": "FELIX",
+  "teks": "Sudahlah, yang penting kamu belajar. Tadi kamu kewalahan karena WAHANA cuma bertangan kosong.",
+  "ogg": "bab2_bengkel_03_felix",
+  "asal": "BengkelBab2.gd:85"
+ },
+ {
+  "nama": "FELIX",
+  "teks": "WAHANA bisa pakai SENJATA. Senjata dirakit dari bagian-bagian, dan tiap senjata memberi kemampuan baru.",
+  "ogg": "bab2_bengkel_04_felix",
+  "asal": "BengkelBab2.gd:87"
+ },
+ {
+  "nama": "FELIX",
+  "teks": "Kalau sudah jadi, pasang senjatanya lewat TAS (tombol I). Tombol kiri atau kanan, tergantung senjatanya.",
+  "ogg": "bab2_bengkel_06_felix",
+  "asal": "BengkelBab2.gd:91"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Oke, aku coba!",
+  "ogg": "bab2_bengkel_07_bara",
+  "asal": "BengkelBab2.gd:93"
+ },
+ {
+  "nama": "FELIX",
+  "teks": "Mantap, Bar! Rapi juga rakitanmu.",
+  "ogg": "bab2_bengkel_13_felix",
+  "asal": "BengkelBab2.gd:150"
+ },
+ {
+  "nama": "FELIX",
+  "teks": "Jangan lupa pasang dari TAS ya, sebelum turun lagi.",
+  "ogg": "bab2_bengkel_14_felix",
+  "asal": "BengkelBab2.gd:151"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Balok berwarna... ini yang dibilang pusat?",
+  "ogg": "bab2_bos_01_bara",
+  "asal": "BosBab2.gd:98"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Captain, objek telah ditemukan, menunggu perintah.",
+  "ogg": "bab2_bos_02_bara",
+  "asal": "BosBab2.gd:99"
+ },
+ {
+  "nama": "HAIKAL (radio)",
+  "teks": "Felix dan Reyhan akan segera menuju lokasi, jangan mengambil tindakan sendirian.",
+  "ogg": "bab2_bos_03_haikal",
+  "asal": "BosBab2.gd:100"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Captain, objek menyerang saya!",
+  "ogg": "bab2_bos_04_bara",
+  "asal": "BosBab2.gd:125"
+ },
+ {
+  "nama": "HAIKAL (radio)",
+  "teks": "Kembali! Kapal kita segera menyusul.",
+  "ogg": "bab2_bos_05_haikal",
+  "asal": "BosBab2.gd:126"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Tenang saja, Capt. Ini lawan yang mudah bagiku.",
+  "ogg": "bab2_bos_06_bara",
+  "asal": "BosBab2.gd:127"
+ },
+ {
+  "nama": "HAIKAL (radio)",
+  "teks": "BARA! Segera kembali, ini perintah!",
+  "ogg": "bab2_bos_07_haikal",
+  "asal": "BosBab2.gd:128"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Maaf, Capt. Aku bisa sendiri.",
+  "ogg": "bab2_bos_08_bara",
+  "asal": "BosBab2.gd:129"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Han... makasih, ya.",
+  "ogg": "bab2_bos_10_bara",
+  "asal": "BosBab2.gd:243"
+ },
+ {
+  "nama": "HAIKAL (radio)",
+  "teks": "BARA! Bertahan, kami hampir sampai!",
+  "ogg": "bab2_bos_12_haikal",
+  "asal": "BosBab2.gd:328"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Dua musuh baru... yang hijau itu menyembuhkan kawannya?",
+  "ogg": "bab2_kewalahan_01_bara",
+  "asal": "KewalahanBab2.gd:150"
+ },
+ {
+  "nama": "REYHAN (radio)",
+  "teks": "Bar, itu Dukun! Kalahkan dukunnya dulu, baru yang lain!",
+  "ogg": "bab2_kewalahan_02_reyhan",
+  "asal": "KewalahanBab2.gd:152"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Nggak perlu, Capt! Aku masih bisa!",
+  "ogg": "bab2_kewalahan_04_bara",
+  "asal": "KewalahanBab2.gd:157"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Sedikit lagi! Aku bisa, Han!",
+  "ogg": "bab2_kewalahan_06_bara",
+  "asal": "KewalahanBab2.gd:162"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Kok... nggak habis-habis?",
+  "ogg": "bab2_kewalahan_08_bara",
+  "asal": "KewalahanBab2.gd:167"
+ },
+ {
+  "nama": "REYHAN (radio)",
+  "teks": "Bar, kamu hampir mati! Ngeyel banget sih!",
+  "ogg": "bab2_kewalahan_10_reyhan",
+  "asal": "KewalahanBab2.gd:117"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Haa... haa... masih... ada lagi?",
+  "ogg": "bab2_kewalahan_11_bara",
+  "asal": "KewalahanBab2.gd:188"
+ },
+ {
+  "nama": "FELIX (radio)",
+  "teks": "Sisanya aku yang urus. Bar, jangan gerak dulu.",
+  "ogg": "bab2_kewalahan_13_felix",
+  "asal": "KewalahanBab2.gd:200"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Aku... bisa sendiri, kok.",
+  "ogg": "bab2_kewalahan_14_bara",
+  "asal": "KewalahanBab2.gd:201"
+ },
+ {
+  "nama": "REYHAN (radio)",
+  "teks": "KAPAL KENA! Lambung sektor 3 bocor!",
+  "ogg": "bab2_kewalahan_15_reyhan",
+  "asal": "KewalahanBab2.gd:274"
+ },
+ {
+  "nama": "FELIX",
+  "teks": "Bar! Kamu ngapain sih, maksa banget, berujung malah bikin kita repot.",
+  "ogg": "bab2_lorong_01_felix",
+  "asal": "LorongBab2.gd:91"
+ },
+ {
+  "nama": "REYHAN",
+  "teks": "Gara-gara itu kapal ini jadi rusak, Bar. Lain kali jangan gegabah, ya.",
+  "ogg": "bab2_lorong_02_reyhan",
+  "asal": "LorongBab2.gd:93"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Bar, kamu ngapain sih! Maksa banget, untung aja kamu ga kenapa-napa.",
+  "ogg": "bab2_penutup_01_haikal",
+  "asal": "PenutupBab2.gd:66"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Maaf ya, teman-teman. Aku nggak bermaksud begitu.",
+  "ogg": "bab2_penutup_03_bara",
+  "asal": "PenutupBab2.gd:68"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Felix mana, ya? Kok tidak kelihatan.",
+  "ogg": "bab2_penutup_05_haikal",
+  "asal": "PenutupBab2.gd:70"
+ },
+ {
+  "nama": "FELIX",
+  "teks": "Hai semuanya, maaf ya. Aku habis ada urusan di pusat tadi.",
+  "ogg": "bab2_penutup_06_felix",
+  "asal": "PenutupBab2.gd:71"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Ah iya, gapapa, udah aman kok ini.",
+  "ogg": "bab2_penutup_07_bara",
+  "asal": "PenutupBab2.gd:72"
+ },
+ {
+  "nama": "ROIYAN",
+  "teks": "I-iya... aku Roiyan... aku peneliti benih... aku adalah peneliti ternama terkait benih dan juga monster luar angkasa, Batara Kala... aku dari awal ada di lab aja. Maaf ya aku baru keluar sekarang... lab aku hancur kena serangan tadi...",
+  "ogg": "bab3_07_roiyan",
+  "asal": "AnjunganBab3.gd:249"
+ },
+ {
+  "nama": "ROIYAN",
+  "teks": "Iya... Kapten Haikal yang nyuruh aku diam di bawah biar benihnya aman. Kapten bilang, 'Kalo kita semua mati di atas, minimal benihnya masih ada di bawah'.",
+  "ogg": "bab3_10_roiyan",
+  "asal": "AnjunganBab3.gd:252"
+ },
+ {
+  "nama": "ROIYAN",
+  "teks": "Nggak... aku cuma pengen kamu tau aja kalo benih ini lebih penting dari kita semua.",
+  "ogg": "bab3_12_roiyan",
+  "asal": "AnjunganBab3.gd:271"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "SIAPA ITU?!",
+  "ogg": "bab3_anjungan_01_haikal",
+  "asal": "AnjunganBab3.gd:233"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Oh... Bara, Felix, kenalin. Ini Roiyan.",
+  "ogg": "bab3_anjungan_04_haikal",
+  "asal": "AnjunganBab3.gd:245"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Roiyan tuh kru ke-5 kita. Dari awal dia emang jarang kelihatan. Dia diam di lab bawah kapal buat ngurusin benih Loraspirant. Makanya kalian nggak pernah liat dia.",
+  "ogg": "bab3_anjungan_06_haikal",
+  "asal": "AnjunganBab3.gd:247"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Radar belakang... sinyalnya gede banget...",
+  "ogg": "bab3_anjungan_14_haikal",
+  "asal": "AnjunganBab3.gd:325"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Semua dengerin! BATARA KALA ngejar kita dari belakang!",
+  "ogg": "bab3_anjungan_15_haikal",
+  "asal": "AnjunganBab3.gd:338"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Kita nggak bisa ngelawan dia sekarang. Kita kabur lewat sabuk asteroid!",
+  "ogg": "bab3_anjungan_17_haikal",
+  "asal": "AnjunganBab3.gd:340"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Bara, kamu pegang kemudi darurat. Roiyan, balik ke bawah, amankan dirimu!",
+  "ogg": "bab3_anjungan_18_haikal",
+  "asal": "AnjunganBab3.gd:341"
+ },
+ {
+  "nama": "HAIKAL (radio)",
+  "teks": "Jangan, Bara!!",
+  "ogg": "bab3_bos_05_haikal",
+  "asal": "BosBab3.gd:119"
+ },
+ {
+  "nama": "HAIKAL (radio)",
+  "teks": "Sasarannya KAPAL! Semua bersiap!",
+  "ogg": "bab3_bos_08_haikal",
+  "asal": "BosBab3.gd:281"
+ },
+ {
+  "nama": "HAIKAL (radio)",
+  "teks": "Mesin kita mati, Bar! Kita nggak bisa gerak!",
+  "ogg": "bab3_bos_10_haikal",
+  "asal": "BosBab3.gd:303"
+ },
+ {
+  "nama": "HAIKAL (radio)",
+  "teks": "BARA! Bertahan! Jangan mati di sana!",
+  "ogg": "bab3_bos_11_haikal",
+  "asal": "BosBab3.gd:357"
+ },
+ {
+  "nama": "HAIKAL (radio)",
+  "teks": "Bara... kamu nggak apa-apa?",
+  "ogg": "bab3_epilog_02_haikal",
+  "asal": "EpilogBab3.gd:87"
+ },
+ {
+  "nama": "HAIKAL (radio)",
+  "teks": "Bara, gas terus! Jangan biarin dia nyusul kita!",
+  "ogg": "bab3_pelarian_01_haikal",
+  "asal": "PelarianBab3.gd:142"
+ },
+ {
+  "nama": "HAIKAL (radio)",
+  "teks": "Bertahan 90 detik sampai kita masuk tarikan gravitasi sektor berikutnya!",
+  "ogg": "bab3_pelarian_04_haikal",
+  "asal": "PelarianBab3.gd:145"
+ },
+ {
+  "nama": "HAIKAL (radio)",
+  "teks": "Bara, bertahan! Sektor berikutnya udah deket!",
+  "ogg": "bab3_pelarian_06_haikal",
+  "asal": "PelarianBab3.gd:530"
+ },
+ {
+  "nama": "HAIKAL (radio)",
+  "teks": "Bagus, Bar. Tapi Batara Kala masih di belakang kita...",
+  "ogg": "bab3_pelarian_08_haikal",
+  "asal": "PelarianBab3.gd:560"
+ },
+ {
+  "nama": "HAIKAL (radio)",
+  "teks": "Reyhan, kembali! Ini perintah, jangan mengorbankan diri!",
+  "ogg": "bab3_pengorbanan_05_haikal",
+  "asal": "PengorbananBab3.gd:141"
+ },
+ {
+  "nama": "ROIYAN",
+  "teks": "Tunggu... frekuensi gelombang ini... Ini bukan kode armada Wijayakusuma! Ini gelombang pemandu milik kawanan Batara Kala!",
+  "ogg": "bab4_03_roiyan",
+  "asal": "AnjunganBab4.gd:286"
+ },
+ {
+  "nama": "ROIYAN",
+  "teks": "Kapten Haikal... gugur... dan Felix... dia berhasil kabur...",
+  "ogg": "bab4_11_roiyan",
+  "asal": "DuelBab4.gd:191"
+ },
+ {
+  "nama": "ROIYAN",
+  "teks": "Tidak... tidak mungkin... Koordinat yang dibocorkan Felix... Planet Kalpataru... hancur... semuanya musnah dalam sekejap...",
+  "ogg": "bab4_kehancuran_01_roiyan",
+  "asal": "KehancuranBab4.gd:121"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Pemancar itu tidak rusak, Bara. Ada yang sengaja membukanya secara manual dari dalam anjungan ini.",
+  "ogg": "bab4_anjungan_02_haikal",
+  "asal": "AnjunganBab4.gd:277"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Jadi selama ini... pengkhianat di dalam kapal kita sendiri adalah kamu, Felix?!",
+  "ogg": "bab4_anjungan_07_haikal",
+  "asal": "AnjunganBab4.gd:297"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "FELIX!! Dia menuju hanggar! Dia mau membajak Gundam!",
+  "ogg": "bab4_anjungan_09_haikal",
+  "asal": "AnjunganBab4.gd:332"
+ },
+ {
+  "nama": "HAIKAL (Gundam)",
+  "teks": "Bara, Roiyan, kunci anjungan dan amankan Benih Loraspirant! Urusan pengkhianat ini biar aku yang selesaikan di luar!",
+  "ogg": "bab4_duel_01_haikal",
+  "asal": "DuelBab4.gd:125"
+ },
+ {
+  "nama": "HAIKAL (Gundam)",
+  "teks": "Selama aku masih bernapas, kamu tidak akan menyentuhnya!",
+  "ogg": "bab4_duel_04_haikal",
+  "asal": "DuelBab4.gd:153"
+ },
+ {
+  "nama": "HAIKAL (Gundam)",
+  "teks": "Satu tangan... masih cukup untuk menghajarmu.",
+  "ogg": "bab4_duel_06_haikal",
+  "asal": "DuelBab4.gd:171"
+ },
+ {
+  "nama": "HAIKAL (Gundam)",
+  "teks": "Tangan dan kakiku boleh hilang... tapi kamu tidak akan lewat!",
+  "ogg": "bab4_duel_07_haikal",
+  "asal": "DuelBab4.gd:179"
+ },
+ {
+  "nama": "HAIKAL (radio)",
+  "teks": "Jaga... benihnya... Bara... jangan biarkan... Kalpataru... mati...",
+  "ogg": "bab4_duel_10_haikal",
+  "asal": "DuelBab4.gd:190"
+ },
+ {
+  "nama": "HAIKAL (radio)",
+  "teks": "Bara, jumlahnya nambah terus. Mundur, biar kami bantu.",
+  "ogg": "bab2_kewalahan_03_haikal",
+  "asal": "KewalahanBab2.gd:156"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Bara, sana kamu benerin bagian kapal yang rusak, habis itu pergi ke bengkel. Felix mau memberitahumu cara merakit senjata dan kemampuan WAHANA.",
+  "ogg": "bab2_lorong_04_haikal",
+  "asal": "LorongBab2.gd:98"
+ },
+ {
+  "nama": "FELIX",
+  "teks": "Di meja kerja ada cetak birunya. Pasang bagiannya SESUAI NOMOR, terus kunci satu-satu. Salah urut bisa nyetrum, ya.",
+  "ogg": "bab2_bengkel_05_felix",
+  "asal": "BengkelBab2.gd:89"
+ },
+ {
+  "nama": "REYHAN (radio)",
+  "teks": "Bar, mundur! Kemampuanmu belum cukup!",
+  "ogg": "bab2_kewalahan_05_reyhan",
+  "asal": "KewalahanBab2.gd:161"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Tangan ku... udah mulai berat.",
+  "ogg": "bab2_kewalahan_07_bara",
+  "asal": "KewalahanBab2.gd:163"
+ },
+ {
+  "nama": "BARA",
+  "teks": "...aku cuma pengen bantu.",
+  "ogg": "bab2_kewalahan_17_bara",
+  "asal": "KewalahanBab2.gd:276"
+ },
+ {
+  "nama": "HAIKAL",
+  "teks": "Yaudah iya gapapa, jangan diulang lagi, jadikan pembelajaran.",
+  "ogg": "bab2_penutup_04_haikal",
+  "asal": "PenutupBab2.gd:69"
+ },
+ {
+  "nama": "REYHAN",
+  "teks": "BAR! BANGUN BAR!",
+  "ogg": "bar_bangun_bar_rehan_ch_01",
+  "asal": "KamarKru.gd:117"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Fokus, Bara. Mulai dari dasar.",
+  "ogg": "voice_261206_200421",
+  "asal": "PerangBab1.gd:62"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Roiyan... kamu kenapa ngomong kayak mau pergi?",
+  "ogg": "voice_261206_200540",
+  "asal": "AnjunganBab3.gd:270"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Benihnya aman di kompartemen setelan.",
+  "ogg": "voice_261206_200608",
+  "asal": "BosBab3.gd:117"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Maaf, capt.",
+  "ogg": "voice_261206_200632",
+  "asal": "BosBab3.gd:120"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Objek sekunder? Itu... itu kapal kargo Reyhan!",
+  "ogg": "voice_261206_200710",
+  "asal": "PengorbananBab3.gd:127"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Napasku... berat. Tenagaku habis.",
+  "ogg": "voice_261206_200702",
+  "asal": "PengorbananBab3.gd:115"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Aku... aku ke anjungan dulu, capt.",
+  "ogg": "voice_261206_200824",
+  "asal": "EpilogBab3.gd:88"
+ },
+ {
+  "nama": "BARA",
+  "teks": "...sunyi sekali.",
+  "ogg": "voice_261206_200814",
+  "asal": "EpilogBab3.gd:86"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Jaket Reyhan... masih hangat.",
+  "ogg": "voice_261206_200850",
+  "asal": "EpilogBab3.gd:143"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Felix?! Apa maksud kamu?!",
+  "ogg": "voice_261206_201037",
+  "asal": "AnjunganBab4.gd:295"
+ },
+ {
+  "nama": "FELIX",
+  "teks": "Roiyan?",
+  "ogg": "voice_261206_201958",
+  "asal": "AnjunganBab3.gd:246"
+ },
+ {
+  "nama": "REYHAN (radio)",
+  "teks": "Bara, minggir!",
+  "ogg": "voice_261206_202528",
+  "asal": "PengorbananBab3.gd:139"
+ },
+ {
+  "nama": "REYHAN",
+  "teks": "Titip Wijayakusuma, ya.",
+  "ogg": "voice_261206_202605",
+  "asal": "PengorbananBab3.gd:299"
+ },
+ {
+  "nama": "BARA",
+  "teks": "Siap, capt!",
+  "ogg": "bab2_lorong_05_bara",
+  "asal": "AnjunganBab3.gd:342"
+ },
+ {
+  "nama": "ROIYAN",
+  "teks": "E-eh... maaf... aku... aku baru keluar...",
+  "ogg": "bab3_02_roiyan",
+  "asal": "AnjunganBab3.gd:243"
+ }
+]

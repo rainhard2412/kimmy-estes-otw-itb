@@ -71,12 +71,23 @@ func _label(text: String, font_size: int, color := Color.WHITE, font: Font = nul
 
 
 ## Poppins dengan jarak antarhuruf opsional (untuk judul yang lebih berwibawa).
+## Dimuat langsung dari asset/Font/Poppins/, bukan lewat Bab1Font: Bab1Font
+## sekarang meneruskan ke font dialog (Inter), sedangkan peringatan dan nama
+## studio memang harus tetap Poppins.
 ## null kalau file fontnya belum ada — label jatuh ke font bawaan.
+const POPPINS_FILE := {
+	"regular": "res://asset/Font/Poppins/Poppins-Regular.ttf",
+	"medium": "res://asset/Font/Poppins/Poppins-Medium.ttf",
+	"bold": "res://asset/Font/Poppins/Poppins-Bold.ttf",
+}
+
+
 func _poppins(berat := "regular", spacing := 0) -> Font:
-	var f := Bab1Font.font(berat)
-	if f == null:
+	var path: String = POPPINS_FILE.get(berat, POPPINS_FILE["regular"])
+	if not ResourceLoader.exists(path):
 		return null
-	if spacing == 0:
+	var f := load(path) as Font
+	if f == null or spacing == 0:
 		return f
 	var fv := FontVariation.new()
 	fv.base_font = f

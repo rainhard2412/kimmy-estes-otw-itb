@@ -40,6 +40,12 @@ const TAHAN_TARGET := 0.6
 ## Jarak gerak yang dihitung "sprint" (px) di langkah SPRINT.
 const SPRINT_JARAK := 90.0
 
+## Kartu petunjuk (pojok kiri-atas layar 320x180).
+const LEBAR_KARTU := 128.0
+const JUMLAH_LANGKAH := 5
+const BG_KARTU := Color(0.04, 0.06, 0.13, 0.9)
+const TEPI_KARTU := Color(0.4, 0.43, 0.6)
+
 var arena: BattleArena = null
 var langkah := Langkah.BIDIK
 var aktif := false
@@ -51,6 +57,8 @@ var _teks: Label
 var _kunci: Label
 var _tombol_aim: Button
 var _tombol_lanjut: Button
+var _kunci_box: PanelContainer
+var _pips: Control
 
 var _pukul := 0
 var _tahan_t := 0.0
@@ -92,6 +100,9 @@ func _exit_tree() -> void:
 
 # ------------------------------------------------------------------ panel
 
+## Kartu petunjuk kecil di pojok KIRI-ATAS (di bawah panel gelombang), supaya
+## tengah layar bebas untuk bertarung dan slot skill / petunjuk bawaan arena di
+## bawah tidak tertutup. Digambar lewat StyleBox, tanpa aset gambar.
 func _bangun_panel() -> void:
 	_layer = CanvasLayer.new()
 	_layer.layer = 14
@@ -102,38 +113,68 @@ func _bangun_panel() -> void:
 	GameFont.pasang(root)
 	_layer.add_child(root)
 
+	# Menempel di pojok kiri-atas, tumbuh ke BAWAH kalau teksnya panjang.
 	_panel = PanelContainer.new()
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_panel.custom_minimum_size = Vector2(226, 0)
-	_panel.position = Vector2(-113, 24)
-	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.05, 0.11, 0.93)
-	sb.border_color = Color(0.45, 0.85, 1.0, 0.9)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(3)
-	sb.set_content_margin_all(5)
-	sb.shadow_color = Color(0, 0, 0, 0.55)
-	sb.shadow_size = 4
-	_panel.add_theme_stylebox_override("panel", sb)
+	_panel.anchor_left = 0.0
+	_panel.anchor_right = 0.0
+	_panel.anchor_top = 0.0
+	_panel.anchor_bottom = 0.0
+	_panel.offset_left = 7.0
+	_panel.offset_right = 7.0 + LEBAR_KARTU
+	_panel.offset_top = 24.0
+	_panel.offset_bottom = 24.0
+	_panel.grow_vertical = Control.GROW_DIRECTION_END
+	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_theme_stylebox_override("panel", _gaya(BG_KARTU, TEPI_KARTU, 3, 4.0, true))
 	root.add_child(_panel)
+
+	var luar := HBoxContainer.new()
+	luar.add_theme_constant_override("separation", 4)
+	_panel.add_child(luar)
+	# Garis aksen emas di tepi kiri kartu.
+	var aksen := ColorRect.new()
+	aksen.color = WARNA_JUDUL
+	aksen.custom_minimum_size = Vector2(1.5, 0)
+	aksen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	luar.add_child(aksen)
 
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 2)
-	_panel.add_child(v)
-	_judul = _label("", 8, WARNA_JUDUL, GameFont.judul("bold"))
-	v.add_child(_judul)
-	_teks = _label("", 7, WARNA_TEKS, GameFont.ui("medium"))
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	luar.add_child(v)
+
+	# Baris atas: nama langkah (kiri) + titik kemajuan 5 langkah (kanan).
+	var atas := HBoxContainer.new()
+	atas.add_theme_constant_override("separation", 4)
+	v.add_child(atas)
+	_judul = _label("", 7, WARNA_JUDUL, GameFont.judul("bold"))
+	_judul.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	atas.add_child(_judul)
+	_pips = Control.new()
+	_pips.custom_minimum_size = Vector2(JUMLAH_LANGKAH * 6.0 - 2.0, 6.0)
+	_pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pips.draw.connect(_gambar_pips)
+	atas.add_child(_pips)
+
+	_teks = _label("", 6, WARNA_TEKS, GameFont.ui("medium"))
 	_teks.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_teks.custom_minimum_size = Vector2(214, 0)
+	_teks.custom_minimum_size = Vector2(LEBAR_KARTU - 16.0, 0)
+	_teks.add_theme_constant_override("line_spacing", -2)
 	v.add_child(_teks)
-	_kunci = _label("", 9, WARNA_KUNCI, GameFont.ui("bold"))
+
+	# Petunjuk tombol: "keycap" kecil berbingkai hijau.
+	_kunci_box = PanelContainer.new()
+	_kunci_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_kunci_box.add_theme_stylebox_override("panel",
+		_gaya(Color(0.02, 0.1, 0.08, 0.85), Color(WARNA_KUNCI, 0.55), 2, 2.0))
+	v.add_child(_kunci_box)
+	_kunci = _label("", 7, WARNA_KUNCI, GameFont.ui("bold"))
 	_kunci.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(_kunci)
+	_kunci_box.add_child(_kunci)
 
 	var baris := HBoxContainer.new()
-	baris.alignment = BoxContainer.ALIGNMENT_CENTER
-	baris.add_theme_constant_override("separation", 4)
+	baris.add_theme_constant_override("separation", 3)
 	v.add_child(baris)
 	_tombol_aim = _tombol("")
 	_tombol_aim.pressed.connect(_ganti_aim)
@@ -142,6 +183,19 @@ func _bangun_panel() -> void:
 	_tombol_lanjut.pressed.connect(_lanjut_dari_bidik)
 	baris.add_child(_tombol_lanjut)
 	_panel.hide()
+
+
+func _gaya(bg: Color, tepi: Color, sudut: int, margin: float, bayangan := false) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = tepi
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(sudut)
+	sb.set_content_margin_all(margin)
+	if bayangan:
+		sb.shadow_color = Color(0, 0, 0, 0.5)
+		sb.shadow_size = 3
+	return sb
 
 
 func _label(t: String, ukuran: int, warna: Color, font: Font) -> Label:
@@ -159,19 +213,39 @@ func _tombol(t: String) -> Button:
 	var b := Button.new()
 	b.text = t
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(70, 12)
-	b.add_theme_font_size_override("font_size", 7)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size = Vector2(0, 11)
+	b.add_theme_font_size_override("font_size", 6)
 	var f := GameFont.ui("bold")
 	if f != null:
 		b.add_theme_font_override("font", f)
+	b.add_theme_color_override("font_color", WARNA_TEKS)
+	b.add_theme_color_override("font_hover_color", Color.WHITE)
+	b.add_theme_color_override("font_pressed_color", WARNA_JUDUL)
+	b.add_theme_stylebox_override("normal", _gaya(Color(0.1, 0.13, 0.24, 0.95), TEPI_KARTU, 2, 2.0))
+	b.add_theme_stylebox_override("hover", _gaya(Color(0.16, 0.2, 0.36, 1.0), WARNA_JUDUL, 2, 2.0))
+	b.add_theme_stylebox_override("pressed", _gaya(Color(0.07, 0.09, 0.18, 1.0), WARNA_JUDUL, 2, 2.0))
 	return b
+
+
+## Titik kemajuan: langkah selesai = emas redup, sekarang = emas terang, belum = gelap.
+func _gambar_pips() -> void:
+	var sekarang := int(langkah)
+	for i in JUMLAH_LANGKAH:
+		var c := Color(0.25, 0.29, 0.42)
+		if i < sekarang:
+			c = Color(WARNA_JUDUL, 0.55)
+		elif i == sekarang:
+			c = WARNA_JUDUL
+		_pips.draw_rect(Rect2(Vector2(i * 6.0, 1.0), Vector2(4.0, 3.0)), c)
 
 
 func _tampil(judul: String, teks: String, kunci := "") -> void:
 	_judul.text = judul
 	_teks.text = teks
 	_kunci.text = kunci
-	_kunci.visible = kunci != ""
+	_kunci_box.visible = kunci != ""
+	_pips.queue_redraw()
 	_panel.show()
 	_panel.modulate.a = 0.0
 	create_tween().tween_property(_panel, "modulate:a", 1.0, 0.2)
@@ -207,21 +281,21 @@ func _masuk(l: int) -> void:
 		Langkah.BIDIK:
 			# Dunia dibekukan sampai pemain memilih cara membidik.
 			_bekukan(true)
-			_tampil("TUTORIAL  1/5  -  MEMBIDIK",
-				"Serangan dasar bisa membidik OTOMATIS ke musuh terdekat. Matikan kalau kamu mau membidik sendiri dengan mouse. Bisa diubah lagi kapan saja lewat %s." % _tombol_teks(ArenaInput.CONTROLS))
+			_tampil("MEMBIDIK",
+				"Serangan dasar membidik OTOMATIS ke musuh terdekat. Matikan kalau mau membidik sendiri pakai mouse. Bisa diubah lagi lewat %s." % _tombol_teks(ArenaInput.CONTROLS))
 			_segarkan_aim()
 		Langkah.SERANG:
 			_bekukan(false)
 			_pukul = 0
 			_pernah_ada_musuh = false
-			_tampil("TUTORIAL  2/5  -  SERANG",
+			_tampil("SERANG",
 				"Pukul musuh sampai habis.",
 				"Tekan %s  (%d/%d)" % [_tombol_teks(ArenaInput.ATTACK), _pukul, PUKUL_TARGET])
 			arena._hud.show_hint("")
 		Langkah.TAHAN:
 			_tahan_t = 0.0
 			_musuh_beku = null
-			_tampil("TUTORIAL  3/5  -  PERISAI",
+			_tampil("PERISAI",
 				"Musuh akan menyerang. Saat waktu berhenti, nyalakan perisai!",
 				"")
 			# Musuh baru yang akan menyerang (pemain harus melihatnya dulu).
@@ -229,18 +303,18 @@ func _masuk(l: int) -> void:
 		Langkah.DASH:
 			_bekukan(false)
 			_sudah_dash = false
-			_tampil("TUTORIAL  4/5  -  DASH",
+			_tampil("DASH",
 				"Dash membuatmu kebal sesaat. Pakai untuk menembus serangan.",
 				"Tekan %s" % _tombol_teks(ArenaInput.DASH))
 		Langkah.SPRINT:
 			_sprint_jarak = 0.0
 			_posisi_lalu = arena._player.global_position
-			_tampil("TUTORIAL  5/5  -  LARI CEPAT",
+			_tampil("LARI CEPAT",
 				"Tahan tombol sprint sambil bergerak. Sprint menguras mana, jadi pakai seperlunya.",
 				"Tahan %s + gerak" % _tombol_teks(ArenaInput.SPRINT))
 		Langkah.SELESAI:
 			_bekukan(false)
-			_tampil("TUTORIAL SELESAI", "Bagus! Sekarang habisi sisa musuhnya.", "")
+			_tampil("SELESAI", "Bagus! Sekarang habisi sisa musuhnya.", "")
 			get_tree().create_timer(2.2).timeout.connect(_tutup)
 
 
@@ -268,6 +342,7 @@ func _bekukan(on: bool) -> void:
 
 func _segarkan_aim() -> void:
 	_tombol_aim.text = "AUTO-AIM: %s" % ("NYALA" if ArenaInput.auto_aim else "MATI")
+	_tombol_aim.add_theme_color_override("font_color", WARNA_KUNCI if ArenaInput.auto_aim else WARNA_BAHAYA)
 
 
 func _ganti_aim() -> void:
@@ -353,8 +428,8 @@ func _menunggu_ancang() -> void:
 		return
 	# Tidak ada musuh yang menyerang dalam batas waktu: bekukan saja, supaya pemain tetap belajar.
 	_bekukan(true)
-	_kunci.visible = true
-	_judul.text = "TUTORIAL  3/5  -  PERISAI"
+	_kunci_box.visible = true
+	_judul.text = "PERISAI"
 	_teks.text = "WAKTU BERHENTI! Musuh akan menyerang. Tahan tombol perisai untuk menahan serangannya."
 	_kunci.text = "Tahan %s" % _tombol_teks(ArenaInput.GUARD)
 	_kunci.add_theme_color_override("font_color", WARNA_BAHAYA)
