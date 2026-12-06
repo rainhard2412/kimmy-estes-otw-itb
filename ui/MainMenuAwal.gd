@@ -122,7 +122,11 @@ const LOADING_MIN_TIME := 2.0
 
 @onready var _side_ship: TextureRect = $SideShip
 
+const MenuGlitch := preload("res://ui/MenuGlitch.gd")
+
 var _phase := Phase.IDLE
+## Efek glitch latar (dibuat di _start_glitch()).
+var _glitch: Node
 ## Pemutar backsound menu (dibuat di _start_backsound()).
 var _backsound: AudioStreamPlayer
 ## Pemutar suara klik tombol.
@@ -263,6 +267,7 @@ func _ready() -> void:
 	_start_background_drift()
 	_start_button_pulse()
 	_start_side_ship()
+	_start_glitch()
 
 
 func _update_pivots() -> void:
@@ -485,6 +490,16 @@ func _start_side_ship() -> void:
 	# Referensi MainMenu.pdf membiarkan latar Earth tetap bersih, jadi kapal
 	# samping tidak ditampilkan saat IDLE. Asetnya tetap dipakai di layar loading.
 	_side_ship.hide()
+
+
+## Latar menu sesekali glitch -> berubah jadi gambar pixel -> glitch -> kembali
+## normal, berulang terus (lihat MenuGlitch.gd).
+func _start_glitch() -> void:
+	_glitch = MenuGlitch.new()
+	_glitch.name = "BackgroundGlitch"
+	add_child(_glitch)
+	if _glitch.setup(_background):
+		_glitch.start()
 
 
 ## Tween one property, replacing any tween still running on the same property.
@@ -872,6 +887,8 @@ func _launch() -> void:
 	if _phase != Phase.READY:
 		return
 	_phase = Phase.LAUNCHING
+	if _glitch != null:
+		_glitch.stop()
 	if _prompt_tween:
 		_prompt_tween.kill()
 	_tween_to(_launch_ui, "modulate:a", 0.0, 0.2)
