@@ -366,7 +366,6 @@ func _bicara(baris: Array) -> void:
 
 func _radio(siapa: StringName, teks: String) -> Dictionary:
 	var d := ShipChars.line(siapa, teks)
-	d["portrait"] = null
 	d["name"] = "%s (radio)" % ShipChars.nama(siapa)
 	return d
 

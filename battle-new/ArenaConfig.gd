@@ -628,9 +628,11 @@ const MANDATE_P2_DASH_HALF_WIDTH := 70.0
 ## Lama garis peringatan sebelum menerjang (detik) dan laju terjangan (px/detik).
 const MANDATE_P2_DASH_TELEGRAPH := 0.9
 const MANDATE_P2_DASH_SPEED := 900.0
-## Mulai sejauh ini di luar layar (px). Dash 1-2 berhenti sejauh ini DI DALAM
-## tepi seberang (pecah + balik warna di situ); dash terakhir keluar layar.
-const MANDATE_P2_DASH_OFFSCREEN := 300.0
+## Mulai sejauh ini di luar tepi arena (px; cukup untuk tidak terlihat, jangan
+## besar — terjangan di luar layar tidak kelihatan). Dash 1-2 berhenti sejauh
+## END_INSET DI DALAM tepi seberang (pecah + balik warna di situ); dash terakhir
+## keluar layar.
+const MANDATE_P2_DASH_OFFSCREEN := 120.0
 const MANDATE_P2_DASH_END_INSET := 120.0
 ## Jeda setelah pecah sebelum dash berikutnya (detik).
 const MANDATE_P2_DASH_GAP := 0.7
@@ -642,11 +644,11 @@ const MANDATE_P2_DASH_KNOCKBACK := 220.0
 # --- Mandate fase 2: LASER BARRAGE (latar pusaran derau biru tua) ---
 ## Mandate "ke latar": blackstationary diperkecil & digelapkan, X = X Bara
 ## setiap frame, tinggi tetap. Hitbox ikut skala gambar.
-const MANDATE_P2_BODY_SIZE := 160.0
-const MANDATE_P2_BODY_RADIUS := 55.0
-## Skala "jauh" saat di latar (x ukuran badan) dan kegelapannya.
-const MANDATE_P2_BACK_SCALE := 0.55
-const MANDATE_P2_BACK_DARK := 0.6
+const MANDATE_P2_BODY_SIZE := 220.0
+const MANDATE_P2_BODY_RADIUS := 80.0
+## Skala "jauh" saat di latar (x ukuran badan) dan kegelapannya (1 = tidak gelap).
+const MANDATE_P2_BACK_SCALE := 0.8
+const MANDATE_P2_BACK_DARK := 0.85
 ## Tinggi badan di latar (px dari atas arena) dan lama terbang ke latar (detik).
 const MANDATE_P2_BACK_Y := 90.0
 const MANDATE_P2_BACK_FLY := 0.8

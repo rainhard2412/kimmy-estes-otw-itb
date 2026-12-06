@@ -76,8 +76,13 @@ func _ready() -> void:
 				p2._projectiles.clear()
 			MandatePhase2.Attack.DASH:
 				await shot("dash_telegraph")
+				print("dash lane: from=%s to=%s dir=%s bara=%s" % [p2._dash_from,
+					p2._dash_to, p2._dash_dir, arena.player_actor().center()])
 				await until(func() -> bool: return p2._dash_running, 600)
-				await frames(2)
+				for k in 8:
+					await frames(2)
+					print("  dash pos=%s vis=%s scale=%s" % [p2.global_position,
+						p2._sprite.visible, p2._sprite.scale])
 				await shot("dash_menerjang")
 				await until(func() -> bool: return p2._dash_index >= 1, 900)
 				await frames(1)

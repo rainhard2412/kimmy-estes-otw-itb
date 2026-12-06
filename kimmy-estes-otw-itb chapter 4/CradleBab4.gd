@@ -95,7 +95,14 @@ func _end(won: bool) -> void:
 	await Bab4.lanjut(Bab4.AMORA)
 
 
-## Bara tumbang di Story Mode: bangkit di tempat (Haikal & Reyhan sudah gugur,
+## Normal: kalah & muat ulang. Baby: bangkit di tempat (_revive).
+func _on_player_died(actor: ArenaActor) -> void:
+	if BabyMode.ulang_gelombang(self):
+		return
+	super(actor)
+
+
+## Bara tumbang di Story Mode (Baby): bangkit di tempat (Haikal & Reyhan sudah gugur,
 ## jadi bukan "Reyhan menolong" seperti di bab lain).
 func _revive() -> void:
 	state = State.REVIVE

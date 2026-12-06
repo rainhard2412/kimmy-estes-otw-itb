@@ -54,10 +54,9 @@ static func line(who: StringName, text: String, extra: Dictionary = {}) -> Dicti
 	return d
 
 
-## Suara lewat radio/interkom: tanpa foto, nama diberi "(radio)".
+## Suara lewat radio/interkom: foto tetap ada, nama diberi "(radio)".
 static func radio(who: StringName, text: String, extra: Dictionary = {}) -> Dictionary:
 	var d := line(who, text, extra)
-	d["portrait"] = null
 	d["name"] = "%s (radio)" % nama(who)
 	return d
 

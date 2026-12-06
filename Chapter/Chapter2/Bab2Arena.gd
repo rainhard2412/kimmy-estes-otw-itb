@@ -132,10 +132,9 @@ func _bicara(baris: Array) -> void:
 	paused = jeda_sebelumnya
 
 
-## Kotak dialog radio (tanpa potret): suara dari kapal, Bara di dalam WAHANA.
+## Kotak dialog radio (pakai potret karakter): suara dari kapal, Bara di dalam WAHANA.
 func _radio(siapa: StringName, teks: String) -> Dictionary:
 	var d := ShipChars.line(siapa, teks)
-	d["portrait"] = null
 	d["name"] = "%s (radio)" % ShipChars.nama(siapa)
 	return d
 

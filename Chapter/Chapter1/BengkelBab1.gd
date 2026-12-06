@@ -17,6 +17,7 @@ extends ShipRoom
 
 ## Zoom kamera cutscene alarm (ruangan penuh kira-kira 0.5).
 const ZOOM_WAJAH := 4.0
+const TEX_WAHANA := preload("res://asset/Char/Gundam.png")
 const ZOOM_WAHANA_KAKI := 2.6
 const ZOOM_WAHANA_KEPALA := 2.0
 
@@ -206,9 +207,9 @@ func _alarm_darurat() -> void:
 	var dialog := Bab1Fx.dialog(self)
 	dialog.layer = 25
 	await dialog.play([
-		{"name": "PENGUMUMAN", "color": Color(1.0, 0.35, 0.35), "bos": true,
+		{"name": "PENGUMUMAN", "color": Color(1.0, 0.35, 0.35), "bos": true, "portrait": TEX_WAHANA,
 			"text": "Perhatian seluruh anggota WIJAYAKUSUMA! Waspada! Kawanan Batara Kala telah masuk ke area kita!"},
-		{"name": "PENGUMUMAN", "color": Color(1.0, 0.35, 0.35), "bos": true,
+		{"name": "PENGUMUMAN", "color": Color(1.0, 0.35, 0.35), "bos": true, "portrait": TEX_WAHANA,
 			"text": "Tim Garuda Yaksa terakhir terdeteksi di sektor luar, lalu hilang kontak. Ulangi, hilang kontak!"},
 	])
 

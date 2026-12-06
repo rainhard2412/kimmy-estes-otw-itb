@@ -339,8 +339,9 @@ func _begin_one_dash() -> void:
 	# Datang dari tepi acak: arah = dari luar layar menembus Bara.
 	var ang := _rng.randf() * TAU
 	_dash_dir = Vector2.from_angle(ang)
-	_dash_from = target - _dash_dir * (ArenaConfig.ARENA_SIZE.length() * 0.5
-		+ ArenaConfig.MANDATE_P2_DASH_OFFSCREEN)
+	# Mulai tepat DI LUAR tepi arena pada lajur yang melewati Bara (bukan sejauh
+	# jari-jari arena: kalau tidak, ada ~1 detik terjangan yang tidak kelihatan).
+	_dash_from = _entry_outside(target, _dash_dir)
 	# Dash terakhir keluar layar; yang lain berhenti di dalam tepi seberang
 	# supaya pecah + balik warnanya kelihatan.
 	if _dash_index >= ArenaConfig.MANDATE_P2_DASH_COUNT - 1:
@@ -353,6 +354,22 @@ func _begin_one_dash() -> void:
 	_sprite.visible = true
 	_sprite.rotation = _dash_dir.angle()
 	_lane_alpha = 1.0
+
+
+## Titik masuk: dari `through` mundur sepanjang -`d` sampai OFFSCREEN di luar tepi
+## arena, jadi terjangan langsung masuk layar.
+static func _entry_outside(through: Vector2, d: Vector2) -> Vector2:
+	var size := ArenaConfig.ARENA_SIZE
+	var back := 0.0
+	for axis in 2:
+		var p: float = through[axis]
+		var v: float = d[axis]
+		if absf(v) < 0.0001:
+			continue
+		# Jarak mundur (ke arah -d) sampai menyeberang tepi yang di belakang.
+		var wall: float = (0.0 if v > 0.0 else size[axis])
+		back = maxf(back, (p - wall) / absf(v))
+	return through - d * (back + ArenaConfig.MANDATE_P2_DASH_OFFSCREEN)
 
 
 ## Titik berhenti dash: sejauh END_INSET DI DALAM tepi arena pada arah `d`.
